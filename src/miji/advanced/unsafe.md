@@ -206,12 +206,3 @@ catches the ordinary mistakes long before you go looking for a pointer bug that
 is not there.
 
 :::
-
-## Major changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. `Pointer` and
-  `UnsafePointer` are unified into a single `Pointer` type, with the unsafe
-  operations carrying an `unsafe_` prefix. Sections on the `unsafe_` operations,
-  the traps, and when raw pointers are worth it are added.
-- 2026-08-21: Collection bounds checks are on by default since Mojo v1.0.0, so
-  the tip on turning them on is rewritten around leaving them on.

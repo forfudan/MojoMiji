@@ -1103,18 +1103,3 @@ error: invalid call to 'third_reference': argument #0 must be mutable in order t
     third_reference(c)
     ~~~~~~~~~~~~~~~^~~
 ```
-
-## Major changes in this chapter
-
-- 2025-06-23: Update to accommodate the changes in Mojo v25.4.
-- 2025-09-04: Update to accommodate the changes in Mojo v25.5.
-- 2026-06-02: Update to accommodate the changes in Mojo v1.0.0b1.
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The `read`
-  keyword is renamed to `imm`. Interior origins are introduced: a reference into
-  a `List` now carries the origin of the element rather than of the whole list,
-  so returning one needs `ref [origin_of(a[0])]`. A section on what interior
-  origins buy you is added.
-- 2026-08-21: Correct the description of the keyword `ref`. It can also be used
-  before an argument, so it is not limited to the local scope and the returned
-  value. The column "Local mutable reference" in the table of historical
-  keywords is renamed to "Shared reference" accordingly.

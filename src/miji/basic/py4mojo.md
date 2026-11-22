@@ -574,7 +574,7 @@ above example, is very convenient and straightforward. The only difference is
 that you need to use
 
 ```mojo
-decimal = Python.import_module("decimal")
+var decimal = Python.import_module("decimal")
 ```
 
 in Mojo, instead of
@@ -790,10 +790,3 @@ we will even be able to write Python packages in Mojo (currently most Python
 packages are written in C, C++, Rust, etc). However, even in this case, we may
 still want to use Python for some specific tasks because of its rich ecosystem
 and ease of use.
-
-## Main changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. Python imports
-  now need the `std.` prefix, converting a `PythonObject` back to a Mojo type
-  uses the keyword `py=`, and `PythonObject` operators now dispatch through
-  CPython's own protocols.

@@ -1106,12 +1106,3 @@ design for the following reasons:
 1. This annotation only needs to be done in the references or safe pointers, but
    not in the owner variables.
 1. The syntax is more elegant and Pythonic, since `&'a` looks quite strange.
-
-## Major changes in this chapter
-
-- 2025-06-23: Update to accommodate the changes in Mojo v25.4.
-- 2026-02-28: Update to accommodate the changes in Mojo v0.26.1.
-- 2026-06-02: Update to accommodate the changes in Mojo v1.0.0b1.
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The `Pointer`
-  type parameter is renamed from `type` to `T`, as part of the unification of
-  `Pointer` and `UnsafePointer`.

@@ -754,10 +754,3 @@ about the following:
 1. When we should print the elements in scientific notation?
 
 :::
-
-## Main changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The `fn` keyword
-  is replaced by `def`, the project depends on the `mojo` package rather than
-  `max`, and the lifetime methods are named after the unified `__init__()`
-  constructors.

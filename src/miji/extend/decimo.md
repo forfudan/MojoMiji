@@ -462,11 +462,3 @@ def main() raises:
 
 This chapter shows only a small part of the library. See the
 [decimo user manual](https://decimo.mojo-lang.com) for the full API.
-
-## Main changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0 and decimo
-  v0.12.0. The 128-bit fixed-point type is renamed from `Decimal` to
-  `Decimal128`, and `Decimal` is now an alias for `BigDecimal`. The `RM` alias
-  and the `to_str()` / `to_int()` methods are gone. Every code example is re-run
-  against decimo v0.12.0 and its output comments corrected.

@@ -611,9 +611,3 @@ Now we have seen the things that are in common between Mojo and Python. I hope
 that, after reading this chapter, you will be confident that you can learn and
 master Mojo quickly. In the next chapter, we will discuss the things that are
 different between Mojo and Python.
-
-## Main changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The `fn` keyword
-  is deprecated, so the section comparing it with `def` is replaced by a pointer
-  to the Functions chapter.

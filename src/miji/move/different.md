@@ -281,9 +281,3 @@ parameters; and [Generic and traits](../advanced/generic) for traits, dunder
 methods, and operator overloading.
 
 :::
-
-## Main changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. A bare list
-  literal now builds an `Array` rather than a `List`, so the list examples spell
-  out their annotations.

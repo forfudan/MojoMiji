@@ -1565,14 +1565,3 @@ in safe Mojo as follows:
 
 These rules of ownership are checked at compile time, and ensure that Mojo is
 safe at execution.
-
-## Major changes in this chapter
-
-- 2025-09-04: Update to accommodate the changes in Mojo v25.5.
-- 2025-09-27: Update to accommodate the changes in Mojo v0.25.6.
-- 2026-02-28: Update to accommodate the changes in Mojo v0.26.1.
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The
-  `__copyinit__()` and `__moveinit__()` methods have been unified into
-  `__init__(*, copy: Self)` and `__init__(*, deinit move: Self)`, so the section
-  "copyinit vs moveinit" is renamed to "Copy constructor vs move constructor"
-  and the old spellings move into a details block.

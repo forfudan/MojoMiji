@@ -1404,10 +1404,3 @@ looks like and how it is similar to or different from Python. You also see how
 powerful Mojo is in terms of performance. In the next chapters, we will
 investigate the concepts that are in common between Mojo and Python, so that you
 do not need to change your coding habits.
-
-## Main changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. `print()` now
-  prints a list in Python's style, so the `print_list()` helper of Case 3 moves
-  into a details block. A list literal now builds an `Array`, so Case 3
-  annotates its variable as a `List`.

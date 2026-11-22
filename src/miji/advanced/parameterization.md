@@ -281,8 +281,3 @@ can use it to write more efficient code. However, it is not the end of the
 story. There is another, yet more powerful, concept called **generics** in Mojo.
 It can further improve the efficiency and readability of your code, and can make
 your code more Pythonic.
-
-## Major changes in this chapter
-
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The second
-  parameter of `SIMD` is renamed from `size` to `length`.

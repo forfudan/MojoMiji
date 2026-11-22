@@ -415,11 +415,3 @@ when you try to assign a `FloatLiteral` to an `Int` variable with type
 annotation.
 
 :::
-
-## Major changes in this chapter
-
-- 2026-08-10: Update to accommodate the changes in Mojo v1.0.0: `StringLiteral`
-  now materializes into `String` by default, and `StaticString` is added as the
-  alternative target of the materialization.
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The `fn` keyword
-  is replaced by `def`, since `fn` is deprecated.

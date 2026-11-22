@@ -1273,15 +1273,3 @@ overload, and the built-in traits they conform to.
 | `__setitem__()`                  |                | `a[] = b`               | Assignment by index or slice       |
 | `__init__(*, copy: Self)`        | `Copyable`     | `y = x`, `y = x.copy()` | Copy the value to another variable |
 | `__init__(*, deinit move: Self)` | `Movable`      | `y = x^`                | Move the value to another variable |
-
-## Major changes in this chapter
-
-- 2025-06-23: Update to accommodate the changes in Mojo v25.4.
-- 2025-09-25: Include a section on default implementation of methods to
-  accommodate the changes in Mojo v0.25.6.
-- 2026-02-28: Update to accommodate the changes in Mojo v0.26.1.
-- 2026-06-02: Update to accommodate the changes in Mojo v1.0.0b1.
-- 2026-08-19: Update to accommodate the changes in Mojo v1.0.0. The
-  `__copyinit__()` and `__moveinit__()` entries of the dunder-method table are
-  replaced by the unified `__init__()` constructors, and the `fn` keyword is
-  replaced by `def` throughout.
