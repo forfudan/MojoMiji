@@ -469,7 +469,7 @@ around as an alias:
 
 ```mojo
 # Mojo standard library
-# https://github.com/modular/modular/blob/main/mojo/stdlib/std/collections/string/string_span.mojo
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/collections/string/string_span.mojo
 
 comptime StringSlice = StringSpan
 """Provides a compatibility alias for `StringSpan`."""
@@ -1410,7 +1410,7 @@ modify the string. This is why `var a = "Hello"` costs nothing, while
 
 If you want to see how these three forms are packed into 24 bytes, including the
 flag bits that tell them apart, the official
-[Proposal on String Design](https://github.com/modular/modular/blob/main/mojo/proposals/string-design.md)
+[Proposal on String Design](https://github.com/modular/modular/blob/main/Mojo/proposals/string-design.md)
 walks through the layout byte by byte.
 
 :::
@@ -1429,7 +1429,7 @@ tutorials written a year apart can disagree with each other.
 Three documents record the arguments, and the design proposal linked just above
 is the first of them:
 
-- [Proposal on fixing simple literals](https://github.com/modular/modular/blob/main/mojo/proposals/fixing-simple-literals.md),
+- [Proposal on fixing simple literals](https://github.com/modular/modular/blob/main/Mojo/proposals/fixing-simple-literals.md),
   which explains why a string literal turns into a `String` at run time.
 - [PR #3988: String, ASCII, Unicode, UTF, Graphemes](https://github.com/modular/modular/pull/3988),
   the long discussion behind the byte-based design this chapter describes.

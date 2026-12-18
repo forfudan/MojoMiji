@@ -1,7 +1,5 @@
 # Reference system and pointers
 
-[[toc]]
-
 In Chapter [Ownership](../advanced/ownership), we introduced the ownership
 system of Mojo, as well as four statuses of ownership: **isolated**,
 **referenced**, **pointed**, and **unsafely pointed**. In the **referenced**
@@ -17,8 +15,15 @@ In Chapter [Functions](../basic/functions) earlier, we introduced the keywords
 used to define the ownership and mutability of the arguments, and they also
 relate to the concept of references in Mojo.
 
-In this chapter, we will re-visit the concept of **reference** in Mojo again,
-but focuses more on different keywords and behaviors of references.
+In this chapter, we will revisit the concept of **reference** in Mojo, but focus more on the different keywords and behaviors of references. This chapter will cover the following topics:
+
+- [References are not pointers (Mojo vs Rust)](#references-are-not-pointers)
+- [Conventions of references and their history](#conventions-of-references)
+- [The `ref` keyword for references in the local scope](#reference-in-local-scope-ref)
+- [The `imm`, `mut`, and `var` keywords for arguments](#immutable-reference-in-sub-scope-imm)
+- [Return a reference from a function](#reference-as-returned-value-ref)
+- [What interior origins buy you](#what-interior-origins-buy-you)
+- [Chained references and their mutability](#chained-references)
 
 ::: info Future changes expected
 
@@ -27,43 +32,17 @@ described in this document are subject to change in future versions of Mojo.
 
 :::
 
-[[toc]]
-
 ## References are not pointers
 
-In Rust, "reference" is more a safe pointer to the value than an alias. It is
-not the same type as the variable (value) it refers to, but a different type,
-e.g., `&i64` is a reference to an `i64` value. You can think of it as a pointer
-that is guaranteed to be valid and not null or dangling. If you want to use the
-value, you need to de-reference it with the `*` operator, e.g.,
-`let b = *a + 1`. Sometimes, the de-referencing is automatically done, which is
-called "auto-dereferencing".
+In Rust, "reference" is more a safe pointer to the value than an alias. It is not the same type as the variable (value) it refers to, but a different type, e.g., `&i64` is a reference to an `i64` value. You can think of it as a pointer that is guaranteed to be valid and not null or dangling. If you want to use the value, you need to de-reference it with the `*` operator, e.g., `let b = *a + 1`. Sometimes, the de-referencing is automatically done, which is called "auto-dereferencing".
 
-In Mojo, "reference" is not a type (a safe pointer) as is in Rust, but is more
-like the reference in C++. A reference refers to the same value but with a
-different name. Thus, it is an **alias**, a **body double** that is tidily
-associated with the original variable. It has some right on the value, but not
-all the rights. By default, it can read the value. Given more permissions, it
-can also modify the value. No more than that. It cannot destroy the value or
-change its ownership.
+In Mojo, "reference" is not a type (a safe pointer) as is in Rust, but is more like the reference in C++. A reference refers to the same value but with a different name. Thus, it is an **alias**, a **body double** that is tidily associated with the original variable. It has some right on the value, but not all the rights. By default, it can read the value. Given more permissions, it can also modify the value. No more than that. It cannot destroy the value or change its ownership.
 
-Since it is not a new type, it is therefore, sharing the same behaviors of the
-original variable. If you want to get the value of the reference, you do not
-need to de-reference it. In other words, the auto-dereferencing becomes a result
-convention of the references rather than a feature of the reference type
-(reference in Mojo is no type).
+Since it is not a new type, it is therefore, sharing the same behaviors of the original variable. If you want to get the value of the reference, you do not need to de-reference it. In other words, the auto-dereferencing becomes a result convention of the references rather than a feature of the reference type (reference in Mojo is no type).
 
-For example, if you pass `a: Int` into function `def copyit(imm some: Int)`,
-then `some` is an immutable reference (alias) of `a` and behave exactly as `a`.
-The code `b = some.copy()` within the function would call `a`'s `copy()` method.
-To print the value, you can simply use `print(some)` without any de-referencing
-operator.
+For example, if you pass `a: Int` into function `def copyit(imm some: Int)`, then `some` is an immutable reference (alias) of `a` and behave exactly as `a`. The code `b = some.copy()` within the function would call `a`'s `copy()` method. To print the value, you can simply use `print(some)` without any de-referencing operator.
 
-If you want to use Rust-type reference, e.g., `&Type`, you should use the
-`Pointer` type, which is a safe pointer that will not null or dangling. Then,
-you need to always deference it to get access the value. The following code
-illustrate how to achieve similar functionality as the "Rust-type reference" in
-Mojo.
+If you want to use a Rust-type reference, e.g., `&Type`, you should use the `Pointer` type, which is a safe pointer that will not be null or dangling. Then, you need to always dereference it to access the value. The following code illustrates how to achieve functionality similar to the "Rust-type reference" in Mojo.
 
 ::: code-group
 
@@ -129,35 +108,40 @@ and the versions of Mojo when they were used.
 | v0.26.2    |                               |                                          |                     | `owned` removed            |                  |                     | `take` and `copy` introduced |
 | v1.0.0b2   | `imm` introduced              |                                          |                     | `owned` removed            |                  |                     | `take` and `copy` introduced |
 | v1.0.0     | `read` deprecated             |                                          |                     |                            |                  |                     |                              |
+| v1.2.0     | `read` removed                |                                          |                     |                            |                  |                     |                              |
 
 We will discuss each keyword of conventions in the following sub-sections.
 
-### Reference in local scope:  `ref`
+### Reference in local scope: `ref`
 
-The keyword `ref` allows you to create a **shared reference** of a value in the
-**local scope**. The mutability of the reference is determined by the
-**mutability of the origin** of the value. After the declaration, a
-[**referenced status**](../advanced/ownership.md#four-statuses-of-ownership) is
-created.
+The keyword `ref` allows you to create a **shared reference** of a value in the **local scope**. The mutability of the reference is determined by the **mutability of the origin** of the value. The origin is the variable, or the part of a variable, that owns the value (see Section [Pointed status](../advanced/ownership#pointed-status)). After the declaration, a [**referenced status**](../advanced/ownership.md#four-statuses-of-ownership) is created.
 
 A general syntax of the `ref` keyword is as follows:
 
 ```mojo
 ref <name> = <variable>        # Standard syntax
-# var ref <name> = <variable>  # Obsolete syntax that triggers a warning
+# var ref <name> = <variable>  # Obsolete syntax that no longer works
 ```
 
-::: details `var ref` is no longer recommended
+::: details `var ref` no longer works
 
-Although the nested pattern `var ref` is supported, it is not recommended. From
-v0.26.1 (2026-01-29), the `var ref` pattern will generate a warning:
+The nested pattern `var ref` used to be supported, but it was not recommended. From v0.26.1 (2026-01-29), the `var ref` pattern generates a warning:
 
 > warning: nested 'var' or 'ref' patterns are redundant, remove the outer
-> pattern.
+> pattern
 
-Nevertheless, this nested pattern is sometimes useful, e.g.,
-`var (a, ref b) = (1, 2)`. See this
-[thread](https://github.com/modular/modular/issues/4765) for more discussion.
+In v1.2.0, the warning is still there, and the name after `ref` is not declared at all. For example, `var ref b = a` followed by `print(b)` fails with `use of unknown declaration 'b'`. In `var (a, ref b) = (1, 2)`, `b` is not declared either. This pattern used to be a handy way to copy one part of a value and refer to another. See this [thread](https://github.com/modular/modular/issues/4765) for more discussion.
+
+If you still want to copy one part of a value and refer to another, you can use a pattern in a `match` statement:
+
+```mojo
+var t = (1, 2)
+match t:
+    case (var a, ref b):
+        b = 20  # `t` is now (1, 20)
+```
+
+See Section [Mutability of bound names](../basic/matching#mutability-of-bound-names) of Chapter Pattern matching.
 
 :::
 
@@ -196,16 +180,11 @@ I am owned by `a` but modified via `b` at 0x16ce283d0
 I am owned by `a` but modified via `b` at 0x16ce283d0
 ```
 
-In this example, we create a variable `a` with the value `1`, and then create a
-**mutable reference** `b` of `a` using the `ref` keyword. As it is a
-**referenced status**, the two variables share the same address in the memory
-(`0x16ce283d0`). Both of them are of the same type and have the same behaviors.
-When we change the value of `b` to `3`, the value of `a` is also changed to `3`.
+In this example, we create a variable `a` with a string value, and then create a **mutable reference** `b` of `a` using the `ref` keyword. As `b` is in the **referenced status**, the two variables share the same address in the memory (`0x16ce283d0`). Both of them are of the same type and have the same behaviors. When we assign a new string to `b`, the value of `a` is also changed.
 
-Because `b` is an reference of `a`, it only has the right to use and modify the
-value of `a`, but does not have the right to destroy it or change its ownership.
-For example, in the following code, we try to use the transfer operator `^` to
-transfer the ownership to variable `c`:
+Note that this is different from Python. Recall the "stickers" in Section [Conceptual model of Python variables](../basic/variables#conceptual-model-of-python-variables). In Python, `b = a` sticks a second sticker onto the same object, and `b = "new"` moves the sticker `b` to a new string object, so `a` is not affected. In the [value-vault perspective](../basic/variables#value-vault-perspective) of Mojo, `ref b = a` sticks a second label onto the vault of `a`, and `b = "new"` puts the new string into that vault, so `a` sees the change.
+
+Because `b` is only a second label on the vault of `a`, and no new vault is created, it has the right to use and modify the value in the vault, but not the right to destroy the value or transfer its ownership. For example, in the following code, we try to use the transfer operator `^` to transfer the ownership to variable `c`:
 
 ```mojo
 # src/advanced/references/transfer_ownership_via_reference.mojo
@@ -232,57 +211,37 @@ error: expression does not designate a value with an origin
              ^
 ```
 
-This means that Mojo compiler finds that `b` contains the information of the
-**origin** and immediately knows that `b` is a reference of another variable,
-but not the owner of the value. Mojo compiler applies the
-[ownership rules](../advanced/ownership#rules-of-ownership) and rejects the
-transfer operation.
+This means that `b` is only a reference of another variable, but not the owner of the value. The transfer operator `^` needs a variable that owns its value, so the Mojo compiler applies the [ownership rules](../advanced/ownership#rules-of-ownership) and rejects the transfer operation.
 
-You can make the code correct if you change `var c = b^` to `var c = a^`, since
-`a` is the owner of the value and can transfer the ownership to `c`.
+You can make the code correct if you change `var c = b^` to `var c = a^`, since `a` is the owner of the value and can transfer the ownership to `c`.
 
 ::: tip Type of the `ref` variable
 
-If you hover your mouse over the `b` in the line `ref b = a`, you will see that
-the type of `b` is `(variable) var b: ref [a] String`. On contrary, if you hover
-your mouse over `a`, you will see that the type of `a` is
-`(variable) var a: String`.
+If you hover your mouse over the `b` in the line `ref b = a`, you will see that the type of `b` is `(variable) var b: ref[a] String`. On contrary, if you hover your mouse over `a`, you will see that the type of `a` is `(variable) var a: String`.
 
 There are two more components in the type of `b`:
 
-1. A keyword `ref`: This means that `b` is reference to `a` of the type
-   `String`.
-1. A contation `[a]`: The square backets are used to stand for
-   [**parameterization**](../advanced/parameterization). `[a]` means that the
-   origin of the value of `b`, which is the variable `a`, is stored as a
-   parameter of `b`.
+1. A keyword `ref`: This means that `b` is reference to `a` of the type `String`.
+1. A notation `[a]`: The square brackets are used to denote [**parameterization**](../advanced/parameterization). `[a]` means that the origin of the value of `b`, which is the variable `a`, is stored as a parameter of `b`.
 
-These two pieces of information are important. They ensure that the reference
-`b` is tied to the lifetime of `a`, and this information will be used by the
-Mojo compiler to check the ownership rules, which are:
+These two pieces of information are important. They ensure that the reference `b` is tied to the lifetime of `a`, and this information will be used by the Mojo compiler to check the ownership rules, which are:
 
 - `a` should be kept alive as long as `b` is still in use.
 - After `a` and `b` are used for the last time, `a` and `b` can be destroyed.
 
-This is the so-called
-"[Lifetime of the owner is longer than reference](../advanced/ownership#lifetime-of-owner-longer-than-reference)"
-rule of the ownership that is already discussed in the chapter
-[Ownership](../advanced/ownership#rules-of-ownership).
+This is the so-called "[Lifetime of the owner is longer than reference](../advanced/ownership#lifetime-of-owner-longer-than-reference)" rule of the ownership that is already discussed in the chapter [Ownership](../advanced/ownership#rules-of-ownership).
 
 :::
 
 ::: tip `ref` vs `Pointer`
 
-The `ref` keyword is used to create a mutable reference in the local scope,
-while the `Pointer` type is used to create a safe pointer that store the address
-of a value. Both of them:
+The `ref` keyword is used to create a reference in the local scope (its mutability comes from its origin), while the `Pointer` type is used to create a safe pointer that stores the address of a value. Both of them:
 
 - Are safe and are checked by the Mojo compiler against the ownership rules.
 - Store the information of the lifetime information of the original variable.
 - Store the information of the type of the original variable.
 
-The main difference is that you have to de-reference the `Pointer` to access the
-value, while you can directly use the `ref` variable to access the value.
+The main difference is that you have to de-reference the `Pointer` to access the value, while you can directly use the `ref` variable to access the value.
 
 :::
 
@@ -368,11 +327,7 @@ def main():
     print(y)
 ```
 
-The following example examines the functionality of the `mut` keyword
-**from the memory's perspective**, so that you can understand the concepts and
-mechanics better. For this purpose, we need to import the `Pointer` class from
-the `memory` module, which allows us to print the address of a variable or an
-argument.
+The following example examines the functionality of the `mut` keyword **from the memory's perspective**, so that you can understand the concepts and mechanics better. For this purpose, we use the `Pointer` type, which allows us to print the address of a variable or an argument. It is available without an import, but you can also import it explicitly from the `std.memory` module.
 
 ```mojo
 # src/basic/functions/mut_keyword.mojo
@@ -400,7 +355,7 @@ def main() raises:
     changeit(x)
     print(
         String(
-            "Before change:    variable `x` is of the value {} and the"
+            "After change:     variable `x` is of the value {} and the"
             " address {}"
         ).format(x, String(Pointer(to=x)))
     )
@@ -409,7 +364,7 @@ def main() raises:
 ```output mojo
 Before change:    variable `x` is of the value 5 and the address 0x16b6a8fb0
 In function call: argument `a` is of the value 10 and the address 0x16b6a8fb0
-After change:    variable `x` is of the value 10 and the address 0x16b6a8fb0
+After change:     variable `x` is of the value 10 and the address 0x16b6a8fb0
 ```
 
 Let's use a diagram to illustrate what happens in the memory when you run the
@@ -537,7 +492,7 @@ def main() raises:
     changeit(x)
     print(
         String(
-            "Before function call: variable `x` is of the value {} and the"
+            "After function call:  variable `x` is of the value {} and the"
             " address {}"
         ).format(x, String(Pointer(to=x)))
     )
@@ -548,7 +503,7 @@ Before function call: variable `x` is of the value 5 and the address 0x16bb384f7
 Within function call: argument `a` is of the value 5 and the address 0x16bb38510
 Within function call: change value of a to 10 with `a = 10`
 Within function call: argument `a` is of the value 10 and the address 0x16bb38510
-After function call: variable `x` is of the value 5 and the address 0x16bb384f7
+After function call:  variable `x` is of the value 5 and the address 0x16bb384f7
 ```
 
 You will see that:
@@ -595,11 +550,7 @@ Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509
                           variable `x` (Int8)
 ```
 
-Then, you re-assign a value `10` to the `a`. Since `a` is marked as **owned**,
-it has the exclusive ownership of its value. The re-assignment of value is thus
-allowed. The new value `00001010` (binary representation of the integer 10) is
-then stored into the memory location at address `16bb38510`. Now the updated
-illustration of the memory goes as follows.
+Then, you re-assign a value `10` to `a`. Since `a` owns its value exclusively, the re-assignment is allowed. The new value `00001010` (binary representation of the integer 10) is then stored into the memory location at address `16bb38510`. Now the updated illustration of the memory goes as follows.
 
 ```console
                                                                 argument `a` (Int8)
@@ -822,10 +773,7 @@ to miss, which we look at right below.
         return ref a[0]
 ```
 
-In the function body, we return the first element of the list if the list is not
-empty (`return ref a[0]`). Because we explicitly specify the return type as
-`ref [a] String` in the function signature, Mojo will mark this returned value
-as a reference instead of a copy.
+In the function body, we return the first element of the list if the list is not empty (`return ref a[0]`). Because we explicitly specify the return type as `ref [origin_of(a[0])] String` in the function signature, Mojo will mark this returned value as a reference instead of a copy.
 
 You can also write `return a[0]` without the `ref` keyword, and Mojo will
 automatically infer that it is a reference based on the return type.
@@ -869,7 +817,7 @@ def function_name(arg: TypeOfArg, ...) -> ref [origin_of(arg)] TypeOfReturn:
 
 Here:
 
-- `ref` means that the returned value is a **mutable reference**.
+- `ref` means that the returned value is a **reference**. Its mutability comes from the origin.
 - `TypeOfReturn` is the type of the returned value.
 - `[arg]` is a parameterization that indicates the reference is tied to the
   lifetime and mutability of the argument `arg` (the origin). The mutability
@@ -882,6 +830,7 @@ Here:
 - You can also put multiple arguments in the parameterization, such as
   `[arg1, arg2, ...]`, to indicate that the reference is tied to the lifetime
   and mutability of multiple arguments.
+- Use `[arg]` only when you return `arg` itself, as in the example in Section [Chained references](#chained-references). If you return a part of `arg`, e.g., an element of a list, name that part with `origin_of()`, e.g., `[origin_of(arg[0])]`.
 
 We will discuss lifetimes and origins in more detail in the chapter
 [Lifetimes and Origins](../advanced/lifetimes).
@@ -941,13 +890,9 @@ print(elem)
 
 ## Chained references
 
-### reference to reference
+### Reference to reference
 
-In Mojo, the references (aliases) or safe pointers can be chained through the
-ownership system. This means that you can create an reference (or a pointer) to
-a variable that is already an reference of (or a pointer to) another variable.
-Then the two references (or pointers) will both be tied to the original owner of
-the value, and they will share the same address in the memory.
+In Mojo, the references (aliases) or safe pointers can be chained through the ownership system. This means that you can create a reference (or a pointer) to a variable that is already a reference of (or a pointer to) another variable. Then the two references (or pointers) will both be tied to the original owner of the value, and they will share the same address in the memory.
 
 We have already seen the chained references in the previous section. Here is a
 quick recap:
@@ -985,41 +930,25 @@ Changing `d`...
 a: I am still owned by 'a' but I am longer now at 0x16ee243e0
 ```
 
-In this example, we create a variable `a` with the value `I am owned by 'a'`,
-and then create a mutable reference `b` of `a` using the `ref` keyword. Then we
-create another mutable reference `c` of `b`. Then we pass `c` into the function
-`return_as_reference()`, which returns a mutable reference `d` of `c`. As a
-result, `b`, `c`, `d` are all references of `a`, which means that they share the
-same value at the same address in the memory (`0x16d43cc90`). If you change the
-value of `d`, it will also impact the value of `a`.
+In this example, we create a variable `a` with the value `I am owned by 'a'`, and then create a mutable reference `b` of `a` using the `ref` keyword. Then we create another mutable reference `c` of `b`. Then we pass `c` into the function `return_as_reference()`, which returns a mutable reference `d` of `c`. As a result, `b`, `c`, `d` are all references of `a`, which means that they share the same value at the same address in the memory (`0x16ee243e0`). If you change the value of `d`, it will also impact the value of `a`.
 
 The chained references can be summarized as follows:
 
 - Variable `a` is the owner of the value.
 - -> Variable `b` is a mutable reference of `a`.
 - -> Variable `c` is a mutable reference of `b`.
-- -> Argument `x` in the function `return_as_reference()` is a mutable reference
-  of `c`.
-- -> Variable `y` in the function `return_as_reference()` is a mutable reference
-  of `x`.
-- -> Variable `d` is a mutable reference of `y`, which is the return value of
-  the function `return_as_reference()`.
+- -> Argument `x` in the function `return_as_reference()` is a mutable reference of `c`.
+- -> Variable `y` in the function `return_as_reference()` is a mutable reference of `x`.
+- -> Variable `d` is a mutable reference of `y`, which is the return value of the function `return_as_reference()`.
 
 ### Mutability of chained references
 
-The mutability of the chained references (or pointers) is determined by the
-mutability of the origin of the value. Two rules are applied:
+The mutability of the chained references (or pointers) is determined by the mutability of the origin of the value. Two rules are applied:
 
-1. If a value is immutable, then all the references that are originated from it
-   are also immutable.
-1. If a value is mutable, then all the references that are originated from it
-   can either be mutable or immutable, depending on which keyword you use to
-   define the reference.
+1. If a value is immutable, then all the references that are originated from it are also immutable.
+1. If a value is mutable, then all the references that are originated from it can either be mutable or immutable, depending on which keyword you use to define the reference.
 
-To summarize: **A mutable status can be changed in to a immutable status in the
-chained references, but not the other way around**. Once the mutability is
-changed from mutable to immutable, all the references that are originated from
-it will also become immutable.
+To summarize: **A mutable status can be changed into an immutable status in the chained references, but not the other way around**. Once the mutability is changed from mutable to immutable, all the references that originate from it will also become immutable.
 
 Let's summarize in the below table, when we use different conventional keywords,
 the mutability of the reference given the mutability of the origin.
@@ -1099,7 +1028,7 @@ def main():
 The code will not compile, producing the following error:
 
 ```console
-error: invalid call to 'third_reference': argument #0 must be mutable in order to pass to a mutating argument
+error: invalid call to 'third_reference': value passed to mutable argument 'd' must be mutable
     third_reference(c)
-    ~~~~~~~~~~~~~~~^~~
+    ~~~~~~~~~~~~~~~ ^
 ```

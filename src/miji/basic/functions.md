@@ -814,7 +814,7 @@ def main() raises:
     changeit(x)
     print(
         String(
-            "Before change:    variable `x` is of the value {} and the"
+            "After change:     variable `x` is of the value {} and the"
             " address {}"
         ).format(x, String(Pointer(to=x)))
     )
@@ -823,7 +823,7 @@ def main() raises:
 ```output mojo
 Before change:    variable `x` is of the value 5 and the address 0x16b6a8fb0
 In function call: argument `a` is of the value 10 and the address 0x16b6a8fb0
-Before change:    variable `x` is of the value 10 and the address 0x16b6a8fb0
+After change:     variable `x` is of the value 10 and the address 0x16b6a8fb0
 ```
 
 :::
@@ -1004,7 +1004,7 @@ def main() raises:
     changeit(x)
     print(
         String(
-            "Before function call: variable `x` is of the value {} and the"
+            "After function call:  variable `x` is of the value {} and the"
             " address {}"
         ).format(x, String(Pointer(to=x)))
     )
@@ -1015,7 +1015,7 @@ Before function call: variable `x` is of the value 5 and the address 0x16bb384f7
 Within function call: argument `a` is of the value 5 and the address 0x16bb38510
 Within function call: change value of a to 10 with `a = 10`
 Within function call: argument `a` is of the value 10 and the address 0x16bb38510
-After function call: variable `x` is of the value 5 and the address 0x16bb384f7
+After function call:  variable `x` is of the value 5 and the address 0x16bb384f7
 ```
 
 :::

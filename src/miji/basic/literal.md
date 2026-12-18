@@ -173,7 +173,7 @@ points at `String`:
 
 ```mojo
 # Mojo standard library
-# https://github.com/modular/modular/blob/main/mojo/stdlib/std/builtin/string_literal.mojo
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/builtin/string_literal.mojo
 
 @__nonmaterializable(String)
 struct StringLiteral[value: __mlir_type.`!kgen.string`](...):
@@ -359,7 +359,7 @@ following code from the standard library of Mojo:
 
 ```mojo
 # Mojo standard library
-# https://github.com/modular/modular/blob/main/mojo/stdlib/std/builtin/int.mojo
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/builtin/int.mojo
 
 struct Int:
     ...

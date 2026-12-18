@@ -3,14 +3,7 @@
 > I do not fear death. I fear only you dying after me.  
 > -- Yuhao Zhu, *Gate of Heaven*
 
-Lifetime is a concept that describes how long a value (of a variable) exists in
-memory. It is central to the ownership model because accessing a value after it
-has been destroyed can lead to undefined behavior. e.g., double free, use after
-free, dangling pointer, etc. Recall that in Chapter
-[Ownership](../advanced/ownership#lifetime-of-owner-longer-than-reference), we
-discussed one of the ownership rules:
-**the lifetime of the owner must be longer than the lifetime of the reference**.
-This is a fundamental rule that ensures that references are always valid.
+Lifetime is a concept that describes how long a value (of a variable) exists in memory. It is central to the ownership model because accessing a value after it has been destroyed can lead to undefined behavior, such as double free, use after free, and dangling pointers. Recall that in Chapter [Ownership](../advanced/ownership#lifetime-of-owner-longer-than-reference), we discussed one of the ownership rules: **the lifetime of the owner must be longer than the lifetime of the reference**. This is a fundamental rule that ensures that references are always valid.
 
 Many people think that lifetime is a complex concept, as well as how to denote
 it in your code. Indeed, in Rust, lifetime annotation seems to be complex, and
@@ -19,11 +12,18 @@ syntax related to lifetime is much simpler and more intuitive.
 
 This chapter will cover the following topics:
 
-- Core philosophy of lifetime
-- Tracking lifetimes of origins
-- Chained lifetimes
-- Manual lifetime management and annotation
-- Lifetimes in returns of functions
+- [The core philosophy of lifetime](#core-philosophy-of-lifetime)
+- [When a lifetime starts and ends](#start-and-end-of-lifetime)
+- [Object lifetime vs binding lifetime](#object-lifetime-vs-binding-lifetime)
+- [How Mojo tracks the lifetime of the owner](#tracking-lifetimes-of-origins)
+- [Lifetimes through chained references](#chained-lifetime)
+- [Origins as parameters of a type](#parameterized-lifetime)
+- [The `Origin` type and the `origin_of()` function](#origin-and-origin_of)
+- [A pointer that may point to one of two owners](#manual-lifetime-management-and-annotation)
+- [Return a reference with several origins](#lifetimes-in-returns-of-functions)
+- [Origins of string views](#origins-of-string-views)
+- [Return a pointer instead of a reference](#lifetime-in-functions-ref-vs-pointer)
+- [Lifetime annotation in Mojo and Rust](#lifetime-annotation-mojo-vs-rust)
 
 ::: warning Future changes expected
 
@@ -34,23 +34,13 @@ described in this document are subject to change in future versions of Mojo.
 
 ## Core philosophy of lifetime
 
-The core philosophy of lifetime system of Mojo is that **the lifetime of a safe
-pointer or reference (alias), shall not be longer than the lifetime of the
-variable it points to**
-([which is exactly the third ownership rule](../advanced/ownership#lifetime-of-owner-longer-than-reference)).
-In other words,
-**the owner of a value must outlive all the borrowers of that value**.
+The core philosophy of the lifetime system of Mojo is that **the lifetime of a safe pointer or reference (alias) shall not be longer than the lifetime of the variable it points to** ([which is exactly the third ownership rule](../advanced/ownership#lifetime-of-owner-longer-than-reference)). In other words, **the owner of a value must outlive all the borrowers of that value**.
 
 To start with, let's first discuss the start and the end of a lifetime.
 
 ## Start and end of lifetime
 
-The lifetime of a variable is the period during which its value is valid and can
-be safely assessed (directly or indirectly). In Mojo, the lifetime of a variable
-starts when it is declared and initialized, and ends when it goes out of scope,
-is explicitly transferring out its ownership, or all its references (and itself)
-are lastly used. Let's illustrate the scenarios with an example. Consider the
-following code:
+The lifetime of a variable is the period during which its value is valid and can be safely accessed (directly or indirectly). In Mojo, the lifetime of a variable starts when it is declared and initialized, and ends when it goes out of scope, when its ownership is transferred out, or when it and all its references are used for the last time. Let's illustrate the scenarios with an example. Consider the following code:
 
 ```mojo
 # src/advanced/lifetimes/lifetime_scenarios.mojo
@@ -87,13 +77,13 @@ Idx 1 of `d` is: 2
 Idx 2 of `d` is: 3
 I am a string. and I am modified.
 I am a string. and I am modified.
+The end of the example.
 ```
 
 We can see that:
 
 1. `a` and `x` are variables that own their values.
-1. `b` and `c` are either reference or safe pointer to `a`, while `y` and `z`
-   are either alias or safe pointer to `x`.
+1. `b` and `y` are references to `a` and `x` respectively, while `c` and `z` are safe pointers to `a` and `x` respectively.
 1. `a` transfers the ownership of the value to `d` using the `^` operator.
 1. `i` is a loop variable that is used to iterate over the elements of `d`, with
    values `0`, `1`, and `2`.
@@ -102,12 +92,7 @@ We can see that:
 1. `x` is modified by appending a string to it, and `y` and `z` are used to
    print the modified value.
 
-Now, let's analyze the lifetime of each variable in this code. The lifetime of a
-variable is determined by when it is created and when it is destroyed. As
-mentioned above, a variable's lifetime starts when it is initialized (assigned a
-value) and ends when it goes out of scope, or all its references (and itself)
-are lastly used. The following table summarizes the start and end of lifetime
-for each variable in the code:
+Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when it goes out of scope, or all its references (and itself) are used for the last time. The following table summarizes the start and end of lifetime for each variable in the code:
 
 | Name | Stage  | Lifetime starts or ends after      | Type      | Code                                        |
 | ---- | ------ | ---------------------------------- | --------- | ------------------------------------------- |
@@ -123,16 +108,14 @@ for each variable in the code:
 | `a`  | Ends   | When ownership is transferred out  | -         | `var d = a^`                                |
 | `i`  | Starts | When the loop starts               | Owner     | `for i in range(0, 3):`                     |
 | `e`  | Starts | Initialization (each loop)         | Owner     | `var e = d[i]`                              |
+| `d`  | Ends   | Last used (in the last loop)       | -         | `var e = d[i]`                              |
 | `e`  | Ends   | When each loop ends (out of scope) | -         | `print("Idx", i, "of d is:", e)`            |
 | `i`  | Ends   | When the loop ends (out of scope)  | -         |                                             |
 | `y`  | Ends   | Last used                          | -         | `print(y)`                                  |
 | `z`  | Ends   | Last used                          | -         | `print(z[])`                                |
 | `x`  | Ends   | Last used via pointer `z`          | Owner     | `print(z[])`                                |
 
-Note that, although `x` is last used in the fifth-to-last line, it is not
-destroyed until `print(z[])` because `z` is pointing to it. The lifetime of `x`
-is extended until all its references are lastly used. After `print(z[])`, `x` is
-immediately destroyed, so does the pointer `z`.
+Note that, although the name `x` last appears in the line `x += " and I am modified."`, it is not destroyed until `print(z[])` because `z` is pointing to it. The lifetime of `x` is extended until all its references are used for the last time. After `print(z[])`, `x` is immediately destroyed, and so is the pointer `z`.
 
 We will use comments to denote the start and end of lifetime in the above code.
 
@@ -178,10 +161,7 @@ variables end their lifetime at the end of the current scope (code block), but
 Mojo destroys a variable immediately after its last use. This is called
 [ASAP destruction](https://mojolang.org/docs/manual/lifecycle/death).
 
-However, the term "last use" does not mean that the variable name lastly appears
-in the code. It also means that all its references and safe pointers are lastly
-used. As long as one of its references are still alive, the variable will not be
-destroyed.
+However, the term "last use" does not refer to where the variable name last appears in the code. It refers to the last use of the variable and all its references and safe pointers. As long as one of its references is still alive, the variable will not be destroyed.
 
 This policy is both safe and efficient:
 
@@ -195,29 +175,15 @@ This policy is both safe and efficient:
 
 ## Object lifetime vs binding lifetime
 
-I believe that, if you understand the previous example, you have already some
-basic understanding of the concept of lifetime. Now, let's discuss the two types
-of lifetime: Object lifetime and binding lifetime.
+I believe that, if you understand the previous example, you already have some basic understanding of the concept of lifetime. Now, let's discuss the two types of lifetime: Object lifetime and binding lifetime.
 
-- **Object lifetime** refers to the period during which the value of a variable
-  is created and destroyed in memory. It is determined by when the variable is
-  initialized and when it goes out of scope or is lastly used.
-- **Binding lifetime** refers to the period during which a variable binding
-  (name, reference, or pointer) is valid. It is determined by the scope in which
-  the binding is declared.
+- **Object lifetime** refers to the period during which the value of a variable is created and destroyed in memory. It is determined by when the variable is initialized and when it goes out of scope or is used for the last time.
+- **Binding lifetime** refers to the period during which a variable binding (name, reference, or pointer) is valid. It lasts from the creation of the binding to its last use.
 
 In short, the object lifetime is about the value, while the binding lifetime is
 about how we access the value.
 
-Most of memory issues happen when the object lifetime **mismatches** with the
-binding lifetime. For example, if you have a reference that is still alive
-(binding lifetime) but the object has been destroyed (object lifetime), then you
-will have a dangling reference, which can lead to undefined behavior if you try
-to access it. For example, consider an String object with the name `a` that is
-created at time t3 and destroyed at time t7. We also have some references `b`,
-`c`, `d`, and `e` to `a` that are created at different times and used at
-different times. The timeline of the object lifetime and the binding lifetime
-can be illustrated as follows:
+Most memory issues happen when the object lifetime **mismatches** the binding lifetime. For example, if you have a reference that is still alive (binding lifetime) but the object has been destroyed (object lifetime), then you will have a dangling reference, which can lead to undefined behavior if you try to access it. Consider a `String` object with the name `a` that is created at time t3 and destroyed at time t7. We also have some references `b`, `c`, `d`, and `e` to `a` that are created at different times and used at different times. The timeline of the object lifetime and the binding lifetime can be illustrated as follows:
 
 ```txt
 t1: reference `b` to `a` is created
@@ -240,20 +206,12 @@ d                            └───────────┘
 e                                    └───────┘
 ```
 
-In this timeline, we can see an object life time: a String object with the name
-`a` is created at time t3 and destroyed at time t7. We also have some binding
-lifetimes: `b` is created at time t1 and used at time t2, `c` is created at time
-t4 and used at time t5, `d` is created at time t6 and used at time t9, and `e`
-is created at time t8 and used at time t10. (Of course, the variable name `a` is
-also a binding, but we can ignore it for simplicity.)
+In this timeline, we can see an object lifetime: a String object with the name `a` is created at time t3 and destroyed at time t7. We also have some binding lifetimes: `b` is created at time t1 and used at time t2, `c` is created at time t4 and used at time t5, `d` is created at time t6 and used at time t9, and `e` is created at time t8 and used at time t10. (Of course, the variable name `a` is also a binding, but we can ignore it for simplicity.)
 
 Here, we can see some mismatches between the object lifetime and the binding
 lifetime:
 
-1. The binding `b` is created and used before the object `a` is created. This
-   means that `b` is assessing or storing a memory address that has not been
-   allocated yet, which can lead to undefined behavior if you try to access it.
-   This is a case of **use before initialization**.
+1. The binding `b` is created and used before the object `a` is created. This means that `b` is accessing or storing a memory address that has not been allocated yet, which can lead to undefined behavior if you try to access it. This is a case of **use before initialization**.
 1. The binding `c` is created after the object `a` is created, but it is used
    before the object `a` is destroyed. This means that `c` is valid and can
    access the value of `a`, which is fine.
@@ -270,10 +228,7 @@ binding lifetime. This is also the philosophy of the lifetime system of Mojo:
 The owner of a value must outlive all the borrowers of that value. In other
 words, the object lifetime must last longer than the binding lifetime.
 
-As long as you are using **Safe Mojo**, the compiler will always track the
-object lifetime and the binding lifetime, and it will ensure that the object
-lifetime always covers the binding lifetime. If there is any mismatch between
-the two types of lifetime, a compilation error will be raised.
+As long as you are using **Safe Mojo**, the compiler will always track the object lifetime and the binding lifetime, and it will ensure that the object lifetime always covers the binding lifetime. If a binding is used after the last use of the owner, Mojo simply keeps the owner alive longer. A compilation error is raised only when this is impossible, e.g., when the ownership of the owner has already been transferred out with `^`.
 
 ---
 
@@ -289,9 +244,7 @@ in your code.
 
 ## Tracking lifetimes of origins
 
-How does Mojo ensure, in the last example, that the lifetime of `x` is extended
-until all its references are lastly used? The answer is **to track the lifetime
-of the original owner in its references and safe pointers**.
+How does Mojo ensure, in the first example of this chapter, that the lifetime of `x` is extended until all its references are used for the last time? The answer is **to track the lifetime of the original owner in its references and safe pointers**.
 
 When you create a reference or a safe pointer to a variable, the reference will
 carry a piece of information on "who is the **original** owner variable" as a
@@ -301,28 +254,19 @@ carry the information that `a` is the **original** owner of the value.
 
 During compilation, Mojo will do these steps:
 
-1. It first finds out all the variables that contains information on `a`.
+1. It first finds out all the variables that contain information on `a`.
 1. It then finds out the location where these references, as well as the owner
    variable `a`, are last used in your code.
 1. It extends the lifetime of the owner variable `a` until this location, and
    immediately destroys it after this line.
 
-This way, Mojo ensures that the owner variable `a` is always valid when its
-references are used, and it will not be destroyed until all its references are
-lastly used. If the owner variable `a` is **manually destroyed** (transferring
-the ownership out) before this location, a compilation error will be raised.
+This way, Mojo ensures that the owner variable `a` is always valid when its references are used, and it will not be destroyed until all its references are used for the last time. If the owner variable `a` is **manually destroyed** (transferring the ownership out) before this location, a compilation error will be raised. For example, if you transfer the ownership with `var d = a^` and then use the pointer `c` to `a` with `print(c[])`, the compiler reports `use of uninitialized value 'a'` at `c[]`.
 
 ## Chained lifetime
 
-We have earlier discussed about the
-[chained references](../advanced/references#chained-references) in previous
-chapter. We can extend this chaining rule to lifetime as well.
+We have discussed chained references in Chapter [References](../advanced/references#chained-references). We can extend this chaining rule to lifetime as well.
 
-In Mojo, the lifetime of a variable can be chained through references. For
-example, if you have a reference `b` to a variable `a`, and then you create
-another reference `c` to `b`, then `c` will contains the information on the
-lifetime (as well as the **mutability**) of the original owner `a`. This means
-that `c` can only be used as long as `a` is valid.
+In Mojo, the lifetime of a variable can be chained through references. For example, if you have a reference `b` to a variable `a`, and then you create another reference `c` to `b`, then `c` will contain the information on the lifetime (as well as the **mutability**) of the original owner `a`. This means that `c` can only be used as long as `a` is valid.
 
 Let's illustrate this with an example:
 
@@ -350,34 +294,26 @@ def main():
 `e[]`: I am owned by `a` at 0x16dc281b0
 ```
 
-Because `b`, `c`, `d`, and `e` are all references or safe pointers to `a`, they
-all contain the information on the original owner `a`. This means that Mojo
-compiler will extend the lifetime of `a` until all these references are lastly
-used.
+Because `b`, `c`, `d`, and `e` are all references or safe pointers to `a`, they all contain the information on the original owner `a`. This means that Mojo compiler will extend the lifetime of `a` until all these references are used for the last time.
 
 In the VS Code editor, you can hover over the variables to see their lifetime
 information:
 
-| Variable | Information displayed at hover         |
-| -------- | -------------------------------------- |
-| `a`      | `(variable) var a: String`             |
-| `b`      | `(variable) var b: ref [a] String`     |
-| `c`      | `(variable) var c: ref [a] String`     |
-| `d`      | `(variable) var d: Pointer[String, a]` |
-| `e`      | `(variable) var e: Pointer[String, a]` |
+| Variable | Information displayed at hover                    |
+| -------- | ------------------------------------------------- |
+| `a`      | `(variable) var a: String`                        |
+| `b`      | `(variable) var b: ref[a] String`                 |
+| `c`      | `(variable) var c: ref[a] String`                 |
+| `d`      | `(variable) var d: Pointer[String, origin_of(a)]` |
+| `e`      | `(variable) var e: Pointer[String, origin_of(a)]` |
 
-Here, the `[a]` in `ref [a] String` means that the values of `b` and `c` are
-originally owned by `a`.
+Here, the `[a]` in `ref[a] String` means that the values of `b` and `c` are originally owned by `a`.
 
-`Pointer[String, a]` means that the pointer instance `d` carries the information
-on the origin as a **parameter**.
+`Pointer[String, origin_of(a)]` means that the pointer instance `d` carries the information on the origin as a **parameter**. Note that the hover text shows the origin (the variable that owns the value) of a reference in the short form `[a]`, and the origin of a pointer in the full form `origin_of(a)`. Both mean that the origin is the variable `a`.
 
 ## Parameterized lifetime
 
-You can see from the previous section that, when you look at the type
-information of the pointer variable `d`, it is `Pointer[String, a]`. This means
-that the pointer variable `d` carries the information on the original owner `a`
-as a **parameter**.
+You can see from the previous section that, when you look at the type information of the pointer variable `d`, it is `Pointer[String, origin_of(a)]`. This means that the pointer variable `d` carries the information on the original owner `a` as a **parameter**.
 
 This way of tracking the original owner of a value as a parameter of the child
 types is called **parameterized lifetime**.
@@ -391,11 +327,9 @@ var c = Pointer[T=String, origin = origin_of(a)](to=a)
 var d = Pointer[T=String, origin = origin_of(b)](to=b)
 ```
 
-What happens within in the Mojo compiler can be summarized as follows:
+You can think of what happens in the Mojo compiler as follows:
 
-- First, the the compiler extracts the parameters and expand your code. The
-  variable `c` is now of a type `Pointer_String_Origin_a`, and the variable `d`
-  is of a type `Pointer_String_Origin_b`.
+- First, the compiler puts the parameters into the types. You can imagine that the variable `c` is now of the type `Pointer_String_Origin_a`, and the variable `d` is of a type `Pointer_String_Origin_b`.
 - Then, the compiler will check the ownership rules. It knows that `c` is bound
   to the original owner `a`, and `d` is bound to the original owner `b`. It will
   ensure that the lifetime of `c` is not longer than `a`, and the lifetime of
@@ -421,8 +355,9 @@ def main():
 You will receive an error message like this:
 
 ```console
-error: cannot implicitly convert 'Pointer[String, b]' value to 'Pointer[String, a]'
+error: cannot implicitly convert 'Pointer[String, origin_of(b)]' value to 'Pointer[String, origin_of(a)]'
     c = d
+        ^
 ```
 
 Parameterized lifetime is a powerful feature that allows the compiler to track
@@ -435,38 +370,37 @@ especially when you are trying to copy or assign values of different origins.
 With practice, you will get used to it and learn how to manage lifetimes
 effectively in your code.
 
+<a id="origin-and-origin_of"></a>
+
 ## `Origin` and `origin_of()`
 
-In the previous example, the pointer `d` is of the type `Pointer[String, a]`. We
-can see there are two items in the square brackets: `String` and `a`.
+In Section [Chained lifetime](#chained-lifetime), the pointer `d` is of the type `Pointer[String, origin_of(a)]`. We can see there are two items in the square brackets: `String` and `origin_of(a)`.
 
 - `String` is the type of the value it points to.
-- `a` is the name of the original owner of the value, which is where the value
-  originates from.
+- `origin_of(a)` is the **origin** of the value. It names `a`, the original owner of the value, which is where the value originates from.
 
 If you investigate how the `Pointer` type is defined in Mojo's standard library,
 you will find that it is defined as follows:
 
 ```mojo
 # Mojo standard library
-# https://github.com/modular/modular/blob/main/mojo/stdlib/std/memory/pointer.mojo
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/memory/pointer.mojo
 
 struct Pointer[
     mut: Bool, //,
     T: AnyType,
     origin: Origin[mut=mut],
     *,
-    address_space: AddressSpace = AddressSpace.GENERIC,
+    address_space: AddressSpace = .GENERIC,
 ](Comparable, ImplicitlyCopyable, Intable, Writable, ...):
     ...
 ```
 
-Matched by the position of the parameters, we can see that `a` in
-`Pointer[String, a]` corresponds to the parameter `origin`.
+Matched by the position of the parameters, we can see that `origin_of(a)` in `Pointer[String, origin_of(a)]` corresponds to the parameter `origin`. (The parameter `mut` comes before `//`, so it is inferred and does not take a position. The `*` makes `address_space` a keyword-only parameter, as in a Python signature.)
 
-What is this `origin` parameter, which is of the type `Origin[mut]`?
+What is this `origin` parameter, which is of the type `Origin[mut=mut]`?
 
-Well, it is a special primitive type that carries the information on two things:
+Well, it is a type in the standard library that carries the information on two things:
 
 1. The owner of the value, in other words, the ultimate object where the value
    originates from.
@@ -477,11 +411,7 @@ you create a pointer. You can also explicitly **specify** it when you create a
 pointer. In other words, you can define the origin of a pointer a specific
 owner.
 
-To do this, you need to use the `origin_of()` function. This function takes the
-owner variable(s) as arguments and returns an `Origin` object that contains the
-information on the original owner(s) of the value. Then, you can pass this
-`Origin` object to the constructor of the `Pointer` type. See the following
-examples:
+To do this, you need to use the `origin_of()` function. This function takes the owner variable(s) as arguments and returns an `Origin` object that contains the information on the original owner(s) of the value. Then, you can pass this `Origin` object as the `origin` parameter in the square brackets, e.g., `Pointer[Int, origin_of(a, b)](to=a)`. Note that `origin_of()` works at compile time: it does not run or evaluate its argument, but only looks at which variable(s) the argument names. See the following examples:
 
 ```mojo
 var d = Pointer(to=c)
@@ -504,7 +434,7 @@ then the program will create a pointer that points to the smaller of the two
 integers (the if-statement), finally, the program will print the values of the
 two integers and the smaller one.
 
-You may immediately come to the following code:
+Since the type of `c` must contain an origin, and `c` points to `a` in the first branch, you may write the following code first:
 
 ```mojo
 # src/advanced/lifetimes/combined_lifetime_wrong.mojo
@@ -512,12 +442,12 @@ You may immediately come to the following code:
 def main() raises:
     var a: Int = Int(input("Type the first integer `a`: "))
     var b: Int = Int(input("Type the second integer `b`: "))
-    var c: Pointer[Int]
+    var c: Pointer[Int, origin_of(a)]
 
     if a < b:
-        c = Pointer[Int](to=a)
+        c = Pointer(to=a)
     else:
-        c = Pointer[Int](to=b)
+        c = Pointer(to=b)
 
     print(
         "The first integer you give is", a, "at address", String(Pointer(to=a))
@@ -528,42 +458,31 @@ def main() raises:
     print("The smaller of the two integers is", c[], "at address", String(c))
 ```
 
-If you try to compile this code, you will see the following error messages:
+If you try to compile this code, you will see the following error message:
 
 ```console
-error: failed to infer parameter 'mut'
-    var c: Pointer[Int]
-                  ^
-note: failed to infer parameter 'mut', parameter isn't used in any argument
-    var c: Pointer[Int]
-                  ^
-error: cannot implicitly convert 'Pointer[Int, b]' value to 'Pointer[Int, a]'
+error: cannot implicitly convert 'Pointer[Int, origin_of(b)]' value to 'Pointer[Int, origin_of(a)]'
         c = Pointer(to=b)
             ~~~~~~~^~~~~~
 ```
+
+If you leave out the origin and write only `var c: Pointer[Int]`, the compiler stops even earlier, with `'Pointer' failed to infer parameter 'origin'`.
 
 Alas! Why does this error happen? Let's analyze the case carefully:
 
 What we initially hope is that the Mojo compiler can automatically infer the
 lifetime of `c` based on the branches of the `if` statement, so that,
 
-- If `a` is smaller than `b`, then `c` should point to `a` and records the
-  original owner of the value as `a`. `a` should live as long as `c` is alive
-  (the last line of the code).
-- If `b` is smaller than `a`, then `c` should point to `b` and records the
-  original owner of the value as `b`. `b` should live as long as `c` is alive
-  (the last line of the code).
+- If `a` is smaller than `b`, then `c` should point to `a` and record the original owner of the value as `a`. `a` should live as long as `c` is alive (the last line of the code).
+- If `b` is smaller than `a`, then `c` should point to `b` and record the original owner of the value as `b`. `b` should live as long as `c` is alive (the last line of the code).
 
 However, the Mojo compiler cannot know in advance which branch of the `if`
 statement will be executed at runtime. So, it **cannot automatically infer** the
 lifetime of `c` based on something that will happen in the future.
 
-As a programmer, you cannot make any assumption on which branch will be executed
-by users, either. This is like a situation called Schrodinger's cat: The final
-state of `c` is unknown until the `if` statement is executed by users in the
-future.
+As a programmer, you cannot make any assumption on which branch will be executed by users, either. This is like a situation called Schrödinger's cat: The final state of `c` is unknown until the `if` statement is executed by users in the future.
 
-Then, how to fix this error?
+Then, how can we fix this error?
 
 The answer is quite simple: **to prepare for both cases together**. Since we do
 not know which branch will be executed, we just assume that both branches will
@@ -571,10 +490,7 @@ be executed. We tie the lifetime of `c` to both `a` and `b`, so that Mojo
 compiler will extend the lifetime of both `a` and `b` to be as long as `c` is
 alive.
 
-To do this, we can use the `origin_of()` function. This function returns an
-object (of `Origin` type) that records the original owner(s). Then you can pass
-this object to the constructor of the `Pointer` type. Let's rewrite the code as
-follows:
+To do this, we can use the `origin_of()` function. This function returns an object (of `Origin` type) that records the original owner(s). Then you can pass this object as the `origin` parameter of the `Pointer` type. Let's rewrite the code as follows:
 
 ```mojo
 # src/advanced/lifetimes/combined_lifetime.mojo
@@ -595,31 +511,14 @@ def main() raises:
         "The second integer you give is", b, "at address", String(Pointer(to=b))
     )
     print("The smaller of the two integers is", c[], "at address", String(c))
-
-
-# fn main():
-#     var a: Int = 10
-#     var b: Int = 20
-#     var c: Pointer[Int]
-
-#     print("a =", a, "at address", String(Pointer(to=a)))
-#     print("b =", b, "at address", String(Pointer(to=b)))
-
-#     # c is pointing to the smaller of a and b
-#     if a < b:
-#         c = Pointer(to=a)
-#     else:
-#         c = Pointer(to=b)
-
-#     print("c[] =", c[], "at address", String(c))
 ```
 
 ```output mojo
 Type the first integer `a`: -10
 Type the second integer `b`: 10
-The first integer you give is -10 at address 0x16d12cc68
-The second integer you give is 10 at address 0x16d12cc70
-The smaller of the two integers is -10 at address 0x16d12cc68
+The first integer you give is -10 at address 0x16d619af0
+The second integer you give is 10 at address 0x16d619af8
+The smaller of the two integers is -10 at address 0x16d619af0
 ```
 
 In this code, we explicitly specify the original owner of the value that `c`
@@ -627,17 +526,16 @@ points to as `origin_of(a, b)`. This means that the lifetime of `c` is tied to
 both `a` and `b`. Mojo compiler will then ensure that both `a` and `b` are alive
 as long as `c` is alive.
 
-This solution may not be the most efficient one, but it is the safest. The input
-is `-10` and `10`.
+This solution may not be the most efficient one, because both `a` and `b` are kept alive until the last use of `c`, even though `c` points to only one of them. However, it is the safest. In the output above, we typed `-10` and `10`.
 
 If we input `20` and `2`, we will see the following output:
 
 ```console
 Type the first integer `a`: 20
 Type the second integer `b`: 2
-The first integer you give is 20 at address 0x16fc54c68
-The second integer you give is 2 at address 0x16fc54c70
-The smaller of the two integers is 2 at address 0x16fc54c70
+The first integer you give is 20 at address 0x16b449af0
+The second integer you give is 2 at address 0x16b449af8
+The smaller of the two integers is 2 at address 0x16b449af8
 ```
 
 The output is as expected, we always get the smaller of the two integers, the
@@ -653,7 +551,7 @@ the program will print the shorter one. The code is as follows:
 # src/advanced/lifetimes/combined_lifetime_string.mojo
 def main() raises:
     var a: String = input("Type the first word `a`: ")
-    var b: String = input("Type the first word `b`: ")
+    var b: String = input("Type the second word `b`: ")
     var c: Pointer[String, origin = origin_of(a, b)]
 
     if a.byte_length() < b.byte_length():
@@ -667,15 +565,14 @@ def main() raises:
 ```
 
 ```output mojo
-Type the first word `a`: Beautiful
-Type the first word `b`: Ugly
-The first word you give is Beautiful at address 0x16fd38198
-The second word you give is Ugly at address 0x16fd381b0
-The shorter of the two word is Ugly at address 0x16fd381b0
+Type the first word `a`: beautiful
+Type the second word `b`: pretty
+The first word you give is beautiful at address 0x16dab5ad0
+The second word you give is pretty at address 0x16dab5ae8
+The shorter of the two words is pretty at address 0x16dab5ae8
 ```
 
-The code is similar to the previous one, except that we use `String` type
-instead of `Int` type. The input is `beautiful` and `pretty`.
+The code is similar to the previous one, except that we use the `String` type instead of the `Int` type. In the output above, we typed `beautiful` and `pretty`.
 
 You can see that the output is as expected: The pointer `c` points to the
 address of the shorter word (in this case, variable `b`), even though which word
@@ -687,10 +584,10 @@ In case we input `Mojo` and `Python`, we will see the following output:
 
 ```console
 Type the first word `a`: Mojo
-Type the first word `b`: Python
-The first word you give is Mojo at address 0x16eec0198
-The second word you give is Python at address 0x16eec01b0
-The shorter of the two word is Mojo at address 0x16eec0198
+Type the second word `b`: Python
+The first word you give is Mojo at address 0x16b881ad0
+The second word you give is Python at address 0x16b881ae8
+The shorter of the two words is Mojo at address 0x16b881ad0
 ```
 
 The output is still as expected: The pointer `c` points to the address of the
@@ -698,34 +595,21 @@ shorter word (in this case, variable `a`).
 
 ## Lifetimes in returns of functions
 
-In the previous example, we create a pointer `c` in the local scope of the
-`main()` function that may either point to `a` or `b`. Although it works, it is
-some how tedious to write the same `Pointer[Int, origin = origin_of(a, b)]` in
-both the declaration and the assignment of `c`.
+In the previous example, we create a pointer `c` in the local scope of the `main()` function that may point to either `a` or `b`. Although it works, it is somewhat tedious to write the same `Pointer[Int, origin = origin_of(a, b)]` in both the declaration and the assignment of `c`. (You cannot leave it out in the assignment: `Pointer(to=a)` has the origin `origin_of(a)`, which the compiler does not convert to `origin_of(a, b)`.)
 
-Mojo provides an alternative way, yet more concise and elegant, to achieve the
-same goal: Encapsulate the logic in a function that return a reference (instead
-of a pointer) by use of the `ref` keyword.
+Mojo provides an alternative way, yet more concise and elegant, to achieve the same goal: Encapsulate the logic in a function that returns a reference (instead of a pointer) by use of the `ref` keyword.
 
-We have already discussed about returning references in the previous chapter
-[References](../advanced/references). Recall that, when you return a reference
-from a function, the syntax is as follows:
+We have already discussed returning references in the previous chapter [References](../advanced/references). Recall that, when you return a reference from a function, the syntax is as follows:
 
 ```mojo
-def function_name(arg: TypeOfArg, ...) -> ref [arg] TypeOfReturn:
+def function_name(arg: TypeOfArg, ...) -> ref[arg] TypeOfReturn:
 ```
 
-The `ref [arg] TypeOfReturn` means that the returned reference will carry the
-information on the argument `arg` as the original owner of the value.
+The `ref[arg] TypeOfReturn` means that the returned reference will carry the information on the argument `arg` as the original owner of the value.
 
-In this chapter, we further extend this syntax to support multiple arguments as
-the original owners of the returned reference. For example,
-`ref [a, b] TypeOfReturn` means that the returned reference may point to either
-argument `a` or argument `b`, and it will carry the information on both `a` and
-`b` as the possible origins.
+In this chapter, we further extend this syntax to support multiple arguments as the original owners of the returned reference. For example, `ref[a, b] TypeOfReturn` means that the returned reference may point to either argument `a` or argument `b`, and it will carry the information on both `a` and `b` as the possible origins.
 
-Thus, the previous example can be re-written, by adding a auxiliary function
-`shorter()`, as follows:
+Thus, the previous example can be rewritten, by adding an auxiliary function `shorter()`, as follows:
 
 ```mojo
 # src/advanced/lifetimes/lifetime_function_ref.mojo
@@ -760,31 +644,23 @@ def main() raises:
 ```
 
 ```output mojo
-The first word you give is "beautiful" at address 0x16f934220
-The second word you give is "pretty" at address 0x16f934238
-The shorter of the two words is "pretty" at address 0x16f934238
+The first word you give is "beautiful" at address 0x16d546c80
+The second word you give is "pretty" at address 0x16d546c98
+The shorter of the two words is "pretty" at address 0x16d546c98
 ```
 
-In this code, we use `ref [a, b] String` as the return type of the function
-`shorter()`. To be more specifc:
+In this code, we use `ref[a, b] String` as the return type of the function `shorter()`. To be more specific:
 
 - `ref` means that the return is a **referenced value** but not an
   **owned value**.
 - `String` is the type of the returned value.
-- `[a, b]` is a parameterization that indicates the reference is tied to the
-  lifetime and mutability of both the argument `a` and `b` (the origins).
-  `[a, b]` is a shortcut for `[origin_of(a, b)]`, which is the complete syntax
-  to indicate that the lifetime and mutability of the reference originates from
-  the argument `a` and `b`.
+- `[a, b]` is a parameterization that indicates the reference is tied to the lifetime and mutability of both the arguments `a` and `b` (the origins). `[a, b]` is a shortcut for `[origin_of(a, b)]`, which is the complete syntax to indicate that the lifetime and mutability of the reference originate from the arguments `a` and `b`. Such a combined origin is mutable only if all its parts are mutable. Here, both arguments are immutable, so the returned reference is immutable.
 
 In this way, the returned value can either be a reference to `a` or be a
 reference to `b`, so Mojo compiler will ensure that both `a` and `b` are alive
 as long as the returned reference is alive.
 
-Later in the `main()` function, we use `ref c = shorter(a, b)` to let `c` to
-hold the returned reference from the function `shorter()`. The lifetime of `c`
-is then tied to the lifetime of both `a` and `b`, so both `a` and `b` will be
-alive until `c` is lastly used in the last line of the code.
+Later in the `main()` function, we use `ref c = shorter(a, b)` to let `c` hold the returned reference from the function `shorter()`. The lifetime of `c` is then tied to the lifetime of both `a` and `b`, so both `a` and `b` will be alive until `c` is used for the last time in the last line of the code.
 
 ::: warning Note on `ref c = shorter(a, b)`
 
@@ -867,10 +743,7 @@ def main():
     print(first_word("hello world"))
 ```
 
-The return type `StringSpan[text.origin]` says: "whatever this view is looking
-at, it is the same thing that `text` is looking at". It is the same idea as the
-`ref [a, b]` syntax that we saw above, written for a view type instead of for a
-reference.
+The return type `StringSpan[text.origin]` says: "whatever this view is looking at, it is the same thing that `text` is looking at". It is the same idea as the `ref[a, b]` syntax that we saw above, written for a view type instead of for a reference. Note that `text.origin` is the origin of the characters that `text` looks at, not the origin of the argument `text` itself. Thus, do not write `StringSpan[origin_of(text)]` here.
 
 When the caller passes `sentence`, the result borrows from `sentence`. When the
 caller passes a string literal, the result borrows from the compiled program. In
@@ -879,7 +752,7 @@ and not a single character was copied to produce it.
 
 ## Further reading
 
-### Lifetime in functions - ref vs Pointer
+### Lifetime in functions: ref vs Pointer
 
 You may now wonder whether you can also use `Pointer` as the return type of a
 function, just like using `ref` as the return type. The answer is yes.
@@ -923,15 +796,15 @@ def main() raises:
 ```
 
 ```output mojo
-The first word you give is "beautiful" at address 0x16f768540
-The second word you give is "pretty" at address 0x16f768558
-The shorter of the two words is "pretty" at address 0x16f768558
+The first word you give is "beautiful" at address 0x16f25ac80
+The second word you give is "pretty" at address 0x16f25ac98
+The shorter of the two words is "pretty" at address 0x16f25ac98
 ```
 
 The code is very similar to the previous example where a reference is returned,
 but this time we return a pointer instead.
 
-One thing that worth noting is that the return type of the function is
+One thing worth noting is that the return type of the function is
 `Pointer[String, origin_of(word1, word2)]`, which means that the returned
 pointer will point to either argument `word1` or `word2`. Therefore, the
 lifetime of the returned pointer shall not be longer than the lifetime of the
@@ -942,10 +815,7 @@ immutable references of the variables in the caller function `main()`. This
 means that the lifetime of the arguments `word1` and `word2` is the same as the
 lifetime of the variables `a` and `b` in the caller function.
 
-Using the **chained lifetime rule**, we know that the lifetime of the returned
-pointer, which is assigned to `c`, should be no longer than the lifetime of
-either `a` or `b` in the caller function. In other words, both `a` and `b` are
-destroyed only after `c` is lastly used in the caller function.
+Using the **chained lifetime rule**, we know that the lifetime of the returned pointer, which is assigned to `c`, should be no longer than the lifetime of either `a` or `b` in the caller function. In other words, both `a` and `b` are destroyed only after `c` is used for the last time in the caller function.
 
 Nevertheless, compared to returning a reference, returning a pointer is more
 verbose and less convenient. You need to write the `Pointer` type with the
@@ -953,16 +823,15 @@ verbose and less convenient. You need to write the `Pointer` type with the
 Moreover, you need to use `c[]` to dereference the pointer when you want to
 access the value.
 
-In future, `Pointer` may eventually go away from Mojo language.
+Thus, when a function only needs to give access to a value, returning a reference is the better choice.
 
-### Lifetime annotation - Mojo vs Rust
+### Lifetime annotation: Mojo vs Rust
 
 If you have used Rust before, you may notice that the above example is very
 popular in Rust books. Usually a similar example would appear as the first
 example in the chapter about lifetime.
 
-Let's re-write this example in Rust to see how it looks like, but firstly, a
-incorrect implementation that would not pass the Rust compiler:
+Let's rewrite this example in Rust to see what it looks like. First, here is an incorrect implementation that would not pass the Rust compiler:
 
 ```rust
 fn shorter(word1: &String, word2: &String) -> &String {
@@ -980,13 +849,12 @@ fn main() {
     let c: &String = shorter(&a, &b);
 
     println!(r#"The first word you give is "{}" at address {:p}"#, a, &a);
-    println!(r#"The second integer you give is "{}" at address {:p}"#, b, &b);
-    println!(r#"The shorter of the two words is "{}" at address {:p}"#, c, &c);
+    println!(r#"The second word you give is "{}" at address {:p}"#, b, &b);
+    println!(r#"The shorter of the two words is "{}" at address {:p}"#, c, c);
 }
 ```
 
-Even though **no error message is shown in IDE**, this code will not compile in
-Rust.
+This code will not compile in Rust. The compiler reports the following error. If you use an IDE with rust-analyzer, the same error appears after you save the file.
 
 ```console
 error[E0106]: missing lifetime specifier
@@ -1019,14 +887,9 @@ fn shorter<'a>(word1: &'a String, word2: &'a String) -> &'a String {
 }
 ```
 
-Here, you use the lifetime annotation `'a` in the function signature, in the
-type annotation of the arguments, and in the type annotation of the return
-value. `a` is a formal lifetime parameter which can be any name, but it is
-conventionally named `'a` in Rust.
+Here, you use the lifetime annotation `'a` in the function signature, in the type annotation of the arguments, and in the type annotation of the return value. `'a` is a formal lifetime parameter which can be any name, but it is conventionally named `'a` in Rust.
 
-This way, you tell the Rust compiler that the lifetime of the return value is
-`a`, and it is the same as the lifetime of either `word1` or `word2`. This way,
-the compiler can ensure that the return value will not outlive the arguments.
+This way, you tell the Rust compiler that the lifetime of the return value is `'a`, and it is the same as the lifetime of either `word1` or `word2`. This way, the compiler can ensure that the return value will not outlive the arguments.
 
 After this change, the code will compile successfully in Rust. The final Rust
 code looks like this:
@@ -1047,18 +910,18 @@ fn main() {
     let c: &String = shorter(&a, &b);
 
     println!(r#"The first word you give is "{}" at address {:p}"#, a, &a);
-    println!(r#"The second integer you give is "{}" at address {:p}"#, b, &b);
-    println!(r#"The shorter of the two words is "{}" at address {:p}"#, c, &c);
+    println!(r#"The second word you give is "{}" at address {:p}"#, b, &b);
+    println!(r#"The shorter of the two words is "{}" at address {:p}"#, c, c);
 }
 ```
 
 ```output rust
-The first word you give is "beautiful" at address 0x16b9ce888
-The second integer you give is "pretty" at address 0x16b9ce8a0
-The shorter of the two words is "pretty" at address 0x16b9ce8b8
+The first word you give is "beautiful" at address 0x16b2ae8d0
+The second word you give is "pretty" at address 0x16b2ae8e8
+The shorter of the two words is "pretty" at address 0x16b2ae8e8
 ```
 
-The  output is similar our Mojo code.
+The output is similar to that of our Mojo code: `c` points to the address of `b`.
 
 ---
 
@@ -1078,31 +941,18 @@ fn shorter<'a>(word1: &'a String, word2: &'a String) -> &'a String {
 }
 ```
 
-In **Mojo**, a safe pointer must be created with the information of the original
-owner. Thus, you cannot use a `Pointer` type as a function argument.
+In **Mojo**, the origin is a parameter of the borrower's own type, that is, the type of the pointer or the reference. For example, the return type is `Pointer[String, origin_of(word1, word2)]` or `ref[word1, word2] String`, while the arguments need no annotation.
 
-Moreover, the origin reference in the `Pointer` type cannot be overwritten in
-your code. Failing to do so will lead to an error as early as in the editing
-time (IDE warning).
+Moreover, a pointer of one origin cannot be assigned to a pointer of another origin. If you try to do so, as in Section [Parameterized lifetime](#parameterized-lifetime), the IDE shows the error while you are still editing the code.
 
-This means that, if your code causes no warning message in the IDE, then it is
-highly likely that the code will pass the compiler without lifetime errors.
+This means that, if your code causes no warning message in the IDE, then it is highly likely that the code will pass the compiler without lifetime errors.
 
-In **Rust**' syntax, however, you do not write the origin owner(s) as a
-parameter in the signature of the borrower (i.e., the reference). Thus, you have
-to use the lifetime annotation before all arguments and the return value to
-indicate the relationship between their lifetimes.
-
-Therefore, the IDE will not warn you about the lifetime issues until you compile
-the code.
+In **Rust**, a reference type also carries a lifetime parameter, e.g., `&'a String`. However, `'a` is an abstract name, not a variable. To say where the returned reference comes from, you declare `'a` in the function signature and attach it to the arguments as well as to the return type. The compiler then links them through the shared name `'a`.
 
 The design philosophy of Mojo and Rust lifetime systems is different. Different
 people may prefer one over the other. From my perspective, I prefer Mojo's
 design for the following reasons:
 
-1. By putting the origin reference in the annotation of the pointers or
-   references, the chains of the relationship between the owner and the borrower
-   is more explicit and clear.
-1. This annotation only needs to be done in the references or safe pointers, but
-   not in the owner variables.
+1. The type of the pointer or reference names the owner variables directly, e.g., `[word1, word2]`, so the relationship between the owner and the borrower is more explicit and clear.
+1. You do not need to declare an extra lifetime name, such as `'a`, and attach it to every argument.
 1. The syntax is more elegant and Pythonic, since `&'a` looks quite strange.

@@ -30,7 +30,18 @@ just to code more and think more. As you accumulated sufficient experience after
 a while, you can back to this chapter again or read other materials, and will
 eventually manage it.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [An intuitive example of ownership](#an-intuitive-example-of-ownership)
+- [The ownership model in Mojo](#ownership-in-mojo)
+- [Four statuses of ownership: isolated, referenced, pointed, and unsafe](#four-statuses-of-ownership)
+- [Rules of ownership](#rules-of-ownership)
+- [A value has only one owner: transfer or copy](#a-value-has-only-one-owner)
+- [A value is destroyed when its owner is dead](#a-value-is-destroyed-when-its-owner-is-dead)
+- [The owner must live longer than its references](#lifetime-of-owner-longer-than-reference)
+- [How Mojo enforces the ownership rules](#how-to-enforce-ownership-rules)
+- [A metaphor for ownership](#a-metaphor-for-ownership)
+- [From the metaphor back to Mojo's ownership](#from-metaphor-to-mojos-ownership)
 
 ## An intuitive example of ownership
 
@@ -172,43 +183,18 @@ following reasons:
 
 ## Four statuses of ownership
 
-If there is only one variable and one value, we do not need ownership at all. We
-need ownership only when several variables are involved and they may intend to
-access the same value.
+If there is only one variable and one value, we do not need ownership at all. We need ownership only when several variables are involved and they may intend to access the same value.
 
-There are many ways to introduce the concept of "ownership". I thought about it
-for a long time and finally decided to build a conceptual model of ownership
-based on the **statuses possible statuses of ownership**. This model can help
-you understand the relationship between variables and values, and then we will
-discuss how the ownership rules are related to these statuses. The statuses are:
+There are many ways to introduce the concept of "ownership". I thought about it for a long time and finally decided to build a conceptual model of ownership based on the **statuses possible statuses of ownership**. This model can help you understand the relationship between variables and values, and then we will discuss how the ownership rules are related to these statuses. The statuses are:
 
-1. **isolated** status: each variable owns its own value. It can be created by a
-   copy of the value or the `var` keyword.
-2. **referenced** status: one variable owns a value, while another variable is
-   an alias (body double) of the first variable. It can be created by the `read`
-   or `mut` keyword in the sub-function scope. From v25.4, it can also be
-   created by the `ref` keyword in the local scope.
-3. **pointed** status: one variable owns a value, while another variable is a
-   safe pointer to the address of value. It can be created by the `Pointer`
-   type.
-4. **unsafe** status: one variable is an unsafe pointer to the address of a
-   value, but does not track the status of the owner of the value. It can be
-   created by the `UnsafePointer` type.
+1. **isolated** status: each variable owns its own value. It can be created by a copy of the value or the `var` keyword.
+2. **referenced** status: one variable owns a value, while another variable is an alias (body double) of the first variable. It can be created by the `imm` or `mut` keyword in the sub-function scope. From v25.4, it can also be created by the `ref` keyword in the local scope.
+3. **pointed** status: one variable owns a value, while another variable is a safe pointer to the address of the value. It can be created by `Pointer(to=a)`.
+4. **unsafe** status: one variable is a pointer to the address of a value, but does not track the status of the owner of the value. It occurs when the compiler does not know which variable owns the value, e.g., a `Pointer` whose owner information is thrown away on purpose.
 
-Among these statuses, the isolated status is the safest as no sharing or
-borrowing is involved. The referenced status and the pointed status have many
-features and behaviors in common, and they are both guaranteed to be safe with
-the help of the ownership rules and the Mojo compiler. The unsafe status does
-not belong to the safe Mojo realm, and we will not discuss it in this Chapter
-but in a separate chapter on unsafe Mojo later.
+Among these statuses, the isolated status is the safest as no sharing or borrowing is involved. The referenced status and the pointed status have many features and behaviors in common, and they are both guaranteed to be safe with the help of the ownership rules and the Mojo compiler. The unsafe status does not belong to the safe Mojo realm. We will only introduce it briefly in this chapter, and discuss it in Chapter [Unsafe Mojo](../advanced/unsafe).
 
-In some Mojo documents or discussions, the term "reference" can either mean a
-pointer or an alias (body double), depending on the context. This may lead to
-confusion, especially for beginners. In this Miji,
-**I will use reference to exclusively mean the name alias of a variable**. For a
-more general concept that describes either referencing or pointing to a value, I
-will use the term **borrow**. For the reference in Rust, I will use the term
-**"Rust-style reference"**.
+In some Mojo documents or discussions, the term "reference" can either mean a pointer or an alias (body double), depending on the context. This may lead to confusion, especially for beginners. In this Miji, **I will use reference to exclusively mean the name alias of a variable**. For a more general concept that describes either referencing or pointing to a value, I will use the term **borrow**. For the reference in Rust, I will use the term **"Rust-style reference"**.
 
 ### Isolated status
 
@@ -280,13 +266,7 @@ Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
                  └────────┴────────┴────────┴────────┴────────┘
 ```
 
-The referenced status usually occurs when we define a function. The argument of
-a function is an reference of the variable that is passed to the function. The
-function can access the value of the variable, but cannot transfer the ownership
-of the value or destroy it. If the function ends, the argument dies, but
-variable will still be valid and can be used later. Moreover, if the argument
-can modify the value of the variable, it is a **mutable** reference (`mut`
-keyword), otherwise it is an **immutable** reference (`read` keyword).
+The referenced status usually occurs when we define a function. The argument of a function is a reference of the variable that is passed to the function. The function can access the value of the variable, but cannot transfer the ownership of the value or destroy it. When the function ends, the argument dies, but the variable will still be valid and can be used later. Moreover, if the argument can modify the value of the variable, it is a **mutable** reference (`mut` keyword), otherwise it is an **immutable** reference (`imm` keyword, the default one).
 
 From Mojo v25.4, the referenced status can also be created in the
 **local scope** with the `ref` keyword.
@@ -334,32 +314,20 @@ value of `a`, not a copy of it.
                  ┌────────┬────────┬────────┬───────────────────────────────────────────────────────────────────────┐     │
 Value (readable) │  89    │  117   │  104   │      0x17ca81f8                                                       │     │
                  ├────────┼────────┼────────┼───────────────────────────────────────────────────────────────────────┤     │
-Type             │ UInt8  │ UInt8  │ UInt8  │      Pointer[UInt8, a]                                                │     │
+Type             │ UInt8  │ UInt8  │ UInt8  │      Pointer[UInt8, origin_of(a)]                                     │     │
                  ├────────┼────────┼────────┼───────────────────────────────────────────────────────────────────────┤     │
 Value (binary)   │01011001│01110101│01101000│00000000 00000000 00000000 00000000 00010111 11001010 10000001 11111000│     │
                  ├────────┼────────┼────────┼────────┬────────┬────────┬────────┬────────┬────────┬────────┬────────┤     │
-Address (hex)    │17ca81f8│17ca81f9│17ca81a0│17ca81a1│17ca81a2│17ca81a3│17ca81a4│17ca81a5│17ca81a6│17ca81a7│17ca81a8│     │
+Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│17ca81fd│17ca81fe│17ca81ff│17ca8200│17ca8201│17ca8202│     │
                  └────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┘     │
                       ↑                                                                                                   │
                       └───────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Notably, the type of `b` is `Pointer[UInt8, a]`, which means that `b` is a
-pointer to an 8-bit unsigned integer **type** (`UInt8`) and that `b` is
-associated with the **lifetime** of `a`. These two pieces of information are
-very important because:
+Notably, the type of `b` is `Pointer[UInt8, origin_of(a)]`, which means that `b` is a pointer to an 8-bit unsigned integer **type** (`UInt8`) and that `b` is associated with the variable `a`. The second piece of information is called the **origin** of the pointer. It is the compiler's label for which variable owns the value: `origin_of(a)` means "owned by `a`", so `b` is only valid within the lifetime of `a`. We will discuss origins in more detail in Chapter [Lifetimes](../advanced/lifetimes). These two pieces of information are very important because:
 
-1. By indicating the type of the value that `b` points to, the Mojo compiler can
-   ensure that the value at the address `0x17ca81f8` will be dereferenced
-   correctly. In this case, Mojo will read 8 bits from the address `0x17ca81f8`
-   when you dereference `b`. (In another scenario, if `b` is a pointer to a
-   `UInt16`, then de-referencing will read 16 bits from the address
-   `0x17ca81f8`.)
-1. By indicating `a` in the type of the variable `b`, the Mojo compiler knows
-   that **the variable `a` is the ultimate and the only owner** of the value. It
-   will checks the rules of ownership at compile time to ensure memory safety.
-   If you use `b[]` after `a` is destroyed, the Mojo compiler will raise an
-   error. We will discuss this later.
+1. By indicating the type of the value that `b` points to, the Mojo compiler can ensure that the value at the address `0x17ca81f8` will be dereferenced correctly. In this case, Mojo will read 8 bits from the address `0x17ca81f8` when you dereference `b`. (In another scenario, if `b` is a pointer to a `UInt16`, then de-referencing will read 16 bits from the address `0x17ca81f8`.)
+1. By indicating `origin_of(a)` in the type of the variable `b`, the Mojo compiler knows that **the variable `a` is the ultimate and the only owner** of the value. It will check the rules of ownership at compile time to ensure memory safety. If you use `b[]` after `a` is destroyed, the Mojo compiler will raise an error. We will discuss this later.
 
 ::: info Pointer is also a type
 
@@ -373,11 +341,7 @@ just do a copy.
 
 :::
 
-Below is a illustration of the pointed status using the metaphor of vaults. One
-vault with the name `a`, the type `Int`, and the address `0x423565`, contains a
-value of `10`. Another vault with the name `ptr`, the type `Pointer[Int, a]`,
-and the address `0x23562`, contains the value `0x423565`. This value is exactly
-the address of the vault `a`.
+Below is an illustration of the pointed status using the metaphor of vaults. One vault with the name `a`, the type `Int`, and the address `0x423565`, contains a value of `10`. Another vault with the name `ptr`, the type `Pointer[Int, origin_of(a)]`, and the address `0x23562`, contains the value `0x423565`. This value is exactly the address of the vault `a`.
 
 The relationship between the vault `a` and the vault `ptr` is the pointed
 status: The vault `ptr` is pointing to the vault `a`.
@@ -393,10 +357,7 @@ with the `[]` operator, e.g., `ptr[]`.
 
 ### Unsafe status
 
-The last status is the **unsafe** status. It is similar to the pointed status,
-but the variable `b` now an unsafe pointer type. In other words, the variable
-`b` is a pointer to an address in memory, but it does not have the information
-on the owner of the value at that address.
+The last status is the **unsafe** status. It is similar to the pointed status, but the pointer `b` does not track its origin. For example, the type of `b` can be `Pointer[UInt8, MutUntrackedOrigin]`, where `MutUntrackedOrigin` means that the value can be modified through `b` ("Mut"), but the compiler does not know who owns it ("Untracked"). In other words, the variable `b` is a pointer to an address in memory, but it does not have the information on the owner of the value at that address. Such a pointer is still often called an **unsafe pointer**.
 
 As shown in the following diagram, the unsafe pointer `b` is pointed to the
 address `0x17ca81f8` where the value `89` is stored. Currently, variable `a`
@@ -407,9 +368,7 @@ will also be destroyed. If you try to access the value at this address via
 created at the same address, then `b[]` will access the value of `c`, which is
 not what you intended.
 
-Because the unsafe pointer `b` does not contain information about the owner `a`,
-Mojo cannot check the rules of ownership for you. You have to make sure yourself
-that the value at the address is valid before you access it.
+Because the unsafe pointer `b` does not contain information about the owner `a`, Mojo cannot check the rules of ownership for you. You have to make sure yourself that the value at the address is valid before you access it.
 
 ```console
 # Mojo Miji - Ownership - Unsafe status
@@ -425,7 +384,7 @@ Value (binary)   │01011001│01110101│01101000│01100001│01101111│
 Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
                  └────────┴────────┴────────┴────────┴────────┘
                     ↑
-                b: UnsafePointer[UInt8]
+                b: Pointer[UInt8, MutUntrackedOrigin]
 
                 (`a` is destroyed)
                  ┌────────┬────────┬────────┬─────────────────┐
@@ -438,7 +397,7 @@ Value (binary)   │00000000│01110101│01101000│01100001│01101111│
 Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
                  └────────┴────────┴────────┴────────┴────────┘
                     ↑
-                b: UnsafePointer[UInt8]
+                b: Pointer[UInt8, MutUntrackedOrigin]
 
                 (a new variable `c` is allocated at the address)      
                     c
@@ -453,27 +412,18 @@ Value (binary)   │11111111│01110101│01101000│01100001│01101111│
 Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
                  └────────┴────────┴────────┴────────┴────────┘
                     ↑
-                b: UnsafePointer[UInt8]
+                b: Pointer[UInt8, MutUntrackedOrigin]
 ```
 
 ::: tip Unsafe pointer
 
-Because Mojo cannot help you verify the validity of the value at the address by
-applying the ownership rules, you have to ensure that the value at the address
-is valid yourself. Otherwise, you may encounter various memory-related issues as
-I mentioned above. This is why we call it an **unsafe pointer**. You should use
-it with caution.
+Because Mojo cannot help you verify the validity of the value at the address by applying the ownership rules, you have to ensure that the value at the address is valid yourself. Otherwise, you may encounter various memory-related issues as I mentioned above. This is why we call it an **unsafe pointer**. You should use it with caution.
 
-Good news that you can fulfill most of your needs without using unsafe pointers.
-Unsafe pointers are only needed either when you want to program for some data
-types for which you have to manage the memory manually, or when you want to
-program for some data types that needs low-level memory manipulation for
-performance reasons.
+Good news that you can fulfill most of your needs without using unsafe pointers. Unsafe pointers are only needed either when you want to program for some data types for which you have to manage the memory manually, or when you want to program for some data types that needs low-level memory manipulation for performance reasons.
 
-In some other programming languages, such as C and C++, unsafe pointers are the
-default way to access values in memory and the syntax is simple. In Mojo,
-however, using unsafe pointers is more verbose, so that you do not want to type
-it unless you really need it.
+Mojo used to have a separate type `UnsafePointer` for unsafe pointers. It is now a deprecated alias of `Pointer`, so you will only meet it in "ancient" code.
+
+In some other programming languages, such as C and C++, unsafe pointers are the default way to access values in memory and the syntax is simple. In Mojo, however, the operations that drop the compiler's checks carry `unsafe_` in their names, e.g., `unsafe_origin_cast()`, or `p[unsafe_offset=i]` for a pointer `p`. Thus, you do not type them unless you really need them. Note that once the origin of a pointer is untracked, even a plain `b[]` is no longer checked. See Chapter [Unsafe Mojo](../advanced/unsafe) for more details.
 
 So, just use the safe pointers and enjoy the benefits that Mojo brings you!
 
@@ -601,7 +551,7 @@ def main():
         "The meta data of the list `a` is stored at address",
         String(Pointer(to=a)),
         "\nThe first element of the list `a` is stored at address",
-        a._data,
+        a.unsafe_ptr(),
         "\nThe list `a` contains ",
         end="",
     )
@@ -615,7 +565,7 @@ def main():
         "The meta data of the list `b` is stored at address",
         String(Pointer(to=b)),
         "\nThe first element of the list `b` is stored at address",
-        b._data,
+        b.unsafe_ptr(),
         "\nThe list `b` contains ",
         end="",
     )
@@ -669,14 +619,8 @@ As we have discussed in Chapter
 [Composite data types](../basic/composite#memory-layout-of-list-type), a list is
 stored in the memory with two layers:
 
-- The first layer is the meta data of the list, which contains the information
-  about the list, *i.e.*, the **address of the first element**, the length of
-  the list, and the capacity of the list. This meta data is stored on the stack.
-  You can use `Pointer(to=a)` to get the address of the meta data.
-- The second layer is the real data of the list (the elements of the list). This
-  is dynamically stored on the heap. The address of the first element is stored
-  in the meta data of the list with the name "data" (`UnsafePointer` type). You
-  can use `a.data` to get the address of the first element of the list.
+- The first layer is the meta data of the list, which contains the information about the list, *i.e.*, the **address of the first element**, the capacity of the list, and the length of the list. This meta data is stored on the stack. You can use `Pointer(to=a)` to get the address of the meta data.
+- The second layer is the real data of the list (the elements of the list). This is dynamically stored on the heap. The address of the first element is stored in the field `_storage` of the meta data, together with the capacity. You can use `a.unsafe_ptr()` to get the address of the first element of the list.
 
 By reading the code `var b = a^`, Mojo compiler knows that you want to transfer
 the ownership of the list elements from `a` to `b`. It will then:
@@ -706,13 +650,15 @@ after the transfer:
         local variable `a: List[Float64] = [1.0, 2.0, 3.0, 4.0]`
         (meta data stored on stack from address `0x16bb183d8`)
             ↓  
-        ┌───────────────┬────────────┬────────────┐
-Field   │ data          │ _len       │ capacity   │
-        ├───────────────┼────────────┼────────────┤
-Type    │ UnsafePointer │  Int       │     Int    │
-        ├───────────────┼────────────┼────────────┤
-Value   │ 0x10b4bc000   │     4      │     4      │
-        └───────────────┴────────────┴────────────┘
+        ┌───────────────────────────────────┬────────────┐
+Field   │ _storage                          │ _len       │
+        ├──────────────────┬────────────────┼────────────┤
+Part    │ pointer          │ capacity       │            │
+        ├──────────────────┼────────────────┼────────────┤
+Type    │ Pointer[Float64] │      Int       │     Int    │
+        ├──────────────────┼────────────────┼────────────┤
+Value   │   0x10b4bc000    │       4        │      4     │
+        └──────────────────┴────────────────┴────────────┘
             │ (Valid BEFORE transfer ownership)
             ↓ 
         ┌─────────┬─────────┬─────────┬─────────┐
@@ -722,13 +668,15 @@ Value   │  1.0    │  2.0    │  3.0    │  4.0    │
         └─────────┴─────────┴─────────┴─────────┘
             ↑
             │ (Valid AFTER transfer ownership)
-        ┌───────────────┬────────────┬────────────┐
-Field   │ data          │ _len       │ capacity   │
-        ├───────────────┼────────────┼────────────┤
-Type    │ UnsafePointer │  Int       │     Int    │
-        ├───────────────┼────────────┼────────────┤
-Value   │ 0x10b4bc000   │     4      │     4      │
-        └───────────────┴────────────┴────────────┘
+        ┌───────────────────────────────────┬────────────┐
+Field   │ _storage                          │ _len       │
+        ├──────────────────┬────────────────┼────────────┤
+Part    │ pointer          │ capacity       │            │
+        ├──────────────────┼────────────────┼────────────┤
+Type    │ Pointer[Float64] │      Int       │     Int    │
+        ├──────────────────┼────────────────┼────────────┤
+Value   │   0x10b4bc000    │       4        │      4     │
+        └──────────────────┴────────────────┴────────────┘
             ↑
         local variable `b`
         (meta data stored on stack from address `0x16bb183c0`)
@@ -868,14 +816,10 @@ you should focus on writing code and implementing your logic.
 We have covered this in Chapter [Copy and move](../basic/copy.md), but let's
 rewind a bit here.
 
-Some types of values are not transferable, which means they can only be copied.
-For example, the built-in types like `Int`, `Float`, `Bool`, that are small
-struct and allocated on the stack, are not transferable. If you try to use `^`
-on these types, e.g., `var b = a^`, the Mojo compiler will give you a warning as
-is in the following example:
+Some types of values are not transferable, which means they can only be copied. For example, the built-in types like `Int`, `Float64`, and `Bool`, which are small structs allocated on the stack, are not transferable. If you try to use `^` on these types, e.g., `var b = a^`, the Mojo compiler will give you a warning as in the following example:
 
 ```mojo
-# src/advanced/non_transferable_value.mojo
+# src/advanced/ownership/non_transferable_value.mojo
 def main():
     var a: Int = 1
     var b = a^
@@ -940,10 +884,7 @@ written as separate dunder methods:
     fn __moveinit__(out self, deinit other: Self):  # now __init__(*, deinit move: Self)
 ```
 
-Mojo v0.26.2 unified them into `__init__()` overloads, and for a while accepted
-both spellings. Since **v1.0.0b1** the old names are no longer rewritten for
-you, and a struct that still uses them fails to compile with an error like
-`no matching function in initialization`.
+Mojo v0.26.2 unified them into `__init__()` overloads, and for a while accepted both spellings. Since **v1.0.0b1** the old names are no longer rewritten for you, and a struct that still uses them fails to compile. In v1.2.0, the error is `'None' has no attributes`, which does not tell you much. Note also that the keyword `fn` has been removed. Use `def` instead.
 
 Note the keyword names: the copy constructor's argument must be called `copy`,
 and the move constructor's must be called `deinit move`. If you name the second
@@ -960,11 +901,7 @@ warning: 'deinit' argument 'take' does not define a move constructor;
 Nevertheless, there are some exceptions. You **do not need to memorize them**,
 but it is good to be aware that they exist:
 
-1. **Non-transferable types**: For some structs that are small enough to be
-   copied efficiently, a move constructor is not necessary. In this case, the
-   Mojo compiler will ignore the `^` operator and call the copy constructor
-   instead. Moreover, you will also receive a message from the compiler that a
-   copy is made instead of a move.
+1. **Non-transferable types**: For some structs that are small enough to be copied efficiently, a move constructor is not necessary. In this case, the Mojo compiler will ignore the `^` operator and call the copy constructor instead. Moreover, the compiler will warn you that the transfer has no effect and can be removed.
 1. **Internal optimization**: In some situations, the value on heap does not
    need to be copied. For example, after the assignment `y = x`, the variable
    `x` is never used again. In this case, "move" is more efficient than "copy".
@@ -991,7 +928,7 @@ struct Team(ImplicitlyCopyable):
     def __init__(out self, var *names: String):
         # Copy the incoming names into the List
         self.names = List[String]()
-        for name in names^:
+        for name in names:
             self.names.append(name)
 
     def __init__(out self, *, copy: Self):
@@ -1013,6 +950,7 @@ def main():
 ```
 
 ```output mojo
+New team `b` contains the following people: 
 Akari, Bob, Coco, David, Yuhao,
 ```
 
@@ -1053,7 +991,7 @@ struct Team(ImplicitlyCopyable):
     def __init__(out self, var *names: String):
         # Copy the incoming names into the List
         self.names = List[String]()
-        for name in names^:
+        for name in names:
             self.names.append(name)
 
     def __init__(out self, *, copy: Self):
@@ -1075,6 +1013,7 @@ def main():
 ```
 
 ```output mojo
+New team `b` contains the following people: 
 Akari, Bob, Coco, David,
 ```
 
@@ -1090,7 +1029,7 @@ struct Team(ImplicitlyCopyable):
     def __init__(out self, var *names: String):
         # Copy the incoming names into the List
         self.names = List[String]()
-        for name in names^:
+        for name in names:
             self.names.append(name)
 
     def __init__(out self, *, copy: Self):
@@ -1215,7 +1154,7 @@ lifetime of `a` ends, and the value is destroyed. If you try to access the
 pointer `ptr` after the transfer, the Mojo compiler will raise an error:
 
 ```console
-error: potential indirect access to uninitialized value 'a'
+error: use of uninitialized value 'a'
     print(ptr[])
              ^
 ```
@@ -1252,36 +1191,24 @@ a is at address 0x16d4d4958 with de-referenced value: Hello, Mojo!
 
 ::: danger ASAP Destruction Policy
 
-Compared to Rust, Mojo is more aggressive in destroying variables. Rust
-variables end their lifetime at the end of the current scope (code block), but
-Mojo destroys a variable immediately after its last use. This is called
-[ASAP destruction](https://mojolang.org/docs/manual/lifecycle/death).
+Compared to Rust, Mojo is more aggressive in destroying variables. Rust variables end their lifetime at the end of the current scope (code block), but Mojo destroys a variable immediately after its last use. This is called [ASAP destruction](https://mojolang.org/docs/manual/lifecycle/death).
 
-You may then wonder, in the previous example, why the pointer `ptr` is still
-valid after the last use of `a`, i.e., `var b = a`?
+You may then wonder, in the previous example, why the pointer `ptr` is still valid after the last use of `a`, i.e., `var b = a`?
 
-This is because the Mojo compiler will also check whether there are any safe
-pointers or references to the value of `a`, if so, the `a` is still regarded as
-**in use** and will not be destroyed immediately. In other words, **the lifetime
-of a variable is extended if there are still safe pointers or references to the
-value it owns**, unless you explicitly make it invalid by using the `^`
-operator. We will discuss this in more detail in Chapter
-[Lifetime](../advanced/lifetimes).
+This is because the Mojo compiler will also check whether there are any safe pointers or references to the value of `a`, if so, the `a` is still regarded as **in use** and will not be destroyed immediately. In other words, **the lifetime of a variable is extended if there are still safe pointers or references to the value it owns**, unless you explicitly make it invalid by using the `^` operator. We will discuss this in more detail in Chapter [Lifetime](../advanced/lifetimes).
 
-Nevertheless, it is only valid for safe pointers. The immediate destruction rule
-may bring troubles if you are using unsafe code: for example, `B` is an unsafe
-pointer to data in the structure `A`, but the Mojo compiler cannot infer this.
-`A` is destroyed immediately after its last use, resulting in `B` being a
-dangling pointer pointing to already freed memory.
+Nevertheless, it is only valid for pointers whose origin is tracked, such as `Pointer(to=a)`. It also works for the `unsafe_ptr()` method of a `List` or a `String`: for a string `s`, `s.unsafe_ptr()` has the type `Pointer[UInt8, origin_of(s)]`, so Mojo knows that it points into `s`.
+
+However, if you throw away the origin of a pointer on purpose, e.g., with `unsafe_origin_cast[MutUntrackedOrigin]()`, the immediate destruction rule may cause trouble. In the following example, `b` points to data in `a`, but the Mojo compiler no longer knows this. Thus, `a` is destroyed immediately after its last use, and `b` becomes a dangling pointer to already freed memory.
 
 ```mojo
 # Pseudo code
 def main():
     ...
     var a = SomeType()
-    var b = a.buffer.unsafe_ptr()  # a's last use, immediately destroyed
+    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUntrackedOrigin]()  # a's last use, immediately destroyed
     
-    print(b)  # a points to already freed memory
+    print(b[])  # b points to already freed memory
 ```
 
 You can manually extend the lifetime of `a` by putting `var _ = a^` at the end
@@ -1292,9 +1219,9 @@ of the code block.
 def main():
     ...
     var a = SomeType()
-    var b = a.buffer.unsafe_ptr()  # a is not used for the last time, will not be destroyed
+    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUntrackedOrigin]()  # a is used again below, so it stays alive
     
-    print(b)  # b points to a's data, no problem
+    print(b[])  # b points to a's data, no problem
     var _ = a^  # a appears here, manually extending its lifetime to this point
 ```
 
@@ -1530,6 +1457,8 @@ workers are planned to leave the island as soon as possible.
 
 He restarted the project. This time, everything works well. After 12 months, the
 encyclopedia is finished!
+
+<a id="from-metaphor-to-mojos-ownership"></a>
 
 ## From metaphor to Mojo's ownership
 

@@ -12,7 +12,7 @@ the results of the speed comparison.
 styles of docstring in Python. Some people use Google style, some people use
 NumPy style, and some people use reStructuredText (reST) style. Do you know that
 Mojo has its own
-[docstring style guide](https://github.com/modular/modular/blob/main/mojo/stdlib/docs/docstring-style-guide.md)?
+[docstring style guide](https://github.com/modular/modular/blob/main/Mojo/docs/contributing/stdlib/docstring-style-guide.md)?
 
 [Graph: Memory layout of a variable](../basic/variables): This graph illustrates
 how a variable of `Int` type is laid out in memory.
@@ -140,8 +140,4 @@ because the Mojo compiler will call the move constructor if the variable is not
 used after the assignment. So, you should always define the same behavior for
 both.
 
-[Historical keywords of references conventions](../advanced/references#keywords-of-conventions):
-Do you know that the keywords `read`, `mut`, and `var` were not always the
-keywords used to define the ownership and mutability of function arguments? You
-can find the historical keywords and the versions of Mojo when they were
-introduced and deprecated.
+[Historical keywords of references conventions](../advanced/references#conventions-of-references): Did you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find the historical keywords and the versions of Mojo when they were introduced, deprecated, and removed.

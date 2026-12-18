@@ -57,10 +57,7 @@ errors and "fixing" them, but rather about letting the users know that something
 is not right and they need to handle it themselves. If they do not handle it,
 the program will abort with the message that the programmer has provided.
 
-**The error messages in Mojo are represented by the built-in `Error` type**,
-which is actually composed of a pointer to a **string** and the length of it. If
-you are interested, you can check the source code of the `Error` struct in the
-[Mojo standard library](https://github.com/modular/modular/blob/main/mojo/stdlib/std/builtin/error.mojo).
+**The error messages in Mojo are represented by the built-in `Error` type**, which is actually composed of a pointer to a **string** and the length of it. If you are interested, you can check the source code of the `Error` struct in the [Mojo standard library](https://github.com/modular/modular/blob/main/Mojo/stdlib/std/builtin/error.mojo).
 
 ## Result is a Blind Box
 

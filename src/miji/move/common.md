@@ -143,9 +143,7 @@ information about the functions, structs, and modules.
 There are many styles of docstring in Python. Some people use Google style, some
 people use NumPy style, and some people use reStructuredText (reST) style.
 
-Mojo has its own
-[docstring style guide](https://github.com/modular/modular/blob/main/mojo/stdlib/docs/docstring-style-guide.md).
-If you are interested in it, you can check it out now or later.
+Mojo has its own [docstring style guide](https://github.com/modular/modular/blob/main/Mojo/docs/contributing/stdlib/docstring-style-guide.md). If you are interested in it, you can check it out now or later.
 
 :::
 

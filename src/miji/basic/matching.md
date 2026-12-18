@@ -11,16 +11,18 @@ If you have used `match` in Python (available since Python 3.10), you will find 
 
 This chapter will cover the following topics:
 
-- List patterns and list unpacking
-- Optional values and how to match them
-- The `if case` statement
-- Struct patterns
-- Mutability of the names bound in patterns
-- The `while case` statement
-- Exhaustive match
-- Differences between Mojo's and Python's `match`
-
-[[toc]]
+- [Pattern matching](#pattern-matching)
+  - [List patterns](#list-patterns)
+    - [Starred names](#starred-names)
+    - [Unpacking a list](#unpacking-a-list)
+  - [Optional values](#optional-values)
+    - [Match an Optional](#match-an-optional)
+    - [`if case` statement](#if-case-statement)
+  - [Struct patterns](#struct-patterns)
+    - [Mutability of bound names](#mutability-of-bound-names)
+    - [`while case` statement](#while-case-statement)
+  - [Exhaustive match](#exhaustive-match)
+  - [Differences from Python](#differences-from-python)
 
 ## List patterns
 
@@ -603,11 +605,11 @@ match todo[0]:
 
 This should remind you of the arguments of a function, which are also read-only by default (see Section [Keyword `imm`](../basic/functions#keyword-imm)). Similar to the arguments, you can put a keyword before a name in a pattern to change its mutability. The following table compares them:
 
-| In a pattern | Similar to the argument | Meaning                                                          |
-| ------------ | ----------------------- | ---------------------------------------------------------------- |
-| `done`       | `imm` (default)         | A read-only reference to that part of the value                  |
-| `var done`   | `var`                   | A copy of that part. Changes only affect the copy.               |
-| `ref done`   | `mut`                   | A mutable reference. Changes are written back to the original.   |
+| In a pattern | Similar to the argument          | Meaning                                                                                   |
+| ------------ | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `done`       | `imm` (default)                  | A read-only reference to that part of the value                                           |
+| `var done`   | `var`                            | A copy of that part. Changes only affect the copy.                                        |
+| `ref done`   | `mut` (if the value is mutable)  | A reference. If the value is mutable, changes are written back to the original.           |
 
 Let's see how `var` and `ref` work:
 
