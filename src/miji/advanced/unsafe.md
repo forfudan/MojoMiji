@@ -25,7 +25,7 @@ This chapter will cover the following topics:
 
 ## What is unsafe Mojo?
 
-Mojo is designed to be safe through the ownership system and compile-time checks. However, there are some cases that "safe Mojo" cannot handle, or cannot handle elegantly. Thus, we have the other side of Mojo: **unsafe Mojo**. In this world, we can manipulate the memory directly and bypass the ownership system with unsafe pointers. In the end, it is you, not the compiler, who must keep track of who owns which value.
+Mojo is designed to be safe, by means of the ownership system and compile-time checks. However, there are some cases that "safe Mojo" is not able to (elegantly) handle. Thus, we have the other side of Mojo: **unsafe Mojo**. In this world, we can directly manipulate the memory and bypass the ownership system by means of unsafe pointers. Finally, it is you, but not the variable, who is the true owner of the values.
 
 Many languages expose pointers directly to users, while others try to hide them. Mojo is in the middle: it gives you one general-purpose pointer type, `Pointer`, and marks the individual **operations** that step outside the ownership system. You are then responsible for ensuring the safety of those operations.
 
@@ -43,17 +43,17 @@ Some people do not like the term "unsafe" because it implies that the code is
 inherently dangerous or flawed. They prefer to use other, more neutral words
 like "raw pointers" or "trusted pointers" to describe the same concept.
 
-However, the term "unsafe" does not mean that memory issues will certainly happen. It means that they are more likely than in safe Mojo. It serves more as a "reminder" than a "description". When you see this term, you will be alerted that you are entering a world where the compiler will not help you, and you need to be careful about what you are doing.
+However, the term "unsafe" does not necessarily mean that memory issues will certainly happen, but it means that the probability of memory issues happening is higher than in safe Mojo. It serves more as a "reminder" than a "description". When you see this term, you will be alerted that you are entering a world where the compiler will not help you, and you need to be careful about what you are doing.
 
 :::
 
 ---
 
-Recall that we have [four ownership statuses](../advanced/ownership.md#four-statuses-of-ownership) in Mojo: isolated, referenced, pointed, and unsafe. The first three statuses are safe because they either copy the value or track the owner of the value.
+Recall that we have [four ownership statuses](../advanced/ownership.md#four-statuses-of-ownership) in Mojo: isolated, referenced, pointed, and unsafe. The first three statuses are safe, either by duplicating the value or by tracking the information of the owner.
 
-The last, however, is unsafe. It neither gets a copy of the value nor tracks the owner. Like a safe pointer, it holds an address, a place in memory. Unlike a safe pointer, nobody but you knows whose value lives there. It is like a ghost that enters the house through the wall, reads the newspaper, moves the furniture, or even destroys everything. Nobody knows that it has come and gone, except for one person: you, the programmer.
+The last, however, is unsafe. It neither gets a copy of the value, nor tracks the information of the owner. Like a safe pointer, it directly points to an address, a space, in the memory. Unlike a safe pointer, nobody but you knows whose value lives there. It is like a ghost that enters the house through the wall, reading the newspaper, changing the furniture, or even destroying everything. Nobody knows that it has come and gone, except for one person, you, the programmer.
 
-You have to ensure, on your own, that the address is still inside a live block of memory (not freed, not out of bounds), that the memory there holds an initialized value of the type you expect, and that the value is not unintentionally modified by your access. In other words, you have to check by hand that the rules of ownership are followed.
+You have to ensure, on your own, that the address is still inside a live block of memory (not freed, not out of bounds), that the memory there holds an initialized value of the type you expect, and that the value is not unintentionally modified by your access. You will manually validate whether the rules of ownership are followed.
 
 ## Unsafe pointers
 

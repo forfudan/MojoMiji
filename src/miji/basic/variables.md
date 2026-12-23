@@ -611,7 +611,7 @@ explicit constructors of types, such as `var l: List[Int] = [1, 2, 3]`,
 `var s = String("Hello")`, or `var i = Int128(100)`. In this case, the Mojo
 compiler can infer the type of the variable from the constructor.
 
-Note that you cannot leave out `var` itself. A new name always needs `var`.
+If you still want to chill a bit and omit the `var` keyword as well, Mojo does not allow it. A new name always needs `var`.
 
 :::
 
@@ -1148,9 +1148,7 @@ the outer variable `b`, and Mojo compiler allocates a new memory space for it.
 Therefore, when we print `b` in the inner scope, it is `2`. However, when we
 print `b` in the outer scope, it shows `1`.
 
-So, if you want a new variable in the child scope and keep the outer `b`
-unchanged, you must write `var b = 2`. If you write `b = 2`, the value of `b` in
-the parent scope is changed to `2`.
+Let's say, you intend to create a new variable in the child scope, you use `b = 2`, and you think this is the correct way to create a new variable while keeping the variable `b` in the parent scope unchanged. When you run the code, you will be surprised that the value of `b` in the parent scope is changed to `2`. To keep the outer `b` unchanged, you must write `var b = 2`.
 
 This is why Mojo requires `var` for every new variable. There are two main
 reasons:

@@ -3,7 +3,7 @@
 > I do not fear death. I fear only you dying after me.  
 > -- Yuhao Zhu, *Gate of Heaven*
 
-Lifetime is a concept that describes how long a value (of a variable) exists in memory. It is central to the ownership model because accessing a value after it has been destroyed can lead to undefined behavior, such as double free, use after free, and dangling pointers. Recall that in Chapter [Ownership](../advanced/ownership#lifetime-of-owner-longer-than-reference), we discussed one of the ownership rules: **the lifetime of the owner must be longer than the lifetime of the reference**. This is a fundamental rule that ensures that references are always valid.
+Lifetime is a concept that describes how long a value (of a variable) exists in memory. It is central to the ownership model because accessing a value after it has been destroyed can lead to undefined behavior, e.g., double free, use after free, dangling pointers, etc. Recall that in Chapter [Ownership](../advanced/ownership#lifetime-of-owner-longer-than-reference), we discussed one of the ownership rules: **the lifetime of the owner must be longer than the lifetime of the reference**. This is a fundamental rule that ensures that references are always valid.
 
 Many people think that lifetime is a complex concept, as well as how to denote
 it in your code. Indeed, in Rust, lifetime annotation seems to be complex, and
@@ -434,7 +434,7 @@ then the program will create a pointer that points to the smaller of the two
 integers (the if-statement), finally, the program will print the values of the
 two integers and the smaller one.
 
-Since the type of `c` must contain an origin, and `c` points to `a` in the first branch, you may write the following code first:
+Since the type of `c` must contain an origin, and `c` points to `a` in the first branch, you may immediately come to the following code:
 
 ```mojo
 # src/advanced/lifetimes/combined_lifetime_wrong.mojo
@@ -831,7 +831,7 @@ If you have used Rust before, you may notice that the above example is very
 popular in Rust books. Usually a similar example would appear as the first
 example in the chapter about lifetime.
 
-Let's rewrite this example in Rust to see what it looks like. First, here is an incorrect implementation that would not pass the Rust compiler:
+Let's rewrite this example in Rust to see what it looks like, but firstly, an incorrect implementation that would not pass the Rust compiler:
 
 ```rust
 fn shorter(word1: &String, word2: &String) -> &String {

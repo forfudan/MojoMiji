@@ -15,7 +15,7 @@ In Chapter [Functions](../basic/functions) earlier, we introduced the keywords
 used to define the ownership and mutability of the arguments, and they also
 relate to the concept of references in Mojo.
 
-In this chapter, we will revisit the concept of **reference** in Mojo, but focus more on the different keywords and behaviors of references. This chapter will cover the following topics:
+In this chapter, we will re-visit the concept of **reference** in Mojo again, but focus more on the different keywords and behaviors of references. This chapter will cover the following topics:
 
 - [References are not pointers (Mojo vs Rust)](#references-are-not-pointers)
 - [Conventions of references and their history](#conventions-of-references)
@@ -42,7 +42,7 @@ Since it is not a new type, it is therefore, sharing the same behaviors of the o
 
 For example, if you pass `a: Int` into function `def copyit(imm some: Int)`, then `some` is an immutable reference (alias) of `a` and behave exactly as `a`. The code `b = some.copy()` within the function would call `a`'s `copy()` method. To print the value, you can simply use `print(some)` without any de-referencing operator.
 
-If you want to use a Rust-type reference, e.g., `&Type`, you should use the `Pointer` type, which is a safe pointer that will not be null or dangling. Then, you need to always dereference it to access the value. The following code illustrates how to achieve functionality similar to the "Rust-type reference" in Mojo.
+If you want to use a Rust-type reference, e.g., `&Type`, you should use the `Pointer` type, which is a safe pointer that will not be null or dangling. Then, you need to always dereference it to access the value. The following code illustrates how to achieve similar functionality to the "Rust-type reference" in Mojo.
 
 ::: code-group
 
@@ -184,7 +184,7 @@ In this example, we create a variable `a` with a string value, and then create a
 
 Note that this is different from Python. Recall the "stickers" in Section [Conceptual model of Python variables](../basic/variables#conceptual-model-of-python-variables). In Python, `b = a` sticks a second sticker onto the same object, and `b = "new"` moves the sticker `b` to a new string object, so `a` is not affected. In the [value-vault perspective](../basic/variables#value-vault-perspective) of Mojo, `ref b = a` sticks a second label onto the vault of `a`, and `b = "new"` puts the new string into that vault, so `a` sees the change.
 
-Because `b` is only a second label on the vault of `a`, and no new vault is created, it has the right to use and modify the value in the vault, but not the right to destroy the value or transfer its ownership. For example, in the following code, we try to use the transfer operator `^` to transfer the ownership to variable `c`:
+Because `b` is a reference of `a`, it only has the right to use and modify the value of `a`, but does not have the right to destroy it or change its ownership. For example, in the following code, we try to use the transfer operator `^` to transfer the ownership to variable `c`:
 
 ```mojo
 # src/advanced/references/transfer_ownership_via_reference.mojo
@@ -222,7 +222,7 @@ If you hover your mouse over the `b` in the line `ref b = a`, you will see that 
 There are two more components in the type of `b`:
 
 1. A keyword `ref`: This means that `b` is reference to `a` of the type `String`.
-1. A notation `[a]`: The square brackets are used to denote [**parameterization**](../advanced/parameterization). `[a]` means that the origin of the value of `b`, which is the variable `a`, is stored as a parameter of `b`.
+1. A notation `[a]`: The square brackets are used to stand for [**parameterization**](../advanced/parameterization). `[a]` means that the origin of the value of `b`, which is the variable `a`, is stored as a parameter of `b`.
 
 These two pieces of information are important. They ensure that the reference `b` is tied to the lifetime of `a`, and this information will be used by the Mojo compiler to check the ownership rules, which are:
 
@@ -550,7 +550,7 @@ Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509
                           variable `x` (Int8)
 ```
 
-Then, you re-assign a value `10` to `a`. Since `a` owns its value exclusively, the re-assignment is allowed. The new value `00001010` (binary representation of the integer 10) is then stored into the memory location at address `16bb38510`. Now the updated illustration of the memory goes as follows.
+Then, you re-assign a value `10` to `a`. Since `a` is marked as `var`, it has the exclusive ownership of its value. The re-assignment of value is thus allowed. The new value `00001010` (binary representation of the integer 10) is then stored into the memory location at address `16bb38510`. Now the updated illustration of the memory goes as follows.
 
 ```console
                                                                 argument `a` (Int8)

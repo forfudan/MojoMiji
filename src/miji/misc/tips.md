@@ -95,12 +95,7 @@ of the latter. In most cases, using the former one is more concise and readable.
 that you cannot run a file with a `main()` function when the file is in a
 package? Check this section for more details.
 
-[`Int` and `Bool` are not SIMD types](../advanced/simd.md#type-of-simd): Do you
-know that the built-in type `Int` and `Bool` are not aliases of SIMD? The
-corresponding SIMD types are actually `SIMD[DType.int, 1]` or
-`SIMD[DType.bool, 1]`, respectively. So, don't be surprised if the compiler
-complains about the type mismatch when you try to use `Int` or `Bool` in a SIMD
-context.
+[`Bool` is not a SIMD type](../advanced/simd.md#type-of-simd): Do you know that the built-in type `Bool` is not an alias of SIMD? The corresponding SIMD type is actually `SIMD[DType.bool, 1]`. Mojo converts between the two automatically, but `SIMD[DType.bool, 4](True)` is an error, and you have to write `SIMD[DType.bool, 4](fill=True)`. So, don't be surprised if the compiler complains about the type mismatch when you try to use `Bool` in a SIMD context. (`Int`, on the other hand, has been an alias of `SIMD[DType.int, 1]` since Mojo v1.0.0.)
 
 [Implicit and explicit trait declaration](../advanced/generic#traits): Do you
 know that Mojo once allowed you to use traits implicitly? You did not need to
@@ -140,4 +135,4 @@ because the Mojo compiler will call the move constructor if the variable is not
 used after the assignment. So, you should always define the same behavior for
 both.
 
-[Historical keywords of references conventions](../advanced/references#conventions-of-references): Did you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find the historical keywords and the versions of Mojo when they were introduced, deprecated, and removed.
+[Historical keywords of references conventions](../advanced/references#conventions-of-references): Do you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find the historical keywords and the versions of Mojo when they were introduced, deprecated, and removed.

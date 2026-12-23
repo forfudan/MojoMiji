@@ -50,21 +50,21 @@ For the example programs featured in this Miji, you can find them in the
   - [21 Data type - SIMD](./advanced/simd) (The first-class `SIMD` type)
   - [22 Parameterization](./advanced/parameterization)
   <!-- - [Closures and higher-order functions](./advanced/closure) -->
-  - [23 Generic and traits](./advanced/generic)
-  <!-- - [Metaprogramming more](./advanced/metaprogramming) -->
-  - [24 Ownership](./advanced/ownership) (The ownership system)
-  - [25 References and pointers](./advanced/references) (The borrowing system)
-  - [26 Lifetimes and origins](./advanced/lifetimes) (The lifetime system)
+  - [23 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
+  - [24 Generic and traits](./advanced/generic)
+  - [25 Ownership](./advanced/ownership) (The ownership system)
+  - [26 References and pointers](./advanced/references) (The borrowing system)
+  - [27 Lifetimes and origins](./advanced/lifetimes) (The lifetime system)
   <!-- - [Unsafe Mojo](./advanced/unsafe) -->
   <!-- - [GPU programming](./advanced/gpu) -->
 - [PART V: APPLY MOJO](./apply/apply.md) (Let's use Mojo to program something
   useful)
-  - [27 Calendar app in Mojo](./apply/calendar.md) (A command-line calendar app)
-  - [28 Matrix library in Mojo](./apply/matrix.md) (A simple matrix library)
+  - [28 Calendar app in Mojo](./apply/calendar.md) (A command-line calendar app)
+  - [29 Matrix library in Mojo](./apply/matrix.md) (A simple matrix library)
 - [PART VI: EXTEND MOJO](./extend/extend)
-  - [29 Arbitrary-precision numbers](./extend/decimo) (A library for
+  - [30 Arbitrary-precision numbers](./extend/decimo) (A library for
     arbitrary-precision integers and decimals)
-  - [30 Multi-dimensional arrays](./extend/numojo) (A library for numerical
+  - [31 Multi-dimensional arrays](./extend/numojo) (A library for numerical
     computing and NDArray)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [Use Mojo in Python](./interop/Mojo4python) -->

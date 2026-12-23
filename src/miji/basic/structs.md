@@ -763,7 +763,7 @@ You can easily (but not safely) verify whether the above memory layout is correc
 
 Note how many times the word "unsafe" appears in the code below. `UnsafePointer` is deprecated in favor of `Pointer`. It is the individual *operations* that are marked unsafe, not the type. Reading through a pointer at an offset you calculated yourself is exactly the kind of thing the compiler cannot check for you, so it makes you spell it out. We will look at this properly in Chapter [Unsafe pointers](../advanced/unsafe.md).
 
-Neverthelss, be warned that these are unsafe operations! You should not touch them unless you are sure about what you are doing.
+But be warned that this is an unsafe operation! You should not touch this unless you are sure about what you are doing.
 
 ```mojo
 # src/basic/structs/human.mojo

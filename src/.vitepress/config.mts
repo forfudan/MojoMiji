@@ -473,18 +473,21 @@ export default defineConfig({
               text: '22 Parameterization', link: '/miji/advanced/parameterization',
             },
             {
-              text: '23 Generic and traits', link: '/miji/advanced/generic',
+              text: '23 Compile-time programming', link: '/miji/advanced/comptime',
             },
             {
-              text: '24 Ownership',
+              text: '24 Generic and traits', link: '/miji/advanced/generic',
+            },
+            {
+              text: '25 Ownership',
               link: '/miji/advanced/ownership'
             },
             {
-              text: '25 References and pointers',
+              text: '26 References and pointers',
               link: '/miji/advanced/references'
             },
             {
-              text: '26 Lifetimes and origins',
+              text: '27 Lifetimes and origins',
               link: '/miji/advanced/lifetimes'
             }
           ]
@@ -493,11 +496,11 @@ export default defineConfig({
           text: 'PART V: APPLY MOJO', link: '/miji/apply/apply',
           items: [
             {
-              text: '27 Calendar app in Mojo',
+              text: '28 Calendar app in Mojo',
               link: '/miji/apply/calendar'
             },
             {
-              text: '28 Matrix library in Mojo',
+              text: '29 Matrix library in Mojo',
               link: '/miji/apply/matrix'
             },
           ]
@@ -506,11 +509,11 @@ export default defineConfig({
           text: 'PART VI: EXTEND MOJO', link: '/miji/extend/extend',
           items: [
             {
-              text: '29 Arbitrary-precision numbers',
+              text: '30 Arbitrary-precision numbers',
               link: '/miji/extend/decimo'
             },
             {
-              text: '30 Multi-dimensional arrays',
+              text: '31 Multi-dimensional arrays',
               link: '/miji/extend/numojo'
             },
           ]

@@ -266,7 +266,7 @@ Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
                  └────────┴────────┴────────┴────────┴────────┘
 ```
 
-The referenced status usually occurs when we define a function. The argument of a function is a reference of the variable that is passed to the function. The function can access the value of the variable, but cannot transfer the ownership of the value or destroy it. When the function ends, the argument dies, but the variable will still be valid and can be used later. Moreover, if the argument can modify the value of the variable, it is a **mutable** reference (`mut` keyword), otherwise it is an **immutable** reference (`imm` keyword, the default one).
+The referenced status usually occurs when we define a function. The argument of a function is a reference of the variable that is passed to the function. The function can access the value of the variable, but cannot transfer the ownership of the value or destroy it. If the function ends, the argument dies, but the variable will still be valid and can be used later. Moreover, if the argument can modify the value of the variable, it is a **mutable** reference (`mut` keyword), otherwise it is an **immutable** reference (`imm` keyword, the default one).
 
 From Mojo v25.4, the referenced status can also be created in the
 **local scope** with the `ref` keyword.
@@ -423,7 +423,7 @@ Good news that you can fulfill most of your needs without using unsafe pointers.
 
 Mojo used to have a separate type `UnsafePointer` for unsafe pointers. It is now a deprecated alias of `Pointer`, so you will only meet it in "ancient" code.
 
-In some other programming languages, such as C and C++, unsafe pointers are the default way to access values in memory and the syntax is simple. In Mojo, however, the operations that drop the compiler's checks carry `unsafe_` in their names, e.g., `unsafe_origin_cast()`, or `p[unsafe_offset=i]` for a pointer `p`. Thus, you do not type them unless you really need them. Note that once the origin of a pointer is untracked, even a plain `b[]` is no longer checked. See Chapter [Unsafe Mojo](../advanced/unsafe) for more details.
+In some other programming languages, such as C and C++, unsafe pointers are the default way to access values in memory and the syntax is simple. In Mojo, however, the operations that drop the compiler's checks carry `unsafe_` in their names, e.g., `unsafe_origin_cast()`, or `p[unsafe_offset=i]` for a pointer `p`. Thus, you do not want to type them unless you really need them. Note that once the origin of a pointer is untracked, even a plain `b[]` is no longer checked. See Chapter [Unsafe Mojo](../advanced/unsafe) for more details.
 
 So, just use the safe pointers and enjoy the benefits that Mojo brings you!
 
@@ -901,7 +901,7 @@ warning: 'deinit' argument 'take' does not define a move constructor;
 Nevertheless, there are some exceptions. You **do not need to memorize them**,
 but it is good to be aware that they exist:
 
-1. **Non-transferable types**: For some structs that are small enough to be copied efficiently, a move constructor is not necessary. In this case, the Mojo compiler will ignore the `^` operator and call the copy constructor instead. Moreover, the compiler will warn you that the transfer has no effect and can be removed.
+1. **Non-transferable types**: For some structs that are small enough to be copied efficiently, a move constructor is not necessary. In this case, the Mojo compiler will ignore the `^` operator and call the copy constructor instead. Moreover, you will also receive a message from the compiler that the transfer has no effect and can be removed.
 1. **Internal optimization**: In some situations, the value on heap does not
    need to be copied. For example, after the assignment `y = x`, the variable
    `x` is never used again. In this case, "move" is more efficient than "copy".
