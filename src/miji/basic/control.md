@@ -863,9 +863,7 @@ Let's break down the Mojo code and see how it works in Mojo internally:
    is also from this line to the second last line of the main function because
    we do not use it after the for loop.
 1. `for number in numbers:` means three things:
-    1. Create an **iterator** from the `numbers` list in the background. This
-       iterator is of the `ListIterator` type. It is able to return one element
-       of the list at a time.
+    1. Create an **iterator** from the `numbers` list in the background. This iterator is of the `_ArrayIter` type, because `numbers` is an `Array`. It is able to return one element of the array at a time.
     1. Define a local variable `number` as a immutable **reference** to the
        current element of the iterator. The variable `number` shares the same
        type, same memory address, and same value as the current element of the
@@ -1924,12 +1922,7 @@ iterating over large ranges or sequences.
 
 ### Print Fibonacci sequence
 
-We are going to write a Mojo program that prints the Fibonacci sequence up to a
-certain number of terms. In Chapter
-[Migrate Python into Mojo](../move/examples#fibonacci-sequence), we have already
-implemented the Fibonacci sequence both in Python and Mojo. However, we used a
-recursive function to calculate the Fibonacci numbers, which is not very
-efficient.
+We are going to write a Mojo program that prints the Fibonacci sequence up to a certain number of terms. In Chapter [Convert Python code into Mojo](../move/examples#case-2-fibonacci-sequence), we have already implemented the Fibonacci sequence both in Python and Mojo. However, we used a recursive function to calculate the Fibonacci numbers, which is not very efficient.
 
 In this exercise, we will use a for loop to calculate and print the Fibonacci
 numbers iteratively: we save the last two Fibonacci numbers in two variables,
@@ -1956,6 +1949,7 @@ Here is a template for you to complete the `print_fibonacci()` function:
 ```mojo
 def print_fibonacci(n: Int) -> None:
     """Prints the first n Fibonacci numbers."""
+    pass
 
 def main():
     print_fibonacci(50)
@@ -2142,7 +2136,7 @@ def main():
             print(number, "is a prime number")
 
 
-# import benchmark
+# import std.benchmark as benchmark
 
 
 # def is_prime_number():
@@ -2161,8 +2155,8 @@ def main():
 #             print(number, "is a prime number")
 
 
-# fn main() raises:
-#     var report = benchmark.run[is_prime_number]()
+# def main() raises:
+#     var report = benchmark.run(is_prime_number)
 #     report.print_full()
 ```
 

@@ -108,7 +108,7 @@ and the versions of Mojo when they were used.
 | v0.26.2    |                               |                                          |                     | `owned` removed            |                  |                     | `take` and `copy` introduced |
 | v1.0.0b2   | `imm` introduced              |                                          |                     | `owned` removed            |                  |                     | `take` and `copy` introduced |
 | v1.0.0     | `read` deprecated             |                                          |                     |                            |                  |                     |                              |
-| v1.2.0     | `read` removed                |                                          |                     |                            |                  |                     |                              |
+| v1.1.0     | `read` removed                |                                          |                     |                            |                  |                     |                              |
 
 We will discuss each keyword of conventions in the following sub-sections.
 

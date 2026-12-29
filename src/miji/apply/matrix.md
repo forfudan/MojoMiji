@@ -1,9 +1,6 @@
 # Matrix library in Mojo
 
-In this chapter, we will work on a project that implements a matrix type in
-Mojo. The matrix type is a fundamental data structure in numerical computing. It
-is not as complicated and flexible as and N-dimensional array (`NDArray`), but
-it is more efficient if we are only dealing with two-dimensional data.
+In this chapter, we will work on a project that implements a matrix type in Mojo. The matrix type is a fundamental data structure in numerical computing. It is not as complicated and flexible as an N-dimensional array (`NDArray`), but it is more efficient if we are only dealing with two-dimensional data.
 
 The final outcome will be a simple **Mojo package** which can be imported and
 used by other Mojo programs and by other users. Let's call it `MatMojo`, short
@@ -11,13 +8,23 @@ for "Matrix in Mojo". The package will contain a `Matrix` type that provides
 basic functionalities for matrix operations, such as element-wise addition,
 subtraction, multiplication, division, and matrix multiplication.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [Internal representation of a matrix](#internal-representation-of-a-matrix)
+- [Fields of the matrix type](#fields-of-the-matrix-type)
+- [Methods of the matrix type](#methods-of-the-matrix-type)
+- [Package structure](#package-structure)
+- [Other directories for the project](#other-directories-for-the-project)
+- [Initiate the project](#initiate-the-project)
+- [Create folders and files](#create-folders-and-files)
+- [Define struct and its fields](#define-struct-and-its-fields)
+- [Implement the constructor](#implement-the-constructor)
+- [Test your code in time](#test-your-code-in-time)
+- [Print the matrix](#print-the-matrix)
 
 ## Internal representation of a matrix
 
-Before we start implementing the Matrix type, we need to prepare ourself with
-some basic knowledge about matrices, e.g., how to represent them in Mojo, how to
-access their elements, and how to perform basic operations on them.
+Before we start implementing the Matrix type, we need to prepare ourselves with some basic knowledge about matrices, e.g., how to represent them in Mojo, how to access their elements, and how to perform basic operations on them.
 
 ### Contiguous memory layout
 
@@ -38,12 +45,7 @@ can be represented as a nested list of lists:
 A = [[1.12, 2.3, -0.12], [2.1, -0.2, 1.45]]
 ```
 
-This is easy way to represent a matrix, and it is flexible, as the list is
-allocated dynamically on the heap. However, it is not efficient: The data is
-stored as a list of lists, which means that each row is a separate list object,
-leading to additional overhead. For example, when we want to calculate the sum
-of all elements in the matrix, we need to iterate over each row and then each
-element in the row, which is not efficient.
+This is an easy way to represent a matrix, and it is flexible, as the list is allocated dynamically on the heap. However, it is not efficient: The data is stored as a list of lists, which means that each row is a separate list object, leading to additional overhead. For example, when we want to calculate the sum of all elements in the matrix, we need to iterate over each row and then each element in the row, which is not efficient.
 
 A more efficient way to represent a matrix is to use a single list to store all
 the elements in the matrix, and then use the row and column indices to access
@@ -84,9 +86,7 @@ In the above example, the strides of the matrix are $(3, 1)$, which means that,
 if you are now at $A_{0, 2}$, you need to skip `3` elements to access the
 element of the same column number but the next row number, i.e., $A_{1, 2}$.
 
-Strides is very useful when we want to access the elements of the matrix given
-the indices: you can simply take the inner product of the strides and the
-indices and get its offset in the one-dimensional list.
+Strides are very useful when we want to access the elements of the matrix given the indices: you can simply take the inner product of the strides and the indices and get its offset in the one-dimensional list.
 
 $$
 A_{index1, index2} = B_{(index1, index2) \cdot (strides1, strides2)} = B_{index1 \cdot strides1 + index2 \cdot strides2}
@@ -155,21 +155,14 @@ This choice is for simplicity: I do not want to complicate the implementation of
 the matrix type, but focus on how Mojo can be used to implement the basic
 functionalities of a matrix.
 
-You can always extend the matrix type to support column-major order by allowing
-the user to specify the memory layout when creating the matrix, and the
-initialize the strides accordingly. This is also the approach taken by the
-`NuMojo.Matrix` type
-([PR #234](https://github.com/Mojo-Numerics-and-Algorithms-group/NuMojo/pull/234)).
+You can always extend the matrix type to support column-major order by allowing the user to specify the memory layout when creating the matrix, and then initialize the strides accordingly. This is also the approach taken by the `NuMojo.Matrix` type ([PR #234](https://github.com/Mojo-Numerics-and-Algorithms-group/NuMojo/pull/234)).
 
 ::: info `numpy.matrix` is row-major
 
 Notably, the `numpy.matrix` type in Python is also row-major by default, and it
 does not support column-major order.
 
-In contrast, the `numpy.ndarray` type is more flexible and can be either
-row-major or column-major, depending on the `order` parameter that are given by
-users when they create the array. The default order for `numpy.ndarray` is
-row-major, but you can specify `order='F'` to make it column-major.
+In contrast, the `numpy.ndarray` type is more flexible and can be either row-major or column-major, depending on the `order` parameter that is given by users when they create the array. The default order for `numpy.ndarray` is row-major, but you can specify `order='F'` to make it column-major.
 
 The `numojo.NDArray` type in Mojo is similar to `numpy.ndarray`, and it also
 supports both row-major and column-major orders.
@@ -213,12 +206,7 @@ following fields:
 
 Additional fields to consider in future:
 
-- `flags`: a mapping table that stores information on the memory layout of the
-  matrix, e.g., whether it is row-major or column-major, whether it is
-  contiguous or not, etc. This field can be optional if we always ensure, by
-  design, that the matrix is contiguous in memory and is of row-major order.
-  However, when you introduce data referencing in future, you need this field to
-  keep track that of the memory layout as well as the ownership.
+- `flags`: a mapping table that stores information on the memory layout of the matrix, e.g., whether it is row-major or column-major, whether it is contiguous or not, etc. This field can be optional if we always ensure, by design, that the matrix is contiguous in memory and is of row-major order. However, when you introduce data referencing in future, you need this field to keep track of the memory layout as well as the ownership.
 
 ## Methods of the matrix type
 
@@ -236,9 +224,7 @@ The matrix type should provide the following methods:
 
 ### IO methods
 
-- `__str__()`: a method that returns a string representation of the matrix.
-- `write_to()`: a method that enables the `print()` function to print the matrix
-  in a human-readable format.
+- `write_to()`: a method that enables the `print()` function to print the matrix in a human-readable format. It is also used by `String()` to convert the matrix into a string.
 
 ### Access methods
 
@@ -312,9 +298,7 @@ this:
 1. `utils.mojo`: a file that contains miscellaneous methods for the matrix type,
    such as `reshape()`, `transpose()`, etc.
 
-Of course, you can add more files as needed, or split the existing files into
-smaller ones. Since this is a small project, we will keep the number of files to
-a minimum but still allows us to organize the code in a modular way.
+Of course, you can add more files as needed, or split the existing files into smaller ones. Since this is a small project, we will keep the number of files to a minimum but still allow us to organize the code in a modular way.
 
 ## Other directories for the project
 
@@ -362,7 +346,7 @@ version = "0.1.0"
 [tasks]
 
 [dependencies]
-mojo = "==1.0.0"
+mojo = "==1.2.0"
 ```
 
 For now, it is sufficient. We will update this file later when we add more
@@ -408,10 +392,7 @@ folders and files:
   code of the library in a separate sub-folder. For bigger projects, you may
   have multiple auxiliary libraries. You can then put them in different
   sub-folders under `src`.
-- `__init__.mojo` is a file that indicating that this folder is a valid Mojo
-  package. It is identical to Python's convention, so your knowledge of Python
-  packages can be directly applied here. In this file, you can also write some
-  code that will be executed when the package is imported.
+- `__init__.mojo` is a file indicating that this folder is a valid Mojo package. It is similar to Python's convention, so your knowledge of Python packages can be directly applied here. Since Mojo v1.0.0, this file also decides which modules the outside world can see, so we write one line in it, `from . import matrix`. See Section [Write your own packages](../basic/packages.md#write-your-own-packages) of Chapter [Modules, packages, and imports](../basic/packages.md) for more details.
 - `matrix.mojo` is the main file that contains the definition of the `Matrix`
   type. It is the core of the library.
 - `creation.mojo`, `math.mojo`, and `utils.mojo` are modules containing the
@@ -436,7 +417,7 @@ struct Matrix[dtype: DType = DType.float64]:
         dtype: The data type of the matrix elements. Defaults to `DType.float64`.
     """
 
-    var data: List[Scalar[dtype]]
+    var data: List[Scalar[Self.dtype]]
     """The elements of the matrix stored in row-major layout (C-contiguous)."""
     var size: Int
     """The total number of elements in the matrix."""
@@ -448,30 +429,20 @@ struct Matrix[dtype: DType = DType.float64]:
 
 This code defines a `Matrix` struct with four fields:
 
-- `data`: A list of elements of type `Scalar[dtype]`, which stores the elements
-  of the matrix in a row-major layout (C-contiguous).
+- `data`: A list of elements of type `Scalar[Self.dtype]`, which stores the elements of the matrix in a row-major layout (C-contiguous).
 - `size`: An integer that represents the total number of elements in the matrix.
 - `shape`: A tuple of two integers that represents the shape of the matrix as
   `(rows, cols)`.
 - `strides`: A tuple of two integers that represents the strides of the matrix
   in memory, which is `(row stride, col stride)`.
 
-Notably, the `Matrix` struct is [parameterized](../advanced/parameterization.md)
-by a type parameter `dtype`, which allows us to create matrices of different
-data types. The `dtype` can be any type that is an [SIMD](../advanced/simd.md)
-type, such as `Float32`, `Float64`, `Int32`, or `Int64`. This `dtype`
-parameters, different from the four fields, is known at compile time. This means
-that the `dtype` parameter will be replaced with a realized type when you
-compile your code. During run time, the `dtype` will be a constant value.
+Notably, the `Matrix` struct is [parameterized](../advanced/parameterization.md) by a type parameter `dtype`, which allows us to create matrices of different data types. The `dtype` is a `DType` value, such as `DType.float32`, `DType.float64`, `DType.int32`, or `DType.int64`, and `Scalar[dtype]` is the corresponding [SIMD](../advanced/simd.md) type, such as `Float32`. This `dtype` parameter, different from the four fields, is known at compile time. This means that the `dtype` parameter will be replaced with a concrete value when you compile your code. During run time, the `dtype` will be a constant value. Note that inside the struct, we write `Self.dtype` rather than `dtype` alone, as we learned in Section [Define a parameterized struct](../advanced/parameterization.md#define-a-parameterized-struct). If you write `Scalar[dtype]`, you get `error: unqualified access to struct parameter 'dtype'; use 'Self.dtype' instead`.
 
 You may notice that we also use this parameter `dtype` in the type annotation of
 the `data` field. This means that the list that contains the elements of the
 matrix will be also parameterized by the `dtype`.
 
-The square brackets `[]` containing the parameters is
-**a part of the struct name**. This means that, when you want to create a new
-matrix instance, the corresponding constructor should contains both the struct
-name and the type parameters, e.g., `Matrix[Float32]()`.
+The square brackets `[]` containing the parameters are **a part of the struct name**. This means that, when you want to create a new matrix instance, the corresponding constructor should contain both the struct name and the type parameters, e.g., `Matrix[DType.float32](...)`.
 
 If you do not specify the `dtype` parameter when creating a new `Matrix`
 instance, it will default to `DType.float64`, as specified in the struct
@@ -479,10 +450,7 @@ definition.
 
 ::: info Scalar and SIMD
 
-When there is only one element in the `SIMD` type, it can also be referred to as
-a `Scalar`. The `Scalar` type is not new type, but just a type alias for the
-`SIMD` type, just like `Float32` is a type alias for `SIMD[Float32, 1]`. So we
-have the following equation:
+When there is only one element in the `SIMD` type, it can also be referred to as a `Scalar`. The `Scalar` type is not a new type, but just a type alias for the `SIMD` type, just like `Float32` is a type alias for `SIMD[DType.float32, 1]`. So we have the following equation:
 
 `Float32` = `Scalar[DType.float32]` = `SIMD[DType.float32, 1]`
 
@@ -492,9 +460,7 @@ You can use either alias in your code for convenience.
 
 ## Implement the constructor
 
-Next, we will implement the constructor of the `Matrix` type, the `__init__()`
-method. It allows us to create a new `Matrix` instance with the name of the
-struct, e.g., `Matrix[Float32]()`.
+Next, we will implement the constructor of the `Matrix` type, the `__init__()` method. It allows us to create a new `Matrix` instance with the name of the struct, e.g., `Matrix[DType.float32](...)`.
 
 For this `__init__()` method, we will pass in the following information:
 
@@ -506,15 +472,15 @@ For this `__init__()` method, we will pass in the following information:
 Here is the code:
 
 ```mojo
-# src/matmojo/__init__.mojo
-def __init__(out self, data: List[Scalar[dtype]], shape: Tuple[Int, Int]) raises:
+# src/matmojo/matrix.mojo
+def __init__(out self, data: List[Scalar[Self.dtype]], shape: Tuple[Int, Int]) raises:
     """Initialize the matrix with data and shape.
     
     Args:
         data: A list of elements to initialize the matrix.
         shape: A tuple specifying the shape of the matrix (rows, cols).
     """
-    self.data = data
+    self.data = data.copy()
     self.size = shape[0] * shape[1]
     self.shape = shape
     self.strides = (shape[1], 1)  # Row-major order
@@ -524,10 +490,7 @@ def __init__(out self, data: List[Scalar[dtype]], shape: Tuple[Int, Int]) raises
 
 Let's see what we should pay attention to in this code:
 
-- We use the `out self` as the first argument to indicate that a instance of the
-  `Matrix` struct will be created by this method. Similar to Python, `self` is a
-  reference to the instance being created, but an explicit `out` keyword is
-  required in Mojo.
+- We use the `out self` as the first argument to indicate that an instance of the `Matrix` struct will be created by this method. Similar to Python, `self` is a reference to the instance being created, but an explicit `out` keyword is required in Mojo.
 - We need to specify the type of all remaining arguments explicitly.
 - We use the `raises` keyword to indicate that this method may raise an
   exception. It is because we will check at the initialization whether the
@@ -535,13 +498,11 @@ Let's see what we should pay attention to in this code:
   exception with a message.
 - The code inside the method body is similar to Python. We use `self.field_name`
   to access the fields of the struct that are defined at the top of the file.
+- We write `self.data = data.copy()` instead of `self.data = data`. A `List` cannot be copied implicitly, so we have to say explicitly that we want a copy. Otherwise, you get `error: value of type 'List[Scalar[dtype]]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'`. See Chapter [Copy and move](../basic/copy.md) for more details.
 
 ## Test your code in time
 
-You may want to already test your code to see if it works as expected. Although
-we we in future set up some unit tests for the library, we can still test the
-code with a more interactive way. There are many ways to do this, but I will
-show you rather convenient way to do this in VS Code.
+You may want to already test your code to see if it works as expected. Although we will in future set up some unit tests for the library, we can still test the code with a more interactive way. There are many ways to do this, but I will show you a rather convenient way to do this in VS Code.
 
 ### Step 1: Create a test file
 
@@ -553,50 +514,35 @@ this file to create a `Matrix` instance.
 # tests/test.mojo
 import matmojo as mm
 
-def main():
+
+def main() raises:
     var mat = mm.matrix.Matrix[DType.float64](data=List[Float64]([1.0, 2.0, 3.0, 4.0, 5.0]), shape=(2, 2))
 ```
 
-In the code, we import the `matmojo` package into the file by
-`import matmojo as mm`, and then use the `mm.matrix.Matrix[DType.float64]` to
-call call the constructor of the `Matrix` type. This is very similar to Python's
-import statement, so you can safely use your knowledge of Python import system
-here.
+In the code, we import the `matmojo` package into the file by `import matmojo as mm`, and then use the `mm.matrix.Matrix[DType.float64]` to call the constructor of the `Matrix` type. This is very similar to Python's import statement, so you can safely use your knowledge of Python import system here. Note that `main()` is marked with `raises`, because the constructor may raise an error.
 
-However, we have a problem here: The Mojo compiler does not know where the
-`matmojo` package is located. If is not that smart to guess that the `matmojo`
-package is in the path `../src/`. Thus, we have to do something for the compiler
-to find the package.
+However, we have a problem here: The Mojo compiler does not know where the `matmojo` package is located. It is not that smart to guess that the `matmojo` package is in the path `../src/`. Thus, we have to do something for the compiler to find the package.
 
 ### Step 2: Build the package
 
-To make the Mojo compiler aware of the `matmojo` package, we need to build a
-Mojo package and put it in the same directory as the `test.mojo` file. Mojo
-compiler will search for the package in the current directory and its
-subdirectories. When it sees the `matmojo` package, it will be able to import
-it.
+To make the Mojo compiler aware of the `matmojo` package, we need to precompile it into a single file and put this file in the same directory as the `test.mojo` file. The Mojo compiler searches for packages in the directory of the file that you run. When it sees the `matmojo` package there, it will be able to import it.
 
-To build the package, you can run the following command in the terminal:
+To precompile the package, you can run the following command in the terminal:
 
 ```bash
-pixi run mojo package -o tests/matmojo.mojopkg src/matmojo
+pixi run mojo precompile src/matmojo -o tests/matmojo.mojoc
 ```
 
 What does this mean? Let's break it down:
 
-- `pixi run mojo package`: This command tells pixi to run the Mojo compiler with
-  the `package` command, which is used to build a Mojo package. A Mojo package
-  is a standalone file with extension `.mojopkg` that contains all the code in
-  your `matmojo` package, but a more compact form. Note it is not compiled yet
-  to machine code.
-- `-o tests/matmojo.mojopkg`: This option specifies the output file of the
-  package. The package will be saved as `tests/matmojo.mojopkg`.
+- `pixi run mojo precompile`: This command tells pixi to run the Mojo compiler with the `precompile` command, which bundles a Mojo package into a single file with the extension `.mojoc`. The file contains all the code in your `matmojo` package, but in a more compact form. Note that it is not compiled to machine code yet. See Section [Precompile your packages](../basic/packages.md#precompile-your-packages) of Chapter [Modules, packages, and imports](../basic/packages.md) for more details.
+- `-o tests/matmojo.mojoc`: This option specifies the output file of the package. The package will be saved as `tests/matmojo.mojoc`. The extension must be `.mojoc`.
 - `src/matmojo`: This is the path to the source code of the `matmojo` package
   that we want to build.
 
-After running this command, you should see a new file called `matmojo.mojopkg`
-in the `tests` folder. This file is functionally equivalent to the `matmojo`
-folder in the `src` folder. You can even copy it to other computers and use it.
+After running this command, you should see a new file called `matmojo.mojoc` in the `tests` folder. This file is functionally equivalent to the `matmojo` folder in the `src` folder. You can also copy it to your other computers and use it there, as long as they have exactly the same version of Mojo. However, do not use it to share your package with other people. See the warning "Do not use `.mojoc` for distribution" in Section [Precompile your packages](../basic/packages.md#precompile-your-packages).
+
+If you read an older version of this Miji, you may remember the command `mojo package -o tests/matmojo.mojopkg src/matmojo`. Since Mojo v1.1.0, it prints `warning: 'package' is deprecated; use 'precompile' instead` and then fails with `error: output path must have a '.mojoc' extension`.
 
 ### Step 3: Run the test file
 
@@ -611,6 +557,7 @@ Success! You should see the following output:
 
 ```console
 (base) ZHU@MBP-Dr-Yuhao-Zhu matrix-mojo % pixi run mojo run tests/test.mojo
+stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`
 Unhandled exception caught during execution: Data length does not match the specified shape.
 /Users/ZHU/Programs/matrix-mojo/.pixi/envs/default/bin/mojo: error: execution exited with a non-zero result: 1
 ```
@@ -636,8 +583,8 @@ the `pixi.toml` file:
 
 ```toml
 [tasks]
-# Build the package into the root directory
-pack = "pixi run mojo package -o tests/matmojo.mojopkg src/matmojo"
+# Precompile the package into the tests directory
+pack = "pixi run mojo precompile src/matmojo -o tests/matmojo.mojoc"
 
 # Run the test.mojo file
 test = "pixi run pack && pixi run mojo run tests/test.mojo"
@@ -662,29 +609,14 @@ without any compilation errors, we cannot see the contents of the matrix. So the
 next priority is to implement a way to print the matrix in a human-readable
 format.
 
-To do this, we can implement the `__str__()` method and the `write_to()` method
-for the `Matrix` struct. We have seen the functionality of these two methods in
-Chapter [Structs](../basic/structs.md). Moreover, we want some formatting for
-the output that:
+To do this, we can implement the `write_to()` method for the `Matrix` struct, and add the `Writable` trait to its declaration. We have seen this method in Chapter [Structs](../basic/structs.md): it is used by both `print()` and `String()`, so we do not need a `__str__()` method. Moreover, we want the output to be in a grid-like format: elements in the same row are printed on the same line, separated by tabs, and the whole matrix is wrapped with square brackets `[]`.
 
-1. The string representation of a matrix is in a grid-like format. Element in
-   the same row will be printed in the same line, separated by tabs.
-1. When we print the matrix using the `print()` function, we need to wrap it
-   with square brackets `[]` to indicate that it is a matrix.
-
-You can try yourself first. Below is my implementation of the two methods.
+You can try it yourself first. Below is my implementation.
 
 ```mojo
 # src/matmojo/matrix.mojo
-    def __str__(self) -> String:
-        """Return a string representation of the matrix."""
-        result = String("")
-        for i in range(self.shape[0]):
-            for j in range(self.shape[1]):
-                result += String(self.data[i * self.strides[0] + j]) + "\t"
-            if i < self.shape[0] - 1:
-                result += "\n"
-        return result
+struct Matrix[dtype: DType = DType.float64](Writable):
+    # ... the fields and the constructor as before ...
 
     def write_to[W: Writer](self, mut writer: W):
         """Write the matrix to a writer."""
@@ -710,29 +642,18 @@ Let's update our test file and see if it works:
 import matmojo as mm
 
 
-def main():
+def main() raises:
     var mat = mm.matrix.Matrix[DType.float64](
-        data=List[Float64](
-            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0
-        ),
+        data=[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0],
         shape=(3, 4),
     )
 
-    print("String representation of the matrix:")
-    print(String(mat))
-
-    print("Printing the matrix directly:")
     print(mat)
 ```
 
 Now, running the command `pixi run test` should give you the following output:
 
 ```console
-String representation of the matrix:
-1.0     2.0     3.0     4.0
-5.0     6.0     7.0     8.0
-9.0     10.0    11.0    12.0
-Printing the matrix directly:
 [[      1.0     2.0     3.0     4.0     ]
  [      5.0     6.0     7.0     8.0     ]
  [      9.0     10.0    11.0    12.0    ]]

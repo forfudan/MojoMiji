@@ -1196,9 +1196,9 @@ def main():
 You will get a warning like this:
 
 ```console
-warning: assignment to 'i' was never used; assign to '_' instead?
+warning: ref 'i' was never used, remove it?
     for i in range(5):
-                  ^
+        ^
 Hello, world!
 Hello, world!
 Hello, world!

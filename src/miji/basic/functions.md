@@ -213,13 +213,10 @@ This is not optional. If the body of your function can raise, and you forget the
 keyword, the compiler stops you:
 
 ```console
-error: cannot call function that may raise in a context that cannot raise
+error: 'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'
 ```
 
-The rule spreads upwards: a function that **calls** a raising function is itself
-a raising function, so it needs `raises` too. That is why you will see
-`def main() raises:` so often in this Miji. We will look at errors themselves in
-Chapter [Errors and exceptions](../basic/errors.md).
+The rule spreads upwards: a function that **calls** a raising function is itself a raising function, so it needs `raises` too. Otherwise, you get `error: cannot call function that may raise in a context that cannot raise`. That is why you will see `def main() raises:` so often in this Miji. We will look at errors themselves in Chapter [Errors and exceptions](../basic/errors.md).
 
 ::: tip Which functions raise?
 
@@ -230,7 +227,7 @@ importing a Python module may raise. When in doubt, write the code without
 
 :::
 
-:::::: details The `fn` keyword (deprecated since Mojo v1.0.0b1)
+:::::: details The `fn` keyword (removed)
 
 Mojo used to have a second keyword for defining functions: `fn`. It is not
 present in Python. If you read Mojo code written before 2026, or older versions
@@ -251,10 +248,7 @@ The two keywords differed in their **defaults**:
 That is, `def` was the loose, Pythonic one, and `fn` was the strict, Rust-like
 one. Choosing between them was mostly a matter of taste.
 
-Over several releases, `def` was tightened until the two behaved identically.
-Then, in v1.0.0b1, `fn` was deprecated, because a language does not need two
-keywords that mean the same thing. It still compiles today, with a warning, and
-will be removed in a future release.
+Over several releases, `def` was tightened until the two behaved identically. Then, in v1.0.0b1, `fn` was deprecated, because a language does not need two keywords that mean the same thing. It has since been removed (an error since v1.0.0b2). Old code that uses it fails with `error: 'fn' has been removed; use 'def' instead`.
 
 So: **write `def`, and read every `fn` you meet in old code as a `def`.**
 
@@ -267,8 +261,8 @@ Some finer points of the older behaviour, in case you are debugging old code:
   the `raises` keyword.
 - From v0.26.2, `def` stopped implicitly raising, so `raises` became explicit
   for both.
-- From v1.0.0b1, arguments became read-only by default for both, and `fn` was
-  deprecated.
+- From v1.0.0b1, arguments became read-only by default for both, and `fn` was deprecated.
+- From v1.0.0b2, `fn` is an error.
 
 ::::::
 
@@ -467,9 +461,9 @@ def main():
 This will cause the following compilation error:
 
 ```console
-error: invalid call to 'my_subtract': argument passed both as positional and keyword operand: 'a'
+error: invalid call to 'my_subtract': missing required argument: 'b'
     var b = my_subtract(3.1415, a=1)  # This will cause an error
-            ~~~~~~~~~~~^~~~~~~~~~~~~
+            ~~~~~~~~~~~^
 ```
 
 ### Variadic arguments

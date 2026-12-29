@@ -6,7 +6,6 @@
 <!--
 To do
 
-- Remove `def` `fn` difference.
 - A note that `raises` is the shortcut for `raises Error` in the function signature.
 - A note that `raise` is the shortcut for `raise Error(T: Writable)` in the function body.
 - A note that except system is a generalized if-else statement, so that you can not only raise (by default) a Error type when the condition is met, but also return other data types. Maybe this can be left to a dedicated chapter in "advanced" part.
@@ -79,14 +78,14 @@ zero is not allowed.
 
 ```mojo
 # src/basic/errors/unhandled_error.mojo
-def divide(x: Int, y: Int) -> Int:
+def divide(x: Int, y: Int) raises -> Int:
     if y == 0:
         raise Error("Cannot divide by zero")
     else:
         return x // y
 
 
-def main():
+def main() raises:
     var div1 = divide(10, 2)
     print("10 // 2 =", div1)
     var div2 = divide(10, 0)
@@ -97,8 +96,12 @@ Running the above code will produce the following output:
 
 ```console
 10 // 2 = 5
+stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`
 Unhandled exception caught during execution: Cannot divide by zero
+error: execution exited with a non-zero result: 1
 ```
+
+Do not worry about the keyword `raises` in the code for now. We will come back to it in the next section.
 
 ::: tip Where the error message goes
 
@@ -151,12 +154,7 @@ raise an error or not until you run the code or read the documentation.
 
 ## `raises` in function signature
 
-Mojo, as a Python-like language, inherits most of the syntax style from Python.
-It does not wrap the errors in a container as a returned type. However, it still
-tries to make the errors more explicit by using the `raises` keyword in the
-function signature when you define the function with the `fn` keyword. This
-keyword explicitly indicates that the function may raise an error, the users
-should be aware of it and handle it properly.
+Mojo, as a Python-like language, inherits most of the syntax style from Python. It does not wrap the errors in a container as a returned type. However, it still tries to make the errors more explicit by using the `raises` keyword in the function signature. This keyword explicitly indicates that the function may raise an error, so the users should be aware of it and handle it properly.
 
 The `raises` keyword is placed before the return type. If a function does not
 return anything (`None`), the `raises` is located at the end of the signature. A
@@ -170,31 +168,15 @@ def foo(arg: Type) raises:
     ...
 ```
 
-As we have seen in Chapter [Functions](../basic/functions), the only difference
-between a `fn` function and a `def` function is that the `fn` function requires
-you to explicitly use the `raises` keyword in the function signature, where the
-`def` function does not. That is way in the example above, we did not use the
-`raises` keyword in the function signature of `divide`, because it is defined
-with `def`.
+As we have seen in Chapter [Functions](../basic/functions), in Mojo, a function that may raise must say so with `raises`. That is why, in the example above, we put `raises` in the signature of both `divide()` and `main()`. If we remove it from `divide()`, the compiler stops with the following error:
 
-In case we use the `fn` keyword to define the `divide` function, the example
-should be written as follows:
-
-```mojo
-# src/basic/errors/unhandled_error_with_raises_keyword.mojo
-def divide(x: Int, y: Int) raises -> Int:
-    if y == 0:
+```console
+error: 'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'
         raise Error("Cannot divide by zero")
-    else:
-        return x // y
-
-
-def main() raises:
-    var div1 = divide(10, 2)
-    print("10 // 2 =", div1)
-    var div2 = divide(10, 0)
-    print("10 // 0 =", div2)
+        ^~~~~~~~~~
 ```
+
+If we keep it in `divide()` but remove it from `main()`, we get `error: cannot call function that may raise in a context that cannot raise`, because `main()` calls `divide()` without handling the error.
 
 The function signature tells the users that the function `divide` may either
 return an `Int` type or return (raise) an `Error` type.
@@ -290,6 +272,7 @@ def main() raises:
 This will output:
 
 ```console
+stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`
 Unhandled exception caught during execution: I am a string type
 error: execution exited with a non-zero result: 1
 ```
@@ -537,22 +520,40 @@ the remaining `try` block, the `else` block, and the `finally` block. If you
 find an **error**, you jump to the `except` block to handle it, and then
 continue with the `finally` block.
 
-::: warning Mojo does not support multiple types of errors yet
+::: warning Types of errors - Mojo vs Python
 
-You may have noticed that in the above examples, the syntax of `except` block in
-Mojo is slightly different from that in Python. In Python, you can specify the
-type of error you want to catch in the `except` block, such as
-`except ValueError as e:`, `except OverflowError as e:`,
-`except ZeroDivisionError as e:`, etc. This allows you to handle different types
-of errors differently.
+You may have noticed that in the above examples, the syntax of `except` block in Mojo is slightly different from that in Python. In Python, you can specify the type of error you want to catch in the `except` block, such as `except ValueError as e:`, `except OverflowError as e:`, `except ZeroDivisionError as e:`, etc. This allows you to handle different types of errors differently.
 
-On contrary, in Mojo, you cannot specify the type of error in the `except`
-block. This is because Mojo only has **one built-in error type**, which is the
-`Error` type. All errors raised in Mojo are of this type.
+On the contrary, in Mojo, you cannot specify the type of error in the `except` block. Writing `except ValueError as e:` gives you `error: expected ':' after 'except'`. By default, a function with `raises` raises the built-in `Error` type.
 
-In the future, Mojo may support different types of errors and allow your to
-define your own error types. This will allow you to specify the type of error in
-the `except` block, just like in Python.
+However, Mojo does allow you to define your own error types. You write the type after the `raises` keyword, and the variable in the `except` block automatically gets this type:
+
+```mojo
+struct DivisionByZero(Writable):
+    var dividend: Int
+
+    def __init__(out self, dividend: Int):
+        self.dividend = dividend
+
+
+def divide(x: Int, y: Int) raises DivisionByZero -> Int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    try:
+        print(divide(10, 0))
+    except e:
+        print("Cannot divide", e.dividend, "by zero:", e)
+```
+
+```output mojo
+Cannot divide 10 by zero: DivisionByZero(dividend=10)
+```
+
+Since a function can only raise one type of error, you still cannot write several `except` blocks for different types of errors as in Python.
 
 :::
 
@@ -622,9 +623,11 @@ output:
 This program calculates the area of a circle when the radius equals a / b
 Enter the value for a: 10
 Enter the value for b: 0
+stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`
 Unhandled exception caught during execution: 
 Error in `area_when_radius_is_ratio()`: The radius is not a valid ratio
 Traced back: Error in `divide()`: Cannot divide by zero
+error: execution exited with a non-zero result: 1
 ```
 
 Let's first analyze the logic of the code step by step:

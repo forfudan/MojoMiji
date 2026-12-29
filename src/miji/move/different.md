@@ -6,7 +6,10 @@ write Mojo code. This chapter continues to show you the differences between the
 two languages, so that you won't be surprised when you encounter error messages
 or strange results.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [Data types](#data-types)
+- [Other difference](#other-difference)
 
 ## Data types
 
@@ -18,17 +21,17 @@ Python.
 A table is better than hundreds of words. Let's first summarize the differences
 in the following table:
 
-| Python type  | Default Mojo type  | Be careful that                                                                                                                           |
-| ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `numpy.intp` | `Int`              | Integers in Mojo has ranges. Be careful of overflow.                                                                                      |
-| `int`        | `decimo.BInt`      | Arbitrary-precision integer type not supported by Mojo's stdlib, need to import third-party [Decimo](https://github.com/forfudan/decimo). |
-| `float`      | `Float64`          | Almost same behaviors. You can safely use it.                                                                                             |
-| `str`        | `String`           | Similar behaviors. Note that `String` in Mojo is rapidly evolving.                                                                        |
-| `bool`       | `Bool`             | Same.                                                                                                                                     |
-| `list`       | `List`             | Elements in `List` in Mojo must be of the same data type.                                                                                 |
-| `tuple`      | `Tuple`            | Very similar, but you cannot iterate over a `Tuple` in Mojo.                                                                              |
-| `set`        | `collections.Set`  | Elements in `Set` in Mojo must be of the same data type.                                                                                  |
-| `dict`       | `collections.Dict` | Keys and values in `Dict` in Mojo must be of the same data type, respectively.                                                            |
+| Python type  | Default Mojo type      | Be careful that                                                                                                                           |
+| ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `numpy.intp` | `Int`                  | Integers in Mojo have ranges. Be careful of overflow.                                                                                     |
+| `int`        | `decimo.BInt`          | Arbitrary-precision integer type not supported by Mojo's stdlib, need to import third-party [Decimo](https://github.com/forfudan/decimo). |
+| `float`      | `Float64`              | Almost same behaviors. You can safely use it.                                                                                             |
+| `str`        | `String`               | Similar behaviors. Note that `String` in Mojo is rapidly evolving.                                                                        |
+| `bool`       | `Bool`                 | Same.                                                                                                                                     |
+| `list`       | `List`                 | Elements in `List` in Mojo must be of the same data type.                                                                                 |
+| `tuple`      | `Tuple`                | Very similar, but you cannot iterate over a `Tuple` in Mojo.                                                                              |
+| `set`        | `std.collections.Set`  | Elements in `Set` in Mojo must be of the same data type. You need `from std.collections import Set` to use it.                            |
+| `dict`       | `std.collections.Dict` | Keys and values in `Dict` in Mojo must be of the same data type, respectively. `Dict` is built in, so you do not need to import it.       |
 
 ### Integer
 
@@ -40,13 +43,7 @@ the `isize` type in Rust. Mojo also has other integer types with different sizes
 in bits, such as `Int8`, `Int16`, `Int32`, `Int64`, `Int128`, `Int256` and their
 unsigned counterparts.
 
-You may think that this `Int` type is the same as the `int` type in Python, but
-it is not true. The `int` type in Python is an arbitrary-precision integer type,
-which means it can grow as large as the memory allows ,e.g., 1 followed by 1000
-zeros. In contrast, the `Int` type in Mojo is a fixed-size integer type, which
-means it has a limited range of values. On a 64-bit system, the range of `Int`
-of Mojo is from `-2^63` to `2^63 - 1`. If you try to conduct operations that
-exceed this range, you will encounter an overflow.
+You may think that this `Int` type is the same as the `int` type in Python, but it is not true. The `int` type in Python is an arbitrary-precision integer type, which means it can grow as large as the memory allows, e.g., 1 followed by 1000 zeros. In contrast, the `Int` type in Mojo is a fixed-size integer type, which means it has a limited range of values. On a 64-bit system, the range of `Int` of Mojo is from `-2^63` to `2^63 - 1`. If you try to conduct operations that exceed this range, you will encounter an overflow.
 
 Thus, you need to always be careful when you are doing big integer calculations
 in Mojo. If you really need to work on big integers that are larger than the
@@ -63,12 +60,7 @@ We will discuss integral types in more detail in Section
 
 ### Floating-point number
 
-In Mojo, there are several types for representing floating-point numbers. They
-differ in the number of bits they use to store the value, such as `Float16`,
-`Float32`, `Float64`, and `Float128`. The most commonly used type is `Float64`,
-which is a double-precision floating-point number. It is similar to the `float`
-type in Python. In you do not specify the type of a floating-point number, Mojo
-will automatically use `Float64` as the default type.
+In Mojo, there are several types for representing floating-point numbers. They differ in the number of bits they use to store the value, such as `Float16`, `Float32`, and `Float64`. The most commonly used type is `Float64`, which is a double-precision floating-point number. It is similar to the `float` type in Python. If you do not specify the type of a floating-point number, Mojo will automatically use `Float64` as the default type.
 
 In short, Mojo's `Float64` type is almost the same as Python's `float` type. You
 can safely use it without worrying about the differences. Mojo also provides
@@ -201,15 +193,15 @@ In Python, a `list` is a mutable sequence type that can hold Python objects of
 hold objects of the **same type**. Here are some key differences between
 Python's `list` and Mojo's `List`:
 
-| Functionality      | Mojo `List`            | Python `list`      |
-| ------------------ | ---------------------- | ------------------ |
-| Type of elements   | Homogeneous type       | Heterogenous types |
-| Inialization       | `List[Type]()` or `[]` | `list()` or `[]`   |
-| Printing           | Use `print()`          | Use `print()`      |
-| Iterating          | Use `for` loop         | Use `for` loop     |
-| Slicing            | Return `Span`          | Return a `list`    |
-| Iterator returns   | Reference to element   | Copy of element    |
-| List comprehension | Partially supported    | Supported          |
+| Functionality      | Mojo `List`            | Python `list`       |
+| ------------------ | ---------------------- | ------------------- |
+| Type of elements   | Homogeneous type       | Heterogeneous types |
+| Initialization     | `List[Type]()` or `[]` | `list()` or `[]`    |
+| Printing           | Use `print()`          | Use `print()`       |
+| Iterating          | Use `for` loop         | Use `for` loop      |
+| Slicing            | Return `Span`          | Return a `list`     |
+| Iterator returns   | Reference to element   | The element itself  |
+| List comprehension | Supported              | Supported           |
 
 The following things are common between `List` in Mojo and `list` in Python:
 
@@ -217,6 +209,8 @@ The following things are common between `List` in Mojo and `list` in Python:
 - You can also **append** elements to a `List` in Mojo using the `append()`
   method.
 - You can use the `+` operator to concatenate two `List` objects.
+
+Note that `+` consumes the list on the right, so you need to write `a + b.copy()` if you still need `b`, or `a + b^` if you do not.
 
 The other functionalities of `List` in Mojo would be different. Your knowledge
 of Python's `list` may not always help you in Mojo. For example, to construct a
@@ -233,9 +227,7 @@ def main():
     var an_array = [1, 2, 3, 4, 5]  # No annotation: this is an `Array[Int, 5]`
 ```
 
-Since Mojo v1.0.0, a bare list literal gives you an `Array`, which lives on the
-stack and cannot grow. To get a `List`, annotate the variable. See Section
-[Arrays](../basic/composite#arrays) for the difference.
+Since Mojo v1.0.0, a bare list literal gives you an `Array`, which lives on the stack and cannot grow. To get a `List`, annotate the variable. See Section [Arrays](../basic/composite#arrays) for the difference. Since Mojo v1.2.0, an `Array` can also be sliced, e.g., `an_array[1:3]`, which gives you a `Span` (a view into the array).
 
 We will discuss the list type in more detail in Chapter
 [Composite data types](../basic/composite#lists). Chapter
@@ -247,37 +239,31 @@ diagrams to illustrate the memory layouts of a list in Python and Mojo.
 In addition to the differences in data types, there are some other differences
 (maybe nuances) between Mojo and Python that you should be aware of:
 
-| feature                                     | python                          | mojo                                               |
-| ------------------------------------------- | ------------------------------- | -------------------------------------------------- |
-| Variable definition                         | No keyword                      | `var` (in some cases optional)                     |
-| Variable re-definition possible?            | Yes                             | No                                                 |
-| Function definition                         | `def`                           | `def` (looser) or `fn` (stricter)                  |
-| Argument behavior depends on?               | Type                            | Modifiers, e.g., `read`, `mut`, `var`              |
-| Argument passed by?                         | Reference                       | Value (`var`) or reference (`read`, `mut`)         |
-| Default argument mutability                 | Mutable or a new copy           | Immutable (default to `read` modifier)             |
-| Raises in the function signature            | No need                         | No need for `def` function, need for `fn` function |
-| A main function is needed                   | No                              | Yes                                                |
-| Function overloading                        | No                              | Yes                                                |
-| Chained comparison                          | Yes                             | Yes                                                |
-| `a = b` for lists                           | Copy reference                  | Copy value (deep copy)                             |
-| Define a type                               | `class`                         | `struct`                                           |
-| Class or struct inheritable?                | Yes                             | No                                                 |
-| Define attributes in class / struct         | No, but can use type annotation | Yes, use `var`                                     |
-| Compile time parametrization                | No                              | Yes                                                |
-| Generic and traits                          | No                              | Yes                                                |
-| Dunder methods to access built-in functions | Yes                             | Yes, via traits                                    |
-| Operators overloading                       | Yes                             | Yes, via traits                                    |
-| Transfer ownership of variables             | No                              | Yes, use `a = b^`                                  |
+| feature                                     | python                          | mojo                                                              |
+| ------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| Variable definition                         | No keyword                      | `var` (required)                                                  |
+| Variable re-definition possible?            | Yes                             | No                                                                |
+| Function definition                         | `def`                           | `def`                                                             |
+| Argument behavior depends on?               | Type                            | Modifiers, e.g., `imm`, `mut`, `var`                              |
+| Argument passed by?                         | Reference                       | Value (`var`) or reference (`imm`, `mut`)                         |
+| Default argument mutability                 | Mutable or a new copy           | Immutable (default to `imm` modifier)                             |
+| Raises in the function signature            | No need                         | Needed (`raises`)                                                 |
+| A main function is needed                   | No                              | Yes                                                               |
+| Function overloading                        | No                              | Yes                                                               |
+| Chained comparison                          | Yes                             | Yes                                                               |
+| `a = b` for lists                           | Copy reference                  | Error, use `b.copy()` (deep copy) or `b^` (transfer)              |
+| Define a type                               | `class`                         | `struct`                                                          |
+| Class or struct inheritable?                | Yes                             | No                                                                |
+| Define attributes in class / struct         | No, but can use type annotation | Yes, use `var`                                                    |
+| Compile time parametrization                | No                              | Yes                                                               |
+| Generic and traits                          | No                              | Yes                                                               |
+| Dunder methods to access built-in functions | Yes                             | Yes, via traits                                                   |
+| Operators overloading                       | Yes                             | Yes, via traits                                                   |
+| Pattern matching                            | `match`/`case` (3.10+)          | `match`/`case` (v1.2.0+), no mapping or positional class patterns |
+| Transfer ownership of variables             | No                              | Yes, use `a = b^`                                                 |
 
 ::: info Where these are explained
 
-Do not try to remember this table. Every row of it gets a chapter of its own
-later in the Miji: [Variables](../basic/variables) for `var`, re-definition, and
-scopes; [Functions](../basic/functions) for `def` against `fn` and for the
-argument modifiers; [Structs](../basic/structs) for `struct` and its fields;
-[Ownership](../advanced/ownership) for copying and for the transfer operator
-`^`; [Parameterization](../advanced/parameterization) for compile-time
-parameters; and [Generic and traits](../advanced/generic) for traits, dunder
-methods, and operator overloading.
+Do not try to remember this table. Every row of it gets a chapter of its own later in the Miji: [Variables](../basic/variables) for `var`, re-definition, and scopes; [Functions](../basic/functions) for `def` and the argument modifiers; [Structs](../basic/structs) for `struct` and its fields; [Pattern matching](../basic/matching) for `match` and `case`; [Ownership](../advanced/ownership) for copying and for the transfer operator `^`; [Parameterization](../advanced/parameterization) for compile-time parameters; and [Generic and traits](../advanced/generic) for traits, dunder methods, and operator overloading.
 
 :::

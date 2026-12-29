@@ -6,7 +6,10 @@ I will discuss the conceptual models of the NDArray and how the functionalities 
 
 Some of the functionalities are not yet fulfilled due to Mojo, e.g., parameterized traits. We will incorporate them once they are ready.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [Array initializing](#array-initializing)
+- [Array indexing and slicing](#array-indexing-and-slicing)
 
 ## Array initializing
 

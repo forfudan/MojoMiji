@@ -469,32 +469,36 @@ This shows that we have successfully imported the `point` module and used the
 we have to use the `point.` prefix to access the `Point` struct and the
 `print_address()` function.
 
-::: danger Global variables
+::: warning Global variables - Mojo vs Python
 
-You can also define global variables in a module, for example,
+In Python, you can define variables at the top level of a module and import them in another file. Mojo does not allow this. If you write `var x: Int = 10` at the top level of a module, you will get the following error:
 
-```mojo
-# Variables (global scope)
-var x: Int = 10
-var y: Float = 1.41421
-var z: String = "Hello, Mojo!"
+```console
+error: global variables are not supported; move this into a function body or use 'comptime' to declare a constant
 ```
 
-Then you can import the module and access these variables in another file:
+As the message suggests, if a value never changes, you can declare it with `comptime` as a constant (see Chapter [Compile-time programming](../advanced/comptime.md)):
+
+```mojo
+# Constants (global scope)
+comptime X: Int = 10
+comptime Y: Float64 = 1.41421
+comptime Z = "Hello, Mojo!"
+```
+
+Then you can import the module and access these constants in another file:
 
 ```mojo norun
 import point
-from point import z
+from point import Z
 
 def main():
-    print("x =", point.x)
-    print("y =", point.y)
-    print("z =", z)
+    print("X =", point.X)
+    print("Y =", point.Y)
+    print("Z =", Z)
 ```
 
-However, please note that global variables are **not fully supported** in Mojo
-yet. Using them may lead to unexpected behavior, especially when you import
-global variables from a mojo package (`.mojopkg` file).
+If a value needs to change, create it inside a function, e.g., `main()`, and pass it to other functions as an argument.
 
 :::
 
@@ -537,15 +541,11 @@ bypasses `__init__.mojo` altogether.
 
 :::
 
-Later, we need to remove the `test_point_module.mojo` file from the `point_type`
-directory, because Mojo does not allow a package to contain a file with a
-`main()` function.
+Note that the file `test_point_module.mojo` stops working once the `point_type` directory has a `__init__.mojo` file, although we have not changed a single line of it. So we will not use it any more and test the package from outside instead. The following box explains why.
 
 ::: warning `main()` function in a package
 
-Please note that you **cannot** run a file with a `main()` function when this
-file **is in a package** (i.e., a directory containing a `__init__.mojo` file).
-If you try to run such a file, you will get an error.
+You can still run a file with a `main()` function when this file **is in a package** (i.e., a directory containing a `__init__.mojo` file). However, it can no longer import the other modules of the package by their bare names. The line `import point` in `test_point_module.mojo` now fails with `error: unable to locate module 'point'`, and the relative import `from . import point` fails with `error: cannot import relative to a top-level package`. You have to write the name of the package, e.g., `from point_type import point`.
 
 :::
 

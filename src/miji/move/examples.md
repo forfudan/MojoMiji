@@ -1,29 +1,19 @@
 # Convert Python code into Mojo
 
-In this chapter, we will look at some simple examples of Python and Mojo code.
-It covers the basic syntax, data types, functions, structs, control flows, error
-handling, and some common idioms in both languages. The goal is to help you have
-a image of how Mojo looks like and how it is similar to or different from
-Python.
+In this chapter, we will look at some simple examples of Python and Mojo code. It covers the basic syntax, data types, functions, structs, control flows, error handling, and some common idioms in both languages. The goal is to help you have an image of what Mojo looks like and how it is similar to or different from Python.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [Case 1: Multiplication table](#case-1-multiplication-table)
+- [Case 2: Fibonacci sequence](#case-2-fibonacci-sequence)
+- [Case 3: Sort numbers](#case-3-sort-numbers)
+- [Case 4: Triangle type](#case-4-triangle-type)
 
 ## Case 1: Multiplication table
 
-The first example is about multiplication table
-([Wiki page](https://en.wikipedia.org/wiki/Multiplication_table)). The
-multiplication table is a table of numbers that shows the result of multiplying
-two integral numbers together. When I am kid, before going to the elementary
-school, I was already able to memorize the Chinese multiplication table
-(<ruby>九<rt>jǐu</rt>九<rt>jǐu</rt>乘<rt>chéng</rt>法<rt>fǎ</rt>表<rt>biǎo</rt></ruby>
-/ Nine-nine song). It is a powerful tool for learning multiplication and finding
-the product of two numbers quickly.
+The first example is about multiplication table ([Wiki page](https://en.wikipedia.org/wiki/Multiplication_table)). The multiplication table is a table of numbers that shows the result of multiplying two integral numbers together. When I was a kid, before going to the elementary school, I was already able to memorize the Chinese multiplication table (<ruby>九<rt>jǐu</rt>九<rt>jǐu</rt>乘<rt>chéng</rt>法<rt>fǎ</rt>表<rt>biǎo</rt></ruby> / Nine-nine song). It is a powerful tool for learning multiplication and finding the product of two numbers quickly.
 
-So the first example is to print a multiplication table from 1 to 9. Each
-element would be of the form `i * j = k`. All the elements in the same row are
-separated by a tab character. Since the multiplication is symmetric, we do not
-need to repeat the calculation. For example, we skip `3 * 1 = 1` and `3 * 2 = 6`
-but continue with `3 * 3 = 9`.
+So the first example is to print a multiplication table from 1 to 9. Each element would be of the form `i * j = k`. All the elements in the same row are separated by a tab character. Since the multiplication is symmetric, we do not need to repeat the calculation. For example, we skip `3 * 1 = 3` and `3 * 2 = 6` but continue with `3 * 3 = 9`.
 
 We do this first in Python. We create a file in the `src/move/` directory called
 `multiplication_table.py` and write the following code in it:
@@ -185,12 +175,7 @@ Let's migrate the code to Mojo and see how fast it is.
 Just like what we did in the previous example, we copy the above Python file and
 change the file extension to `.mojo`. Then we remove the last line `main()`.
 
-Now you will see that your IDE is complaining about the first line of the code.
-It highlights the type hints `int` and tells you
-`use of unknown declaration 'int'`. Running the code will also give your the
-same error. This is because Mojo's built-in integral type is called `Int` (with
-capital "I") which is different from Python. So we need to change the type hints
-from `int` to `Int`. The modified code is as follows:
+Now you will see that your IDE is complaining about the first line of the code. It highlights the type hints `int` and tells you `use of unknown declaration 'int'`. Running the code will also give you the same error. This is because Mojo's built-in integral type is called `Int` (with capital "I") which is different from Python. So we need to change the type hints from `int` to `Int`. The modified code is as follows:
 
 ::: code-group
 
@@ -252,18 +237,9 @@ lowercase. For consistency, Mojo uses CamelCase for all types and classes. So
 
 ::: tip Why Mojo is faster than Python?
 
-The main reason is that Mojo is a compiled language which is complied to machine
-code via LLVM and then executed directly by the CPU. Python, on the other hand,
-is an interpreted language. It is compiled to bytecode and is then interpreted
-by the Python virtual machine. This leads to a lot of work at runtime that slows
-down the execution.
+The main reason is that Mojo is a compiled language which is compiled to machine code via LLVM and then executed directly by the CPU. Python, on the other hand, is an interpreted language. It is compiled to bytecode and is then interpreted by the Python virtual machine. This leads to a lot of work at runtime that slows down the execution.
 
-There are some other reasons why Mojo is much faster. In this example. One
-reason is that the Python's integral type is different from Mojo's integral
-type. The `int` type in Python is actually a big integer type which can be
-arbitrarily large. This means that every `int` type requests memory allocation
-and deallocation on heap. In Mojo, `Int` is a fixed-size integer type (32-bit or
-64-bit depending on the system) and it is allocated on stack.
+There are some other reasons why Mojo is much faster in this example. One reason is that the Python's integral type is different from Mojo's integral type. The `int` type in Python is actually a big integer type which can be arbitrarily large. This means that every `int` type requests memory allocation and deallocation on heap. In Mojo, `Int` is a fixed-size integer type (32-bit or 64-bit depending on the system) and it is allocated on stack.
 
 :::
 
@@ -482,19 +458,13 @@ Note that the executable sizes differ a lot more than the times do.
 
 ## Case 3: Sort numbers
 
-In the next example, we will look into more more complex data structure: lists.
-The goal is to show you more about the differences between Python and Mojo. You
-have to modify your Python code a bit more than the previous examples so that it
-can be run in Mojo.
+In the next example, we will look into a more complex data structure: lists. The goal is to show you more about the differences between Python and Mojo. You have to modify your Python code a bit more than the previous examples so that it can be run in Mojo.
 
 This example is to sort an array of numbers in ascending order in-place. There
 are many sorting algorithms. We will use the bubble sort algorithm because it is
 relatively simple and won't take too many lines of code.
 
-The bubble sort algorithm repeatedly scan through the array, compares each pair
-of adjacent elements and swaps them if they are in the wrong order. For example,
-the array `5, 2, 9, 1` will be sequentially sorted to `2, 5, 1, 9` ->
-`2, 1, 5, 9` -> `1, 2, 5, 9` after iterations.
+The bubble sort algorithm repeatedly scans through the array, compares each pair of adjacent elements and swaps them if they are in the wrong order. For example, the array `5, 2, 9, 1` will be sequentially sorted to `2, 5, 1, 9` -> `2, 1, 5, 9` -> `1, 2, 5, 9` after iterations.
 
 Let's do this first in Python. We create a file in the `src/move` directory
 called `sort.py` and write the following code in it:
@@ -534,8 +504,7 @@ Now we try to migrate the code to Mojo. Just like what we did in the previous
 examples, we copy the above Python file and change the file extension to
 `.mojo`. Then we remove the last line `main()`.
 
-Now you immediately see that you IDE is complaining more errors than before. The
-first error message is:
+Now you immediately see that your IDE is complaining about more errors than before. The first error message is:
 
 ```console
 error: argument type must be specified
@@ -548,12 +517,7 @@ specify the type of the argument and the type of the return value, so that the
 compiler can allocate the correct amount of memory on stack for the function
 call.
 
-On contrary, Python is a dynamically typed language. You do not need to specify
-the type of the argument and the return value. The Python interpreter will infer
-the type at runtime. If the type is not subscriptable (i.e., you cannot use `[]`
-to access the element), it will raise an error. You can also add type hints in
-Python, which is a good practice for static checks, readability and
-maintainability, but it is not mandatory.
+On the contrary, Python is a dynamically typed language. You do not need to specify the type of the argument and the return value. The Python interpreter will infer the type at runtime. If the type is not subscriptable (i.e., you cannot use `[]` to access the element), it will raise an error. You can also add type hints in Python, which is a good practice for static checks, readability and maintainability, but it is not mandatory.
 
 The type hint in Python is something like:
 
@@ -571,7 +535,18 @@ def bubble_sort(array: List[Float64]):
     ...
 ```
 
-After the change, you will see that the IDE is still complaining:
+After the change, the compiler is still not happy. It now complains about the first line in the body of the function:
+
+```console
+error: implicit declaration of 'n' is not allowed; add 'var' to declare a new name
+    n = len(array)
+    ^
+    var
+```
+
+In Python, you create a variable by simply assigning a value to a new name. In Mojo, you declare a new variable with the keyword `var` (older versions of Mojo only gave a warning). The compiler even shows you where to put it. So we write `var n = len(array)`. You will see the same error for `array = [...]` in `main()`, and we will come back to it soon.
+
+The next error message is:
 
 ```console
 error: expression must be mutable in assignment
@@ -594,10 +569,15 @@ def bubble_sort(mut array: List[Float64]):
     ...
 ```
 
-Now you will see that the errors on the function `bubble_sort()` are gone. There
-is one more thing to fix, though. In Mojo, a bare list literal does not give you
-a `List`; it gives you an `Array`, which has a fixed length. Our `bubble_sort()`
-asks for a `List[Float64]`, so we say so when we create the array:
+Now you will see that the errors on the function `bubble_sort()` are gone. There is one more thing to fix, though: the variable `array` in `main()`. Adding `var` in front of it is not enough, and the compiler complains when we pass it to `bubble_sort()`:
+
+```console
+error: invalid call to 'bubble_sort': l-value of type 'Array[Float64, Int(7)]' cannot be converted to reference of type 'List[Float64]'
+    bubble_sort(array)
+    ~~~~~~~~~~~ ^~~~~
+```
+
+In Mojo, a bare list literal does not give you a `List`; it gives you an `Array`, which has a fixed length. Our `bubble_sort()` asks for a `List[Float64]`, so we say so when we create the array:
 
 ```mojo
 def main():
@@ -699,6 +679,7 @@ For this example, we have to change more lines to adapt our Python code to Mojo,
 including:
 
 - Explicitly specify the type of the arguments of the function.
+- Declare new variables with the keyword `var`.
 - Use the keyword `mut` before arguments in function signature if you want to
   modify their values.
 - Annotate the variable as a `List` when creating it from a list literal.
@@ -715,32 +696,24 @@ linter to do static checks and find out potential bugs before you run the code.
 The table below summarizes the differences between Python and Mojo in this
 example.
 
-| Feature                               | Python              | Mojo                                             |
-| ------------------------------------- | ------------------- | ------------------------------------------------ |
-| Integral type                         | `int` (big integer) | `Int` (fixed-size integer)                       |
-| Type annotation in function signature | Optional            | Mandatory                                        |
-| Annotation for the list type          | `a: list[float]`    | `var a: List[Float64]`                           |
-| Type annotation when creating lists   | Optional            | Needed, otherwise a literal gives you an `Array` |
-| Types of elements in a list           | Heterogeneous       | Homogeneous                                      |
-| Mutable argument                      | Default             | Must use `mut` keyword                           |
-| Print list with `print()`             | Supported           | Supported, and prints the same as Python         |
+| Feature                               | Python                | Mojo                                             |
+| ------------------------------------- | --------------------- | ------------------------------------------------ |
+| Integral type                         | `int` (big integer)   | `Int` (fixed-size integer)                       |
+| Type annotation in function signature | Optional              | Mandatory                                        |
+| Annotation for the list type          | `a: list[float]`      | `var a: List[Float64]`                           |
+| New variables                         | Created by assignment | Declared with the keyword `var`                  |
+| Type annotation when creating lists   | Optional              | Needed, otherwise a literal gives you an `Array` |
+| Types of elements in a list           | Heterogeneous         | Homogeneous                                      |
+| Mutable argument                      | Default               | Must use `mut` keyword                           |
+| Print list with `print()`             | Supported             | Supported, and prints the same as Python         |
 
 :::
 
 ## Case 4: Triangle type
 
-In the last example, we will look into a more complex data structure of Python:
-"class". Class is a container for variables (attributes) and functions
-(methods), so that these variables and functions can be accessed via a uniformed
-interface. It also allows us to achieve the object-oriented programming (OOP
-)paradigm, which is a powerful way to organize our code and data.
+In the last example, we will look into a more complex data structure of Python: "class". Class is a container for variables (attributes) and functions (methods), so that these variables and functions can be accessed via a uniformed interface. It also allows us to achieve the object-oriented programming (OOP) paradigm, which is a powerful way to organize our code and data.
 
-In this example, we will define a class to represent a triangle. The `Triangle`
-class (1) reads in three sides from the user, (2) saves these sides as
-attributes, and (3) do some verification to check if the three sides can form a
-valid triangle. The `Triangle` class also contains two methods: one to calculate
-the perimeter of the triangle and another to calculate the area of the triangle
-using Heron's formula:
+In this example, we will define a class to represent a triangle. The `Triangle` class (1) reads in three sides from the user, (2) saves these sides as attributes, and (3) does some verification to check if the three sides can form a valid triangle. The `Triangle` class also contains two methods: one to calculate the perimeter of the triangle and another to calculate the area of the triangle using Heron's formula:
 
 $$
 S = \sqrt{s (s-a)(s-b)(s-c)}
@@ -752,9 +725,7 @@ called `triangle.py` and write the code in it.
 As a Pythonista, you may want to do this yourself first since it is not
 difficult. If you are not sure how to do this, you can refer to the code below.
 
-Note that I will use a more stricter style of Python code, which means that I
-will include "docstrings" for the class and the methods. I will also use type
-annotations for variables and arguments if necessary.
+Note that I will use a stricter style of Python code, which means that I will include "docstrings" for the class and the methods. I will also use type annotations for variables and arguments if necessary.
 
 ```python
 # src/move/triangle.py
@@ -944,13 +915,10 @@ def main():
         print("Error:", e)
 ```
 
-This will be the starting point of our Mojo code. You will see many error
-messages when you run the code with
-`pixi run mojo src/move/triangle_from_py.mojo`. The first error message is,
-which should also be highlighted by the IDE is about the first line:
+This will be the starting point of our Mojo code. You will see many error messages when you run the code with `pixi run mojo src/move/triangle_from_py.mojo`. The first error message, which should also be highlighted by the IDE, is about the first line:
 
 ```console
-/Users/ZHU/Programs/my-first-mojo-project/src/move/triangle.mojo:1:1: error: classes are not supported yet
+error: classes are not supported yet
 class Triangle:
 ^
 ```
@@ -959,6 +927,8 @@ Ah, "classes are not supported yet" in Mojo! This is a bit disappointing to you.
 You may ask: does this mean that Mojo cannot fulfill the OOP paradigm? The
 answer is no. Mojo does not support classes yet, but it supports a similar
 concept called "**struct**".
+
+Further down, you will also see `error: use of unknown declaration 'Triangle'; did you mean 'triangle'?` for the lines in `main()`. You can ignore the suggestion: `Triangle` is unknown only because Mojo cannot read the class yet.
 
 Structs are similar to classes, containing variables (fields) and functions
 (methods). They can achieve encapsulation, data abstraction, polymorphism. The
@@ -976,10 +946,7 @@ struct Triangle:
     ...
 ```
 
-There will be no error message for this line anymore, so do the next line, the
-docstring. Yes, Mojo supports exactly the same docstring syntax as Python. You
-can learn more about docstring in Section
-[Documentation string](../move/common.md#documentation-string).
+There will be no error message for this line anymore, nor for the next line, the docstring. Yes, Mojo supports exactly the same docstring syntax as Python. You can learn more about docstring in Section [Documentation string](../move/common.md#documentation-string).
 
 The next error message is about the `__init__` method.
 
@@ -989,12 +956,7 @@ error: __init__ method must return Self type with 'out' argument
         ^
 ```
 
-This method in Python is a special method to create an instance of the class by
-using the class name as a constructor, e.g., `Triangle(3, 4, 5)`. In Mojo, we
-have the same philosophy, we also use `__init__()` as a constructor, but we have
-to explicitly specify the "ownership modifier" of the first argument `self` as
-`out`. This indicates that the `__init__()` method will create a new instance of
-the struct as an output. (`out` is a abbreviation of "output".)
+This method in Python is a special method to create an instance of the class by using the class name as a constructor, e.g., `Triangle(3, 4, 5)`. In Mojo, we have the same philosophy, we also use `__init__()` as a constructor, but we have to explicitly specify the "ownership modifier" of the first argument `self` as `out`. This indicates that the `__init__()` method will create a new instance of the struct as an output. (`out` is an abbreviation of "output".)
 
 We then update the first line of the `__init__()` method, by adding the `out`
 keyword before `self`:
@@ -1010,14 +972,12 @@ The next warning message is about the docstring of the `__init__()` method. It
 says:
 
 ```console
-unknown parameter 'a (float)' in doc string
+warning: unknown parameter 'a (Float64)' in doc string
+            a (Float64): Length of side a.
+            ^
 ```
 
-This is because Mojo uses "**argument**" to refer to both Python's "parameter"
-and "argument". Mojo then use "**parameter** to refer to something else, a
-run-time constant. We will discuss more about the difference between argument
-and parameter in Chapter [Functions](../basic/functions#declaration-and-usage)
-and Chapter [Parameterization](../advanced/parameterization.md).
+This is because Mojo uses "**argument**" to refer to both Python's "parameter" and "argument". Mojo then uses "**parameter**" to refer to something else, a compile-time constant. We will discuss more about the difference between argument and parameter in Chapter [Functions](../basic/functions#declaration-and-usage) and Chapter [Parameterization](../advanced/parameterization.md).
 
 For now, we just change the docstring to use "Args" instead of "Parameters".
 Moreover, we remove the type of the arguments in the docstring, because we have
@@ -1037,7 +997,7 @@ Args:
 The next error message is the first line in the body of the `__init__()` method:
 
 ```console
-/Users/ZHU/Programs/my-first-mojo-project/src/move/triangle.mojo:15:13: error: 'Triangle' value has no attribute 'a'
+error: 'Triangle' value has no attribute 'a'
         self.a = a
         ~~~~^
 ```
@@ -1071,8 +1031,23 @@ The next error message is about the error we raised when the three sides do not
 form a valid triangle:
 
 ```console
-/Users/ZHU/Programs/my-first-mojo-project/src/move/triangle.mojo:29:19: error: use of unknown declaration 'ValueError'
-            raise ValueError("The lengths of sides do not form a valid triangle.")
+error: 'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'
+            raise ValueError(
+            ^~~~~~~~~~~~~~~
+```
+
+In Python, any function can raise an error. In Mojo, a function that may raise an error has to say so with the keyword `raises` after its signature. We will discuss this in Chapter [Error handling and raises](../basic/errors). So we add `raises` to the `__init__()` method:
+
+```mojo
+def __init__(out self, a: Float64, b: Float64, c: Float64) raises:
+    ...
+```
+
+You may also have noticed the warning `unexpected 'Raises' in doc string for function that does not throw` for the docstring. It disappears now as well. However, the compiler complains about the same line again, for another reason:
+
+```console
+error: use of unknown declaration 'ValueError'
+            raise ValueError(
                   ^~~~~~~~~~
 ```
 
@@ -1084,77 +1059,83 @@ the line to:
 raise Error("The lengths of sides do not form a valid triangle.")
 ```
 
-After this change, you will be happy to see that there are no more error message
-in the body of the struct `Triangle`.
+The last error in the struct is in the method `area()`:
+
+```console
+error: implicit declaration of 's' is not allowed; add 'var' to declare a new name
+        s = (self.a + self.b + self.c) / 2
+        ^
+        var
+```
+
+We have seen this in the previous example: a new variable needs the keyword `var`. So we write `var s = (self.a + self.b + self.c) / 2`.
+
+After these changes, you will be happy to see that there are no more error messages in the body of the struct `Triangle`.
 
 ---
 
-Then we come to the main function. The first error message is about printing the
-triangle:
+Then we come to the main function. The first error messages are the ones we already know:
 
 ```console
-error: invalid call to 'print': could not convert element of 'values' with type 'Triangle' to expected type 'Writable'
-    print(triangle)
-    ^~~~~
-error: invalid call to 'print': could not convert element of 'values' with type 'Triangle' to expected type 'Writable'
-        print(invalid_triangle)
-        ^~~~~
+error: implicit declaration of 'triangle' is not allowed; add 'var' to declare a new name
+    triangle = Triangle(3, 4, 5)
+    ^~~~~~~~
+    var
+error: implicit declaration of 'invalid_triangle' is not allowed; add 'var' to declare a new name
+        invalid_triangle = Triangle(1, 2, 3)
+        ^~~~~~~~~~~~~~~~
+        var
 ```
 
-Ah, it is the same error as we had in the previous example when we tried to
-print a list. The core message is "argument type 'Triangle' does not conform to
-trait 'Writable'". What does this mean? Maybe you have to wait until you reach
-Chapter [Generic and traits](../advanced/generic). For now, you can understand
-this issue in the following way:
+So we write `var triangle = Triangle(3, 4, 5)` and `var invalid_triangle = Triangle(1, 2, 3)`.
 
-In Python, when you call `print(triangle)`, Python interpreter will
-automatically call the `__str__()` method of the `Triangle` class to get a
-string representation of the triangle. That is to say, `print(triangle)` will be
-expanded to `print(triangle.__str__())`.
+The next error message is about the try-except statement:
 
-In Mojo, however, it is not possible. the `__str__()` method is only used for
-the purposes of **converting the instance to a string**, by calling the
-constructor `String(triangle)`. In order to **print** out an instance, you have
-to implement another method called `write_to()` in the struct.
+```console
+error: expected ':' after 'except'
+    except ValueError as e:
+                      ^
+```
 
-I am not going to write this `write_to()` method for you here because it covers
-some other concepts. A quick and easy workaround is to simply use the `String()`
-constructor to first convert the instance to a string, and then use the
-`print()` function to print the string. So we change the line to:
+The reason is simple: Mojo does not support the `as` keyword in the `except` clause. So we change the line to:
 
 ```mojo
-print(String(triangle))
-...
-print(String(invalid_triangle))
+except e:
+    print("Error:", e)
 ```
 
-Moreover, for some special double underscore methods like `__str__()`, Mojo
-requires you to explicitly include the related trait in the struct signature.
-Here, the `__str__()` method is corresponding to the trait `Writable`. This
-knowledge is too advanced for beginners and we will discuss this in details in
-Chapter [Generic and Traits](../advanced/generic.md). For now, we just add the
-trait name to the struct signature:
+Then the compiler reminds us that `main()` calls `Triangle(3, 4, 5)` outside the `try` block:
+
+```console
+error: cannot call function that may raise in a context that cannot raise
+    var triangle = Triangle(3, 4, 5)
+                   ~~~~~~~~^~~~~~~~~
+note: try surrounding the call in a 'try' block
+note: or mark surrounding function as 'raises'
+```
+
+Since `__init__()` may now raise an error, every function that calls it has to either handle the error with `try`, or pass it on with `raises`. We follow the second suggestion and write `def main() raises:`.
+
+Finally, we come to the last error message, which is about printing the triangle:
+
+```console
+error: invalid call to 'print': an element of 'values' with type 'Triangle' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance
+    print(triangle)
+    ~~~~~ ^
+```
+
+What does this mean? Maybe you have to wait until you reach Chapter [Generic and traits](../advanced/generic). For now, you can understand this issue in the following way:
+
+In Python, when you call `print(triangle)`, Python interpreter will automatically call the `__str__()` method of the `Triangle` class to get a string representation of the triangle. That is to say, `print(triangle)` will be expanded to `print(triangle.__str__())`.
+
+In Mojo, however, the `__str__()` method has no special meaning. It is just an ordinary method, and neither `print()` nor `String()` calls it. Instead, `print()` accepts only values whose types conform to the **trait** `Writable`. A trait is a set of requirements that a type promises to meet, and the struct has to list it explicitly in its signature. For now, we just add the trait name to the struct signature:
 
 ```mojo
 struct Triangle(Writable):
     ...
 ```
 
-Finally, we come to the last error message, which is about try-except statement:
-
-```console
-/Users/ZHU/Programs/my-first-mojo-project/src/move/triangle.mojo:73:18: error: expected ':' after 'except'
-    except Error as e:
-                 ^
-```
-
-The reason is simple: Mojo does not support the `as` keyword in the `except`
-clause. So we change the line to:
-
-```mojo
-except e:
-    print("Error:", e)
-```
+This is enough to make `print(triangle)` work. Since `Triangle` does not define how it should be written, Mojo writes the name of the struct and its fields, `Triangle(a=3.0, b=4.0, c=5.0)` (see the tip "Printing a struct without `write_to()`" in Chapter [Structs](../basic/structs.md#basic-methods)). This happens to be the same format as our `__str__()` method, so we can delete `__str__()` altogether.
 
 After all these changes, we have our final Mojo code as follows:
 
@@ -1211,32 +1192,20 @@ struct Triangle(Writable):
         """
         return self.a + self.b + self.c
 
-    def __str__(self) raises -> String:
-        """Returns a string representation of the triangle.
-
-        Returns:
-            A string representation of the triangle.
-
-        Notes:
-            You can use the `str()` or `print()` to call this method.
-        """
-        return "Triangle(a={}, b={}, c={})".format(self.a, self.b, self.c)
-
 
 def main() raises:
     # A valid triangle with sides 3, 4, and 5
     print("Creating a valid triangle with sides 3, 4, and 5:")
     var triangle = Triangle(3, 4, 5)
-    print(String(triangle))
+    print(triangle)
     print("Area: {}".format(triangle.area()))
     print("Perimeter: {}".format(triangle.perimeter()))
 
     # An invalid triangle with sides 1, 2, and 3
     print("\nCreating an invalid triangle with sides 1, 2, and 3:")
-    var invalid_triangle: Triangle
     try:
-        invalid_triangle = Triangle(1, 2, 3)
-        print(String(invalid_triangle))
+        var invalid_triangle = Triangle(1, 2, 3)
+        print(invalid_triangle)
     except e:
         print("Error:", e)
 ```
@@ -1244,7 +1213,7 @@ def main() raises:
 ```output mojo
 Creating a valid triangle with sides 3, 4, and 5:
 Triangle(a=3.0, b=4.0, c=5.0)
-Area: 6.000000000120229
+Area: 6.000000000005082
 Perimeter: 12.0
 
 Creating an invalid triangle with sides 1, 2, and 3:
@@ -1347,6 +1316,8 @@ Error: The lengths of sides do not form a valid triangle.
 Compiling and running the code with `pixi run mojo src/move/triangle.mojo`
 generates no error messages.
 
+You may notice that the area is `6.000000000005082` in Mojo but `6.0` in Python. In Mojo, `x ** 0.5` is not exactly rounded, so the result is a tiny bit off. If you need a square root, use `sqrt()` from `std.math`, which gives exactly `6.0`.
+
 This example is more complex than the previous ones, you may need some more time
 and effort to understand and adapt to the differences between Python and Mojo.
 But it is a good starting point to learn how to write Mojo code and how to use
@@ -1357,39 +1328,34 @@ the features of Mojo to achieve the same functionality as in Python.
 The table below summarizes the differences between Python and Mojo in this
 example.
 
-| Feature                            | Python                    | Mojo                                                |
-| ---------------------------------- | ------------------------- | --------------------------------------------------- |
-| Define type                        | `class` keyword           | `struct` keyword                                    |
-| Inheritance                        | Supported                 | Not supported                                       |
-| Attributes                         | No declaration needed     | Declared in struct definition with keyword `var`    |
-| Argument of the type itself        | `self`                    | `self`, but following the keyword `out`             |
-| Parameter vs argument in docstring | `Parameters` in docstring | `Args` in docstring                                 |
-| Exception classes                  | Several built-in classes  | `Error` is the only built-in exception class        |
-| `print()` calls                    | `__str__()` method        | `write_to()` method                                 |
-| `__str__()` is used for            | `print()` and `str()`     | Only for string conversion via `String()`           |
-| Trait names                        | Not applicable            | Must be explicitly included in the struct signature |
-| `as` in except statement           | Supported                 | Not supported                                       |
+| Feature                            | Python                    | Mojo                                                            |
+| ---------------------------------- | ------------------------- | --------------------------------------------------------------- |
+| Define type                        | `class` keyword           | `struct` keyword                                                |
+| Inheritance                        | Supported                 | Not supported                                                   |
+| Attributes                         | No declaration needed     | Declared in struct definition with keyword `var`                |
+| Argument of the type itself        | `self`                    | `self`, but following the keyword `out`                         |
+| Parameter vs argument in docstring | `Parameters` in docstring | `Args` in docstring                                             |
+| Exception classes                  | Several built-in classes  | `Error` is the only built-in exception class                    |
+| New variables                      | Created by assignment     | Declared with the keyword `var`                                 |
+| Functions that raise errors        | No marker needed          | Marked with the keyword `raises`                                |
+| `print()` calls                    | `__str__()` method        | The trait `Writable` (default output, or your own `write_to()`) |
+| `__str__()` is used for            | `print()` and `str()`     | Nothing, it is an ordinary method                               |
+| Trait names                        | Not applicable            | Must be explicitly included in the struct signature             |
+| `as` in except statement           | Supported                 | Not supported                                                   |
 
 :::
 
 ::: tip `write_to()` method
 
-If you want to implement the `write_to()` method to print the triangle directly,
-you can do it like this:
+If you want to decide yourself how the triangle is printed, you can implement the `write_to()` method in the struct, like this:
 
 ```mojo
 def write_to[T: Writer](self, mut writer: T):
-    """Writes the complex number to a writer."""
+    """Writes the triangle to a writer."""
     writer.write("Triangle(a=", self.a, ", b=", self.b, ", c=", self.c, ")")
 ```
 
-Then you can call `print(triangle)` directly without using `String()`.
-
-```mojo
-print(triangle)
-```
-
-This will print the triangle in the same way as `print(String(triangle))`:
+Then `print(triangle)` and `String(triangle)` use this method instead of the default output. In this example, the result is the same:
 
 ```console
 Triangle(a=3.0, b=4.0, c=5.0)

@@ -116,7 +116,7 @@ prefixes, or formats:
 | `IntLiteral`    | Starts with a digit or `0b` (binary), `0o` (octal), `0x` (hexadecimal) | `123`, `0b1010`, `0o755`, `0x1F2D` |
 | `FloatLiteral`  | Contains a decimal point or in scientific notation                     | `3.14`, `2.71828e-10`, `1.0`       |
 | `StringLiteral` | Enclosed in single quotes, double quotes, or triple quotes             | `"Hello"`, `'World'`, `"""Mojo"""` |
-| `ListLiteral`   | Enclosed in square brackets with elements separated by commas          | `[1, 2, 3]`, `["a", "b", "c"]`     |
+| List literal    | Enclosed in square brackets with elements separated by commas          | `[1, 2, 3]`, `["a", "b", "c"]`     |
 
 If your literal does not match any of the patterns, prefixes, or formats, you
 will get an error message during compilation.
@@ -136,15 +136,10 @@ types shown in the table below.
 | --------------- | ----------------------------------------- | -------------------------------------- |
 | `IntLiteral`    | `Int`                                     | 32-bit or 64-bit signed integer        |
 | `FloatLiteral`  | `Float64`                                 | 64-bit double-precision floating-point |
-| `ListLiteral`   | `List`                                    | List of elements of the same type      |
+| List literal    | `Array`                                   | Fixed-length array of the same type    |
 | `StringLiteral` | `String`                                  | Mutable, UTF-8 encoded string          |
 
-This conversion has a name: **materialization**. A literal lives inside the
-compiler, and the moment it has to become a value that your program carries
-around at run time, it "materializes" into the default data type in the table
-above. For example, the following code converts the `IntLiteral`,
-`FloatLiteral`, `ListLiteral`, and `StringLiteral` into `Int`, `Float64`,
-`List`, and `String` respectively:
+This conversion has a name: **materialization**. A literal lives inside the compiler, and the moment it has to become a value that your program carries around at run time, it "materializes" into the default data type in the table above. For example, the following code converts the `IntLiteral`, `FloatLiteral`, list literal, and `StringLiteral` into `Int`, `Float64`, `Array`, and `String` respectively. Note that a list literal has no type name of its own, and it becomes an `Array`, not a `List`, unless you say otherwise (see Section [Arrays](../basic/composite.md#arrays) of Chapter [Data types - composite](../basic/composite.md)):
 
 ::: code-group
 
@@ -155,10 +150,10 @@ def main():
     var c = 3.14  # `3.14` is inferred as `FloatLiteral` and is converted to `Float64` by default
     var d = 2.71828e-10  # `2.71828e-10` is inferred as `FloatLiteral` and is converted to `Float64` by default
     var e = [1, 2, 3]
-    # `e` is inferred as `ListLiteral[IntLiteral]` and is converted to `List[Int]` by default
+    # `e` is a list literal of `IntLiteral` and is converted to `Array[Int, 3]` by default
     var f = [[1.0, 1.1, 1.2], [2.0, 2.1, 2.2]]
-    # `f` is inferred as `ListLiteral[ListLiteral[FloatLiteral]]` and
-    # is converted to `List[List[Float64]]` by default
+    # `f` is a list literal of list literals of `FloatLiteral` and
+    # is converted to `Array[Array[Float64, 3], 2]` by default
     var h = "Hello, World!"
     # `h` is inferred as `StringLiteral` and is converted to `String` by default
 ```
@@ -215,12 +210,9 @@ Chapter [String](../basic/string).
 
 :::
 
-If the literal is too big or too small to fit into the default data type, you
-will also get an error message. For example, if you try to assign a very large
-integer literal to a variable without type annotation, you will get an error
-message like this:
+::: warning Too-large integer literals
 
-::: code-group
+You may expect an error message if an integer literal is too big to fit into the default data type. However, Mojo does not complain. For example, the following code compiles, but it prints a wrong value:
 
 ```mojo
 def main():
@@ -228,18 +220,13 @@ def main():
     print(a)
 ```
 
-:::
-
-```console
-error: integer value 10000000000000000000000000000000 requires 104 bits to store, but the destination bit width is only 64 bits wide
-    print(a)
-         ^
+```output mojo
+-4570789518076018688
 ```
 
-This is because the default data type for integer literals is `Int`, which is a
-64-bit signed integer. The literal `10000000000000000000000000000000` requires
-104 bits to store, which exceeds the maximum size of `Int`. This causes an
-error.
+This is because the default data type for integer literals is `Int`, which is a 64-bit signed integer. The literal `10000000000000000000000000000000` requires 104 bits to store, so it overflows silently when it becomes an `Int`. If you need such a big number, annotate the variable with a larger type, e.g., `var a: Int128 = 10000000000000000000000000000000`, or use an arbitrary-precision integer type, e.g., `BigInt` (see Chapter [Arbitrary-precision numbers](../extend/decimo.md)).
+
+:::
 
 ### With type annotation
 
@@ -261,7 +248,7 @@ def main():
         2.71828e-10  # FloatLiteral `2.71828e-10` is converted to `Float32`
     )
     var e: List[Float32] = [1, 2, 3]
-    # `ListLiteral[IntLiteral]` is converted to `List[Float32]`
+    # The list literal of `IntLiteral` is converted to `List[Float32]`
     var f: String = "Hello, World!"  # `StringLiteral` is converted to `String`
     var g: StaticString = "Hello, World!"
     # `StringLiteral` is converted to `StaticString` instead
@@ -302,10 +289,14 @@ def main():
 Running the code will give you an error message like this:
 
 ```console
-error: cannot implicitly convert 'FloatLiteral[42.5]' value to 'Int'
+error: function instantiation failed
+note: call expansion failed
     var a: Int = 42.5
-                 ^~~~
+                 ^
+note: constraint failed: the SIMD type must be floating point
 ```
+
+We will explain this error message in the tip at the end of this section.
 
 ::: warning Incompatible type annotation in Python
 
@@ -342,7 +333,7 @@ def main():
         2.71828e-10  # FloatLiteral `2.71828e-10` is converted to `Float32`
     )
     var e: List[Float32] = [1, 2, 3]
-    # `ListLiteral[IntLiteral]` is converted to `List[Float32]`
+    # The list literal of `IntLiteral` is converted to `List[Float32]`
     var f = String("Hello, World!")  # `StringLiteral` is converted to `String`
 ```
 
@@ -353,65 +344,44 @@ corresponding type that initializes a new instance of the type, defined by the
 method `__init__()`. Calling a constructor by its type name is just a shortcut
 for calling the `__init__()` method of the type.
 
-For example, the built-in `Int` type has a `__init__()` method that takes a
-single argument `IntLiteral` and initializes a new instance of `Int`. See the
-following code from the standard library of Mojo:
+For example, the built-in `Int` type is an alias of `SIMD[DType.int, 1]` (see Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd)), and `SIMD` has a `__init__()` method that takes a single argument `IntLiteral`. See the following code (simplified) from the standard library of Mojo:
 
 ```mojo
 # Mojo standard library
-# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/builtin/int.mojo
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/simd.mojo
 
-struct Int:
+comptime Int = Scalar[DType.int]
+
+struct SIMD[dtype: DType, length: SIMDLength](...):
     ...
 
-    def __init__(out self, value: IntLiteral):
-    """Construct Int from the given IntLiteral value.
-
-    Args:
-        value: The init value.
-    """
-    self = value.__int__()
+    @implicit
+    def __init__(out self, value: IntLiteral, /):
+        """Initializes the SIMD vector with an integer."""
+        ...
 ```
 
-This allows you to create a new instance of `Int` by passing using the syntax
-`Int(value)`, where `value` is an `IntLiteral`.
+This allows you to create a new instance of `Int` by using the syntax `Int(value)`, where `value` is an `IntLiteral`.
 
 You can also define such a `__init__()` method in **your own types** to allow
 users to create instances from any literal types.
 
-::: tip type coercion
+::: tip Convert a float literal to `Int`
 
-In the code above, `var a: Int = 42.5` will not compile successfully because the
-literal type `FloatLiteral` is not compatible with the type annotation `Int`. A
-deeper reason is that the `Int` type does not have a
-`__init__(out self, value: FloatLiteral)` method defined, so the compiler cannot
-convert the `FloatLiteral` into `Int` automatically.
+In the code above, `var a: Int = 42.5` does not compile. The reason is that `Int` is an alias of `SIMD[DType.int, 1]`, and the `__init__()` method of `SIMD` that accepts a `FloatLiteral` checks at compile time whether the data type is a floating-point type (with a `comptime assert`, see Section [Check parameters](../advanced/comptime.md#check-parameters-comptime-assert-and-where) of Chapter [Compile-time programming](../advanced/comptime.md)). `DType.int` is not, so the compilation fails with "constraint failed: the SIMD type must be floating point".
 
-However, if you use a constructor to create a variable, such as
-`var a = Int(42.5)`, it will compile successfully.
+Using the constructor, e.g., `var a = Int(42.5)`, does not help either. It calls the same `__init__()` method, and you get the same error. To convert a float literal into an integer, you have to first convert it into a floating-point type, and then into `Int`:
 
 ```mojo
 def main():
-    var a = Int(42.5)  # This will compile successfully
+    var a = Int(Float64(42.5))  # This will compile successfully
     print(a)  # Output: 42
 ```
 
-Why? This is because, when being passed into a function, the literal type
-`FloatLiteral` will be **coerced** (automatically converted) into the
-corresponding default type `Float64`. This means that the following steps will
-be performed:
+In this case, the following steps will be performed:
 
 1. `42.5` is inferred as `FloatLiteral`.
-1. The `FloatLiteral` is coerced into `Float64` by the Mojo compiler.
-1. The `Float64` value is passed to the `Int.__init__()` method as an argument.
-1. There is a method `__init__[T: Intable](out self, value: T)` defined in the
-   `Int` type. Since
-   [`Float64` conforms to the `Intable` trait](../advanced/generic), the program
-   will compile successfully.
-
-On the contrary, this type coercion will not happen when you use a type
-annotation during variable declaration. This is why you get an error message
-when you try to assign a `FloatLiteral` to an `Int` variable with type
-annotation.
+1. The `FloatLiteral` is converted into `Float64` by the constructor `Float64()`.
+1. The `Float64` value is passed to the constructor `Int()`, which converts a SIMD value of another data type into `Int`. The decimal part is dropped.
 
 :::

@@ -4,7 +4,16 @@ In this chapter, I will discuss the things that are in common between Mojo and
 Python. For these features, you do not need to learn from scratch. You can just
 use the same knowledge you have in Python and apply it to Mojo.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [Coding style](#coding-style)
+- [Identifiers](#identifiers)
+- [Keywords](#keywords)
+- [Data types](#data-types)
+- [Operators](#operators)
+- [Core functions](#core-functions)
+- [Dunder methods](#dunder-methods)
+- [Modules, packages, and imports](#modules-packages-and-imports)
 
 ## Coding style
 
@@ -25,9 +34,7 @@ We go through these features one by one.
 
 ### Code blocks
 
-The first feature is the code blocks. In Python, we use a colon (`:`) to
-indicate the start of a code block. The body of the code block is then intended
-with the same number of spaces, usually 4 spaces. For example:
+The first feature is the code blocks. In Python, we use a colon (`:`) to indicate the start of a code block. The body of the code block is then indented with the same number of spaces, usually 4 spaces. For example:
 
 ```python
 def main():
@@ -46,9 +53,7 @@ annoying. For example, if you want to copy some code from one place to another,
 you have to make sure that the indentation is correct. Sometimes, for
 complicated code, it is very eye-unfriendly and prone to errors.
 
-In some other languages, such as C, Java, and Go, they use curly braces (`{}`)
-to indicate the start and end of a code block. Other languages like Pascal and
-Lua uses `end` to indicate the end of a code block.
+In some other languages, such as C, Java, and Go, they use curly braces (`{}`) to indicate the start and end of a code block. Other languages like Pascal and Lua use `end` to indicate the end of a code block.
 
 Both styles have their own advantages and disadvantages. I will not discuss them
 here. Since Mojo is designed to be similar to Python, we expect that the
@@ -57,10 +62,7 @@ get used to it.
 
 ::: info People want different things
 
-Some people indeed proposes optional, alternative syntax for code blocks in
-Mojo. You may find these discussions of interest:
-[Issue #284](https://github.com/modular/modular/issues/284) and
-[Issue #2929](https://github.com/modular/modular/issues/2929).
+Some people indeed propose optional, alternative syntax for code blocks in Mojo. You may find these discussions of interest: [Issue #284](https://github.com/modular/modular/issues/284) and [Issue #2929](https://github.com/modular/modular/issues/2929).
 
 I also wish that Mojo could support an optional block ending keyword to make
 auto-formatting more convenient. I will discuss this
@@ -114,9 +116,7 @@ Some people use it as a block comment.
 """
 ```
 
-But it is ***not recommended***. In fact, you will receive an warning if you do
-this Mojo. The compiler will tell that this is a multi-line string literal is
-unused.
+But it is ***not recommended***. In fact, you will receive a warning if you do this in Mojo. The compiler will tell you that this multi-line string literal is unused.
 
 ### Documentation string
 
@@ -191,17 +191,12 @@ for the corresponding types. We will discuss this in detail in Chapter
 Identifiers are names used to identify variables, functions, structs, classes,
 etc.
 
-Mojo has the exactly the same rules for identifiers as Python does. You can
-always use your existing knowledge of Python identifiers in Mojo. To be more
-specific, Mojo has the following rules on identifiers:
+Mojo has exactly the same rules for identifiers as Python does. You can always use your existing knowledge of Python identifiers in Mojo. To be more specific, Mojo has the following rules on identifiers:
 
-- Identifiers must consist of letters (both uppercase and lowercase), digits,
-  and underscores (`_`), e.g, `my_variable`, `MyVariable`, `my_variable_1`,
-  `_temp_variable`, etc.
+- Identifiers must consist of letters (both uppercase and lowercase), digits, and underscores (`_`), e.g., `my_variable`, `MyVariable`, `my_variable_1`, `_temp_variable`, etc.
 - Identifiers cannot start with a digit, e.g., `1st_variable` is not a valid
   identifier, but `first_variable` is.
-- Identifiers cannot be a keyword (reserved word), e.g, `if`, `for`, `while`,
-  `def`, etc. are not valid identifiers.
+- Identifiers cannot be a keyword (reserved word), e.g., `if`, `for`, `while`, `def`, etc. are not valid identifiers.
 - Identifiers are case-sensitive.
 
 ::: info More on identifiers
@@ -244,6 +239,8 @@ def is_positive(a: Int):
     else:
         print("A is negative")
 ```
+
+Since Mojo v1.2.0, you can also use the `match` and `case` keywords, which work like Python's `match` statement. See Section [match-case statement](../basic/control.md#match-case-statement) of Chapter [Control flows](../basic/control.md) and Chapter [Pattern matching](../basic/matching.md).
 
 #### Iteration
 
@@ -332,9 +329,7 @@ def main():
     b = 2
 ```
 
-In mojo, we have two approaches to define variables. The first one is the same
-as Python. We just assign value to a variable name. The second one is new in
-Mojo. We use the `var` keyword. For example:
+In Mojo, you define a variable with the keyword `var`. Unlike Python, assigning a value to a new name without `var` has been an error since Mojo v1.1.0. For example:
 
 ```mojo
 def main():
@@ -342,17 +337,11 @@ def main():
     var b = 2
 ```
 
-Nevertheless, there is still some difference in the philosophy and behavior of
-variable declaration and assignment between Mojo and Python. For example, in
-Python, you can easily re-assign a variable to a new value with a different
-type. But in Mojo, you cannot do this. You can only re-assign a variable to a
-value with the same type. We will discuss this in detail in Chapter
-([Variables](../basic/variables.md)).
+Moreover, there are other differences in the philosophy and behavior of variable declaration and assignment between Mojo and Python. For example, in Python, you can easily re-assign a variable to a new value with a different type. But in Mojo, you cannot do this. You can only re-assign a variable to a value with the same type. We will discuss this in detail in Chapter ([Variables](../basic/variables.md)).
 
 ::: info `let` keyword
 
-Do you know that in early Mojo versions, there is also a `let` keyword to define
-immutable variables? The `let` keyword is now deprecated.
+Do you know that in early Mojo versions, there was also a `let` keyword to define immutable variables? The `let` keyword has been removed.
 
 :::
 
@@ -372,10 +361,7 @@ def add(a: Int, b: Int) -> Int:
     return a + b
 ```
 
-Mojo used to have a second keyword for defining functions, `fn`, so you will
-meet it in older Mojo code. It has been deprecated since v1.0.0b1, and you can
-read every `fn` as a `def`. See Chapter [Functions](../basic/functions.md) for
-the story.
+Mojo used to have a second keyword for defining functions, `fn`, so you will meet it in older Mojo code. It has been removed, and the compiler now reports `error: 'fn' has been removed; use 'def' instead`. You can read every `fn` in older code as a `def`. See Chapter [Functions](../basic/functions.md) for the story.
 
 #### Classes vs Structs
 
@@ -455,12 +441,7 @@ intuitive in meaning. For example, integers, floating-point numbers, strings,
 and booleans are the most common basic data types in almost all programming
 languages. In Python, these are `int`, `float`, `str`, and `bool`.
 
-Mojo provides the corresponding basic data types as well. They behave almost the
-same as in Python. In most cases, you can use the these types without any
-issues. The following tables lists the basic data types in Python and their
-corresponding types in Mojo. Note that they are not exactly the same. We will
-discuss the differences in detail later in Chapter
-([Things that are different](./different.md)).
+Mojo provides the corresponding basic data types as well. They behave almost the same as in Python. In most cases, you can use these types without any issues. The following table lists the basic data types in Python and their corresponding types in Mojo. Note that they are not exactly the same. We will discuss the differences in detail later in Chapter ([Things that are different](./different.md)).
 
 | Python type | Mojo type | Description           | Behavior                                 |
 | ----------- | --------- | --------------------- | ---------------------------------------- |
@@ -481,14 +462,14 @@ Unfortunately, you will see more difference in behavior and functionality
 between Mojo and Python. We will compare these composite data types between Mojo
 and Python in detail in Chapter ([Things that are different](./different.md)).
 
-The following table summarize these data structures.
+The following table summarizes these data structures.
 
-| Python type | Mojo type          | Description                        | Behavior          |
-| ----------- | ------------------ | ---------------------------------- | ----------------- |
-| `list`      | `List`             | Dynamic allocated array of objects | Partially similar |
-| `tuple`     | `Tuple`            | Immutable array of objects         | Mostly similar    |
-| `set`       | `collections.Set`  | Unordered collection of objects    | Partially similar |
-| `dict`      | `collections.Dict` | Key-value pairs                    | Partially similar |
+| Python type | Mojo type              | Description                        | Behavior          |
+| ----------- | ---------------------- | ---------------------------------- | ----------------- |
+| `list`      | `List`                 | Dynamic allocated array of objects | Partially similar |
+| `tuple`     | `Tuple`                | Immutable array of objects         | Mostly similar    |
+| `set`       | `std.collections.Set`  | Unordered collection of objects    | Partially similar |
+| `dict`      | `std.collections.Dict` | Key-value pairs                    | Partially similar |
 
 ## Operators
 
@@ -519,16 +500,9 @@ We will discuss operators in more detail in Chapter
 
 ## Core functions
 
-Many core functions in Python are also available in Mojo. Usually, they have the
-same name, same objectives, and even same arguments. For example, `print()`,
-`len()`, `range()`, `sum()`, `min()`, `max()`, etc. are almost the same in both
-languages.
+Many core functions in Python are also available in Mojo. Usually, they have the same name, same objectives, and even same arguments. For example, `print()`, `len()`, `range()`, `min()`, `max()`, `abs()`, etc. are almost the same in both languages (but `len()` does not work on strings, see Section [String](./different.md#string) of Chapter [Things that are different](./different.md)).
 
-At the current stage, some of the functions in Mojo cannot achieve 100%
-functionality as in Python. For example, the `print()` function in Mojo does not
-support Python's "f-string" formatting. Mojo has a **t-string** instead, written
-with a `t` prefix, and you can also use the `format()` method of `String`. For
-example:
+At the current stage, some of the functions in Mojo cannot achieve 100% functionality as in Python, and some, such as `sum()`, do not exist yet. For example, the `print()` function in Mojo does not support Python's "f-string" formatting. Mojo has a **t-string** instead, written with a `t` prefix, and you can also use the `format()` method of `String`. For example:
 
 ```mojo
 def main() raises:
@@ -559,29 +533,13 @@ method in your class, you can use the `+` operator to add two objects of the
 class. In other words, Python will first translate `a + b` into `a.__add__(b)`
 and then conduct the operation.
 
-You see, dunder methods allows you to use the same function `print()` to print
-different objects, as long as these objects have the `__str__()` method defined.
-If you create a new class `Human`, you do not need to modify the system function
-`print()` in order to get it printed, but just add a `__str__()` method in the
-class `Human`.
+You see, dunder methods allow you to use the same function `print()` to print different objects, as long as these objects have the `__str__()` method defined. If you create a new class `Human`, you do not need to modify the system function `print()` in order to get it printed, but just add a `__str__()` method in the class `Human`.
 
-Mojo also inherit this feature. You can use system functions like `print()`,
-`len()`, `sum()`, etc, on your own structs by defining the corresponding dunder
-methods. One name differs: where Python uses `__str__()` for printing, Mojo uses
-a method called `write_to()`, which serves both `print()` and `String()`.
-Moreover, this is also related to the concept "trait". A type that conforms to a
-trait guarantees that it implements all of the features of the trait. We will
-discuss this in detail as an advanced topic in Chapter
-[Generic and traits](../advanced/generic.md).
+Mojo also inherits this feature. You can use system functions like `print()`, `len()`, `abs()`, etc., on your own structs by defining the corresponding dunder methods. One name differs: where Python uses `__str__()` for printing, Mojo uses a method called `write_to()`, which serves both `print()` and `String()`. Moreover, this is also related to the concept "trait". A type that conforms to a trait guarantees that it implements all of the features of the trait. We will discuss this in detail as an advanced topic in Chapter [Generic and traits](../advanced/generic.md).
 
 ## Modules, packages, and imports
 
-In Python, modules are files that contain functions, classes, and variables.
-They are used to organize Python code into separate files and make it easier to
-manage and reuse code. Packages are directories that contain multiple modules
-(Python files). Usually, a `__init__.py` file is created in the package
-directory to indicate that this directory is a Python package. In there is
-another directory within a package directory, we call it a sub-package.
+In Python, modules are files that contain functions, classes, and variables. They are used to organize Python code into separate files and make it easier to manage and reuse code. Packages are directories that contain multiple modules (Python files). Usually, a `__init__.py` file is created in the package directory to indicate that this directory is a Python package. If there is another directory within a package directory, we call it a sub-package.
 
 To import packages, module, functions, or classes into your current Python file,
 we use the `import` statement. For example, to import the built-in `math` module
@@ -592,16 +550,14 @@ import math
 from decimal import Decimal
 ```
 
-Mojo completely inherits the modules, package, an imports system from Python.
-Each Mojo file is a module, and each directory with `__init__.mojo` file is a
-package. You can use the same `import` statement or `import ... from ... as ...`
-statement to import modules, packages, functions, or structs into your Mojo
-file. For example:
+Mojo largely inherits the modules, packages, and imports system from Python. Each Mojo file is a module, and each directory with `__init__.mojo` file is a package. You can use the same `import` statement or `from ... import ... as ...` statement to import modules, packages, functions, or structs into your Mojo file. For example:
 
 ```mojo
-import math
-from collections import Dict as BuiltInDict
+import std.math
+from std.collections import Dict as BuiltInDict
 ```
+
+Note the `std.` in front of `math` and `collections`. The modules of the Mojo standard library live in the package `std`, and since Mojo v1.0.0 you have to write this prefix. Note also that `import std.math` gives you the name `std.math`, not `math`. So you write `std.math.sqrt(4.0)`, or you write `from std import math` if you prefer `math.sqrt(4.0)`. See Section [Rules of the import system](../basic/packages.md#rules-of-the-import-system) of Chapter [Modules, packages, and imports](../basic/packages.md).
 
 ## Next step
 

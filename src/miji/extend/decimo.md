@@ -1,6 +1,6 @@
 # Arbitrary-precision numbers
 
-As discussed in Chapter [What are different](../move/different.md) and Chapter
+As discussed in Chapter [Things that are different](../move/different.md) and Chapter
 [Data Types](../basic/types#integers), Mojo's built-in integer types are
 fixed-width integers, while Python's built-in `int` type is an
 arbitrary-precision integer. This means that you need to be careful when using
@@ -14,7 +14,12 @@ need such numeric types, so I implemented them in the `decimo` package. The
 `decimo` package provides a comprehensive library for arbitrary-precision
 decimal and integer mathematics in Mojo.
 
-[[toc]]
+This chapter will cover the following topics:
+
+- [Overflow of integers](#overflow-of-integers)
+- [Inexact floating-point numbers](#inexact-floating-point-numbers)
+- [Decimo library](#decimo-library)
+- [Core types](#core-types)
 
 ## Overflow of integers
 
@@ -77,7 +82,7 @@ This kind of arbitrary-precision integer type is usually called a
 programming languages, including Python, Java, and C#.
 
 If you want to use arbitrary-precision integers in Mojo, then you should
-implement you own big integer type or use a third-party library that provides
+implement your own big integer type or use a third-party library that provides
 such functionality. `decimo` is one such library that provides
 arbitrary-precision integers. We can re-write the above example using the
 `decimo.BigInt` type as follows:
@@ -161,7 +166,7 @@ to significant inaccuracies in the final result.
 ---
 
 On the other hand, floating-point numbers are represented in **fixed-width**
-binary formats. Thus, it also have a limited range and a limited precision:
+binary formats. Thus, they also have a limited range and a limited precision:
 
 1. A limited range means that floating-point numbers can only represent a finite
    set of values. For example, the `Float64` type in Mojo can represent numbers
@@ -256,24 +261,19 @@ the library includes advanced mathematical functions with guaranteed precision.
 
 The core types are:
 
-- A base-10 arbitrary-precision signed integer type (`BigInt`) and a base-10
-  arbitrary-precision unsigned integer type (`BigUInt`) supporting unlimited
-  digits[^integer]. It features comprehensive arithmetic operations, comparison
-  functions, and supports extremely large integer calculations efficiently.
-- An arbitrary-precision decimal implementation `BigDecimal` allowing for
-  calculations with unlimited digits and decimal places[^arbitrary].
-- A 128-bit fixed-point decimal implementation (`Decimal128`) supporting up to
-  29 significant digits with a maximum of 28 decimal places[^fixed]. It features
-  a complete set of mathematical functions including logarithms, exponentiation,
-  roots, etc.
+- An arbitrary-precision signed integer type (`BigInt`) supporting unlimited digits[^integer]. It is the Mojo counterpart of Python's `int`. It features comprehensive arithmetic operations, comparison functions, and supports extremely large integer calculations efficiently.
+- An arbitrary-precision decimal implementation `BigDecimal` allowing for calculations with unlimited digits and decimal places[^arbitrary]. It is the Mojo counterpart of Python's `decimal.Decimal`.
+- A 128-bit fixed-point decimal implementation (`Decimal128`) supporting up to 29 significant digits with a maximum of 28 decimal places[^fixed]. It features a complete set of mathematical functions including logarithms, exponentiation, roots, etc.
+- An arbitrary-precision binary floating-point type (`BigFloat`), written in pure Mojo, and an exact fraction type (`Rational`), which is the Mojo counterpart of Python's `fractions.Fraction`.
 
-| type         | alias             | information                          | internal representation             |
-| ------------ | ----------------- | ------------------------------------ | ----------------------------------- |
-| `BigUInt`    | `BUInt`           | arbitrary-precision unsigned integer | `List[UInt32]`                      |
-| `BigInt`     | `BInt`, `Integer` | arbitrary-precision integer          | `BigUInt`, `Bool`                   |
-| `BigDecimal` | `BDec`, `Decimal` | arbitrary-precision decimal          | `BigUInt`, `Int`, `Bool`            |
-| `Decimal128` | `Dec128`          | 128-bit fixed-precision decimal      | `UInt32`,`UInt32`,`UInt32`,`UInt32` |
-| `BigFloat`   | `Float`           | arbitrary-precision floating-point   | MPFR/GMP                            |
+| type         | alias             | information                               | internal representation                 |
+| ------------ | ----------------- | ----------------------------------------- | --------------------------------------- |
+| `BigInt`     | `BInt`            | arbitrary-precision integer               | base-2^64 words, `Bool`                 |
+| `BigUInt`    | `BUInt`           | arbitrary-precision unsigned integer      | base-10^18 words                        |
+| `BigDecimal` | `BDec`, `Decimal` | arbitrary-precision decimal               | `BigUInt`, `Int`, `Bool`                |
+| `BigFloat`   | `BFlt`            | arbitrary-precision binary floating-point | `BigInt`, `Int`, `Int`, `Bool`, `UInt8` |
+| `Rational`   | `Frac`            | exact fraction                            | `BigInt`, `BigInt`                      |
+| `Decimal128` | `Dec128`          | 128-bit fixed-precision decimal           | `UInt32`, `UInt32`, `UInt32`, `UInt32`  |
 
 ::: warning `Decimal` means something different now
 
@@ -282,6 +282,8 @@ shifted. `Decimal` used to be the 128-bit fixed-point type; it is now an
 **alias for `BigDecimal`**, the arbitrary-precision one. The 128-bit type is
 called `Decimal128` (short alias `Dec128`), and the old `Dec` and `RM` aliases
 are gone. Where you used to write `RM`, write `RoundingMode`.
+
+Two more aliases are gone. `Integer` was removed in decimo v0.14.0, so write `BInt` or `BigInt` instead. `Float` was removed in decimo v0.16.0, when `BigFloat` became a type written in pure Mojo instead of a wrapper of the MPFR library. Write `BFlt` or `BigFloat` instead.
 
 :::
 
@@ -296,12 +298,12 @@ your `pixi.toml` file, and then running `pixi install`:
 
 ```toml
 [dependencies]
-decimo = ">=0.12.0, <0.13.0"
+decimo = ">=0.16.0, <0.17.0"
 ```
 
 :::
 
-Version 0.12.0 is the release that works with Mojo v1.0.0. Pinning a range like
+Version 0.16.0 is the release that works with Mojo v1.2.0. Pinning a range like
 this, rather than writing `decimo = "*"`, keeps a future release of the library
 from quietly breaking your project.
 
@@ -309,13 +311,7 @@ from quietly breaking your project.
 
 ### BigInt type
 
-The BigInt implementation uses a base-10 representation for users (maintaining
-decimal semantics), while internally using an optimized base-10^9 storage system
-for efficient calculations. This approach balances human-readable decimal
-operations with high-performance computing. It provides both floor division
-(round toward negative infinity) and truncate division (round toward zero)
-semantics, enabling precise handling of division operations with correct
-mathematical behavior regardless of operand signs.
+The `BigInt` type stores the magnitude of an integer in base 2^64, i.e., each word is a `UInt64`, and keeps the sign in a separate `Bool`. This is similar to the design of GMP's `mpz`, and it makes the arithmetic fast. The conversion to and from decimal strings is done for you, so you still read and write the numbers in base 10. `BigInt` provides both floor division (round toward negative infinity) and truncate division (round toward zero) semantics, enabling precise handling of division operations with correct mathematical behavior regardless of operand signs.
 
 The `BigInt` type is similar to the `int` type in Python.
 
@@ -378,25 +374,25 @@ def main() raises:
     print(a.sqrt(precision=PRECISION))
     # 11111.11106611111096943055498174930232833813065468909453818857935956641682120364106016272519460988485
     print(a.power(b, precision=PRECISION))
-    # 3.346361102419080234023813540078946868219632448203078657310495672766009862564151996325555496759911131748170844123475135377098326591508239654961E+9989
+    # 3.346361102419080234023813540078946868219632448203078657310495672766009862564151996325555496759911132E+9989
     print(a.log(b, precision=PRECISION))
-    # 2.617330026656548299907884356415293977170848626010103229392408225981962436022623783231699264341492663671325580092077394824180414301026578169909
+    # 2.617330026656548299907884356415293977170848626010103229392408225981962436022623783231699264341492664
 ```
 
 ### Decimal128 type
 
-The `Decimal` type can represent values with up to 29 significant digits and a
+The `Decimal128` type can represent values with up to 29 significant digits and a
 maximum of 28 digits after the decimal point. When a value exceeds the maximum
 representable value (`2^96 - 1`), Decimo either raises an error or rounds the
 value to fit within these constraints. For example, the significant digits of
 `8.8888888888888888888888888888` (29 eights total with 28 after the decimal
 point) exceeds the maximum representable value (`2^96 - 1`) and is automatically
 rounded to `8.888888888888888888888888889` (28 eights total with 27 after the
-decimal point). Decimo's `Decimal` type is similar to `System.Decimal`
+decimal point). Decimo's `Decimal128` type is similar to `System.Decimal`
 (C#/.NET), `rust_decimal` in Rust, `DECIMAL/NUMERIC` in SQL Server, etc.
 
 Here is a comprehensive quick-start guide showcasing each major function of the
-`Decimal` type.
+`Decimal128` type.
 
 ```mojo norun
 from decimo import Decimal128, RoundingMode
@@ -435,10 +431,10 @@ def main() raises:
 
     # === Mathematical Functions ===
     print(Decimal128("2").sqrt())                      # 1.4142135623730950488016887242
-    print(Decimal128("100").root(3))                   # 4.641588833612778892410076351
-    print(Decimal128("2.71828").ln())                  # 0.9999993273472820031578910056
+    print(Decimal128("100").root(3))                   # 4.6415888336127788924100763509
+    print(Decimal128("2.71828").ln())                  # 0.9999993273472820031578910055
     print(Decimal128("10").log10())                    # 1
-    print(Decimal128("16").log(Decimal128("2")))       # 3.9999999999999999999999999999
+    print(Decimal128("16").log(Decimal128("2")))       # 4
     print(Decimal128("10").exp())                      # 22026.465794806716516957900645
     print(Decimal128("2").power(10))                   # 1024
 
@@ -462,3 +458,7 @@ def main() raises:
 
 This chapter shows only a small part of the library. See the
 [decimo user manual](https://decimo.mojo-lang.com) for the full API.
+
+[^integer]: `BigInt` stores the magnitude in base 2^64 in little-endian order: each word is a `UInt64`, and the least significant word comes first. The unsigned type `BigUInt` stores the digits in base 10^18 instead. It is used inside `BigDecimal`.
+[^arbitrary]: Built on `BigUInt`, `BigDecimal` supports arbitrary precision for both the integer part and the fractional part, similar to `decimal` and `mpmath` in Python, or `java.math.BigDecimal` in Java.
+[^fixed]: See Section [Decimal128 type](#decimal128-type) for how `Decimal128` handles a value that does not fit.

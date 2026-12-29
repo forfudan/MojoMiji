@@ -195,15 +195,15 @@ def main():
 Some of the errors you will see are:
 
 ```console
-note: failed to infer parameter #0, parameter inferred to two different values: 'uint8' and 'int8'
+error: invalid call to '__add__': value passed to 'rhs' cannot be converted from 'Int8' to 'UInt8'
     print("a + b =", a + b)
-                         ^
-note: failed to infer parameter #0, parameter inferred to two different values: 'uint8' and 'si128'
+                     ~~~~^
+error: invalid call to '__sub__': value passed to 'rhs' cannot be converted from 'Int128' to 'UInt8'
     print("a - c =", a - c)
-                         ^
-note: failed to infer parameter #0, parameter inferred to two different values: 'int8' and 'si128'
+                     ~~~~^
+error: invalid call to '__mul__': value passed to 'rhs' cannot be converted from 'Int128' to 'Int8'
     print("b * c =", b * c)
-                         ^
+                     ~~~~^
 ```
 
 To fix this, you need to explicitly convert the integer types to the same type
@@ -402,45 +402,35 @@ main()
 
 ### Exercises on integer types
 
-Now we want to calculate the $12345^5$. Since the result is big (around 20
-digits), we use `Int128` to avoid overflow. Try to run the following code in
-Mojo and see what happens. Explain why the result is unexpected and how to fix
-it.
+Now we want to calculate the $12345^5$. Since the result is big (around 20 digits), we use `Int128` to avoid overflow. Try to run the following code in Mojo and see what happens. Explain why the result is unexpected and how to fix it.
 
 ```mojo
 def main():
-    var a: Int128 = 12345 ** 5
+    var x = 12345
+    var a: Int128 = Int128(x ** 5)
     print(a)
 ```
 
 ::: details Answer
 
-The result is `-8429566654717360231`. It is a negative number, which is
-unexpected. The correct answer should be `286718338524635465625`. Usually, when
-we see a negative value, we know that it is probably due to an overflow.
+The result is `-8429566654717360231`. It is a negative number, which is unexpected. The correct answer should be `286718338524635465625`. Usually, when we see a negative value, we know that it is probably due to an overflow.
 
-The reason is that, when we write `12345 ** 5` in the right-hand side of the
-assignment, we did not explicitly specify the type of the values. As mentioned
-above, if we do not explicitly specify the type of the integer literal, the
-compiler will infer it as `Int` by default. Thus, `12345` and `5` will be both
-saved as an `Int` type (64-bit signed integer on a 64-bit system).
+The reason is that, when we write `var x = 12345`, we did not explicitly specify the type of the variable. As mentioned above, if we do not explicitly specify the type of the integer literal, the compiler will infer it as `Int` by default. Thus, `x` is saved as an `Int` type (64-bit signed integer on a 64-bit system), and `x ** 5` is also calculated as an `Int`.
 
-Since the result of `12345 ** 5` exceeds the maximum value of `Int` type
-(`2^63 - 1`), an overflow occurs. And value of `12345 ** 5` becomes
-`-8429566654717360231`. This wrong value is then assigned to the variable `a` of
-type `Int128`.
+Since the result of `x ** 5` exceeds the maximum value of `Int` type (`2^63 - 1`), an overflow occurs. And value of `x ** 5` becomes `-8429566654717360231`. This wrong value is then converted to `Int128` and assigned to the variable `a`.
 
-To fix this, we need to explicitly specify the type of the integer literals in
-the right-hand side of the assignment. We can do this by using the `Int128`
-constructor, like this:
+To fix this, we need to convert `x` to `Int128` before the calculation, like this:
 
 ```mojo
 def main():
-    var a = Int128(12345) ** Int128(5)
+    var x = 12345
+    var a = Int128(x) ** 5
     print(a)
 ```
 
 Now the result will be `286718338524635465625`, which is the correct answer.
+
+Interestingly, `var a: Int128 = 12345 ** 5` gives the correct answer even without any conversion. This is because `12345 ** 5` only contains literals, so the compiler calculates it at compile time with arbitrary precision, and then converts the result to `Int128`. See Chapter [Literals and type inference](../basic/literal.md) for more details.
 
 :::
 

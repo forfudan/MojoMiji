@@ -263,7 +263,7 @@ compile:
 ```mojo
 # src/basic/composite/list_assignment_with_only_equal_sign.mojo
 def main():
-    var lst1 = [[1, 2], [3, 4]]
+    var lst1: List[List[Int]] = [[1, 2], [3, 4]]
     var lst2 = lst1
     print("lst1 =", lst1)
     print("lst2 =", lst2)
@@ -273,8 +273,8 @@ This will generate a compile-time error:
 
 ```console
 error: value of type 'List[List[Int]]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'
-    lst2 = lst1
-           ^~~~
+    var lst2 = lst1
+               ^~~~
 ```
 
 To fix this, you can either use the `copy()` method to create a deep copy of the
@@ -415,8 +415,7 @@ gives you the five elements it has, and `lst[:-1]` quietly means "all but the
 last". Since **Mojo v1.0.0**, neither of these guesses is made: an invalid slice
 **aborts your program**.
 
-For a slice `[start:end]` to be valid, both `start` and `end` must lie between
-`0` and `len(lst) - 1`, and `start` must not be greater than `end`.
+For a slice `[start:end]` to be valid, both `start` and `end` must lie between `0` and `len(lst)`, and `start` must not be greater than `end`. Note that `end` can be `len(lst)`, because the element at `end` is not included in the slice.
 
 ```mojo
 var lst: List[Int] = [1, 2, 3]
@@ -449,16 +448,17 @@ def main():
 # my_list_of_integers = [1, 2, 3, 4, 5, 6]
 ```
 
-You can use the `+` operator to concatenate two `List` objects, just like in
-Python. For example:
+You can use the `+` operator to concatenate two `List` objects, just like in Python. However, the list on the right of `+` is passed as a `var` argument, and a `List` cannot be copied implicitly. Thus, you have to either copy it explicitly with `copy()`, or transfer it with `^` if you do not need it any more. For example:
 
 ```mojo
 def main():
     var first_list: List[Int] = [1, 2, 3]
     var second_list: List[Int] = [4, 5, 6]
-    var concatenated_list = first_list + second_list  # Concatenating two lists
+    var concatenated_list = first_list + second_list.copy()  # Concatenating two lists
 # concatenated_list = [1, 2, 3, 4, 5, 6]
 ```
+
+If you write `first_list + second_list`, you will get the error `value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'`.
 
 ### Iterate over a list
 
@@ -1160,14 +1160,14 @@ The table below compares Mojo's `Dict` with Python's `dict`:
 | Unique keys        | Yes                          | Yes                                   |
 | Unique values      | No                           | No                                    |
 | Key-value mapping  | Many-to-one mapping          | Many-to-one mapping                   |
-| Ordered            | No                           | Yes (>= Python 3.7)                   |
+| Ordered            | Yes (insertion order)        | Yes (>= Python 3.7)                   |
 | Indexing           | Use brackets `[key]`         | Use brackets `[key]`                  |
 | Slicing            | No                           | No                                    |
 | Extending by items | Use `update()`               | Use `update()`                        |
 | Extending by dicts | Use `update()`               | Use `update()`                        |
 | Printing           | Use `print()`                | Use `print()`                         |
-| Iterating          | Use `for` loop to get keys   | Use `for` loop to get key-value pairs |
-| Iterator returns   | Reference to element         | Copy of element                       |
+| Iterating          | Use `for` loop to get keys   | Use `for` loop to get keys            |
+| Iterator returns   | Reference to element         | The element itself                    |
 | Shallow copy       | N.A.                         | `dct.copy()` or `copy.copy(dct)`      |
 | Deep copy          | `dct.copy()`                 | `copy.deepcopy(dct)`                  |
 | Reference          | `ref` keyword                | `dct2 = dct1`                         |

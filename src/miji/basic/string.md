@@ -50,9 +50,9 @@ Chapter [Differences between Python and Mojo](../move/different#string).
 | Iteration over bytes and code points    | Needs manual encoding or `ord()`          | Yes, use `s.bytes()` and `s.codepoints()`                        |
 | Length of a string                      | `len(s)`, counted in code points          | `s.byte_length()`, `s.count_codepoints()`, `s.count_graphemes()` |
 | UTF8-assured indexing and slicing       | Yes, use `s[i]` or `s[i:j]` directly      | Yes, but you must say which unit, e.g., `s[codepoint=i]`         |
-| Copy                                    | `copy()` or `lst2 = lst1`                 | `lst2 = lst1`                                                    |
-| Reference                               | `ref` keyword                             | N.A.                                                             |
-| Transfer ownership                      | `^` operator                              | N.A.                                                             |
+| Copy                                    | `s2 = s1` (strings are immutable)         | `s2 = s1` or `s2 = s1.copy()`                                    |
+| Reference                               | N.A.                                      | `ref` keyword                                                    |
+| Transfer ownership                      | N.A.                                      | `^` operator                                                     |
 
 ## String construction
 

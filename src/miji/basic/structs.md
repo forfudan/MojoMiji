@@ -34,7 +34,7 @@ a point and the origin `(0, 0)`, we can define a function `distance_from_zero()`
 that takes a `Point` as an argument and returns the distance:
 
 ```mojo
-def distance_from_zero(p: Point) -> Float:
+def distance_from_zero(p: Point) -> Float64:
     return (p.x ** 2 + p.y ** 2) ** 0.5
 ```
 
@@ -67,11 +67,11 @@ structs and Python classes:
 | Define fields (attributes) | `var name: Type`                        | No declaration needed, optionally `name: Type` or `name = None` |
 | Define methods             | `def method(self):`                     | `def method(self):`                                             |
 | Static methods             | `@staticmethod`                         | `@staticmethod`                                                 |
-| Initializer method         | `def __init__(out self):` or `fn...`    | `def __init__(self):`                                           |
+| Initializer method         | `def __init__(out self):`               | `def __init__(self):`                                           |
 | Parametrization            | Yes, define parameters in `[]`          | No                                                              |
 | Inheritance                | Limited (via default method of trait)   | Supports hierarchical inheritance                               |
 | Composition                | Yes, via traits                         | Possible                                                        |
-| Constructor                | `var obj = StructName(arg1, arg2, ...)` | `var obj = ClassName(arg1, arg2, ...)`                          |
+| Constructor                | `var obj = StructName(arg1, arg2, ...)` | `obj = ClassName(arg1, arg2, ...)`                              |
 | Call fields (attributes)   | `obj.name`                              | `obj.name`                                                      |
 | Call methods               | `obj.method()`                          | `obj.method()`                                                  |
 
@@ -116,11 +116,7 @@ is just like declaring a normal variable, but this time,
 are mandatory for Mojo compiler to know how much memory is needed to store the
 struct.
 
-You can also define methods (special functions that are defined within structs)
-using either the `def` keyword or the `fn` keyword. We have already discussed
-the functions in Chapter [Functions](./functions.md), nothing special here. The
-only difference is that the first argument of the method is `self`, which means
-that the function will operate on the instance of the struct.
+You can also define methods (special functions that are defined within structs) using the `def` keyword. We have already discussed the functions in Chapter [Functions](./functions.md), nothing special here. The only difference is that the first argument of the method is `self`, which means that the function will operate on the instance of the struct.
 
 When we call a method of a struct, we use the dot notation, just like we do in
 Python. For example, if we have a variable `obj` of the type `StructName` (we
@@ -358,12 +354,7 @@ special methods with double underscores, such as:
 - `__mul__()` for multiplication (`a * b`)
 - `__truediv__()` for division (`a / b`)
 
-It is identical to Python, and we have partially discussed this in Chapter
-[Operators](../basic/operators.md). For now, we just use our knowledge of Python
-to define these methods in the `Complex` struct. Later, we will investigate the
-mechanism behind definement of operators in Section
-[Dunder methods and operators overloading](../advanced/generic#dunder-methods-and-operators-overloading)
-of Chapter Generic and traits.
+It is identical to Python, and we have partially discussed this in Chapter [Operators](../basic/operators.md). For now, we just use our knowledge of Python to define these methods in the `Complex` struct. Later, we will investigate the mechanism behind definement of operators in Section [Dunder methods and operator overloading](../advanced/generic#dunder-methods-and-operator-overloading) of Chapter Generic and traits.
 
 The formulae for basic arithmetic operations on complex numbers are simple. As a
 Pythonista, you can try to do this yourself before looking at the code below,
@@ -584,9 +575,7 @@ There are some differences between Mojo and Python in this part:
    quotation marks, e.g., `other: "Complex"`. From Python 3.11, you can also
    `from typing import Self` and use `Self` in type annotations, which is
    similar to Mojo's way.
-1. In Python, you can call different types of errors, such as
-   `ZeroDivisionError`, `ValueError`, etc. In Mojo, however, you can only raise
-   a generic `Error` type. More specific error types may be added in the future.
+1. In Python, you can raise different types of errors, such as `ZeroDivisionError`, `ValueError`, etc., and catch them separately. In Mojo, a function raises the generic `Error` type by default. You can define your own error type, but a function can only raise one type of error, and you cannot catch different types separately. See the warning box "Types of errors - Mojo vs Python" in Chapter [Error handling and raises](../basic/errors.md#handle-errors).
 
 Note that the error message in the Python's output is slightly different from
 Mojo's, but it is still clear that the division by zero is not allowed.

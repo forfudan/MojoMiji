@@ -10,7 +10,7 @@ Because the python variable `a` is a pointer to a Python object (and its metadat
 
 :::
 
-When you want to access the value of an object, for example, `print(a)` where `a` is an integer, Python go to the Python object, retrieves the metadata of the object including the pointer to the actual value, and then dereferences that pointer to access the actual data in the memory block.
+When you want to access the value of an object, for example, `print(a)` where `a` is an integer, Python goes to the Python object, retrieves the metadata of the object including the pointer to the actual value, and then dereferences that pointer to access the actual data in the memory block.
 
 This means that Python list object has multiple layers in its memory layout. The first layer is a pointer that points to a list object. This list object is the second layer, which contains a reference counter, a size, a capacity, and another pointer to a continuous memory block on heap. This memory block is the third layer, which contains pointers to the elements (Python objects) of the list. The elements are the final layer (if the elements are composite types like lists, there are more layers).
 
@@ -72,13 +72,13 @@ Address │18c128e3│           18c128fb                  │
         └────────┴─────────────────────────────────────┘     
 ```
 
-In Mojo, objects are stored in a more straightforward way. When you create an variable, it asks for a space in the memory (stack) to store the value directly. For example, when you declare `a: Int64 = 5`, Mojo allocates a space in the memory that is large enough to hold an integer (8 bytes, or equivalently 64-bit, for `Int`), and stores the value `5` directly in that space. When you want to access the value of `a`, for example `print(a)`, Mojo simply go to the corresponding memory address and read the value directly.
+In Mojo, objects are stored in a more straightforward way. When you create a variable, it asks for a space in the memory (stack) to store the value directly. For example, when you declare `var a: Int64 = 5`, Mojo allocates a space in the memory that is large enough to hold an integer (8 bytes, or equivalently 64-bit, for `Int`), and stores the value `5` directly in that space. When you want to access the value of `a`, for example `print(a)`, Mojo simply goes to the corresponding memory address and reads the value directly.
 
-For composite data types like lists, Mojo uses a similar approach but with some additional structures. When you create a list, such as `my_list: List[Float64] = [0.125, 12.0, 12.625, -2.0, -12.0]`, Mojo allocates a space in the memory (stack) for the list object which contains metadata about the list, i.e., length, capacity, and a pointer to a continuous memory block that holds the actual elements of the list. Then it allocates another continuous memory block on the memory (heap) to store the values of the elements of the list, which are of type `Float64`. The values of the elements are stored directly in this memory block, without further referring to another locations in the memory.
+For composite data types like lists, Mojo uses a similar approach but with some additional structures. When you create a list, such as `var my_list: List[Float64] = [0.125, 12.0, 12.625, -2.0, -12.0]`, Mojo allocates a space in the memory (stack) for the list object which contains metadata about the list, i.e., a pointer to a continuous memory block that holds the actual elements of the list, the capacity, and the length. Then it allocates another continuous memory block on the memory (heap) to store the values of the elements of the list, which are of type `Float64`. The values of the elements are stored directly in this memory block, without further referring to other locations in the memory.
 
 Thus, there are only two layers in the memory layout of a Mojo list: the first layer is the list object that contains metadata and a pointer to the second layer, which is a continuous memory block that holds the actual values of the elements.
 
-Below is a similar abstract representation of how the Mojo list `my_list: List[Float64] = [0.125, 12.0, 12.625, -2.0, -12.0]` is stored in the memory.
+Below is a similar abstract representation of how the Mojo list `var my_list: List[Float64] = [0.125, 12.0, 12.625, -2.0, -12.0]` is stored in the memory.
 
 ```console
 # Mojo Miji - Memory Layout - Mojo List
@@ -86,9 +86,9 @@ Below is a similar abstract representation of how the Mojo list `my_list: List[F
         local variable `my_list`: List[Float64]
             ↓  (points to the instance of the struct `List[Float64]`)
         ┌────────────────┬────────────┬────────────────┐
-Item    │ data (pointer) │ _len (Int) │ capacity (Int) │
+Item    │ pointer        │ capacity   │ _len (Int)     │
         ├────────────────┼────────────┼────────────────┤
-Value   │   17ca81f8     │   5        │       8        │
+Value   │   17ca81f8     │   8        │       5        │
         ├────────────────┼────────────┼────────────────┤
 Address │   26c6a89a     │  26c6a8a2  │   26c6a8aa     │
         └────────────────┴────────────┴────────────────┘

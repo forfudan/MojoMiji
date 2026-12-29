@@ -4,7 +4,7 @@ This chapter summarizes the information, tips, and warnings that are scattered
 throughout the Miji. It is intended to help you quickly find the information you
 need without having to search through the entire Miji.
 
-[Speed comparison with C and Rust](../move/examples#fibonacci-sequence): Do you
+[Speed comparison with C and Rust](../move/examples#case-2-fibonacci-sequence): Do you
 know that Mojo is faster than C and Rust in some cases? I am also surprised by
 the results of the speed comparison.
 
@@ -32,9 +32,7 @@ Functional overloading is powerful, but it can lead to confusion if you use it
 as a general container for anything. You should always make the function names
 self-explanatory.
 
-[Graph: `read` and `var` arguments in memory](../basic/functions#mutability-of-arguments):
-These graphs illustrate how `read` and `var` arguments are laid out in memory
-and how they are interacted with the variables you pass to the function.
+[Graph: `imm` and `var` arguments in memory](../basic/functions#mutability-of-arguments): These graphs illustrate how `imm` and `var` arguments are laid out in memory and how they interact with the variables you pass to the function.
 
 [Arguments and reference - Mojo vs Rust](../basic/functions.md): Do you know
 that the term "reference" means different things in Mojo and Rust?
@@ -42,7 +40,7 @@ that the term "reference" means different things in Mojo and Rust?
 [Why we should use constructors explicitly](../basic/types#integers): Let's do
 an exercise to understand why we should always use constructors explicitly.
 
-[R-value and L-value](../basic/types#literals-and-type-inference): Do you know
+[R-value and L-value](../basic/literal#literal-values): Do you know
 that a value can be either an r-value or an l-value?
 
 [Floating-point values are inexact](../basic/types#floating-point-numbers): Are
@@ -86,27 +84,19 @@ in memory, and then reads the value with the address.
 Do you know that you can verify the memory layout of a struct by using the
 `unsafe_bitcast()` method of a `Pointer`? But use it with caution.
 
-[`Float64` or `SIMD[DType.float64, 1]`](../advanced/simd.md#type-of-simd): You
-can use either `Float64` or `SIMD[DType.float64, 1]` to represent a
-single-precision floating-point value, because the former one is just an alias
-of the latter. In most cases, using the former one is more concise and readable.
+[`Float64` or `SIMD[DType.float64, 1]`](../advanced/simd.md#type-of-simd): You can use either `Float64` or `SIMD[DType.float64, 1]` to represent a double-precision floating-point value, because the former one is just an alias of the latter. In most cases, using the former one is more concise and readable.
 
-[`main()` function in a package](../basic/packages#write-packages): Do you know
-that you cannot run a file with a `main()` function when the file is in a
-package? Check this section for more details.
+[`main()` function in a package](../basic/packages#write-your-own-packages): Do you know that you can run a file with a `main()` function even when the file is in a package, but it cannot use relative imports such as `from .a import f`? Check this section for more details.
 
 [`Bool` is not a SIMD type](../advanced/simd.md#type-of-simd): Do you know that the built-in type `Bool` is not an alias of SIMD? The corresponding SIMD type is actually `SIMD[DType.bool, 1]`. Mojo converts between the two automatically, but `SIMD[DType.bool, 4](True)` is an error, and you have to write `SIMD[DType.bool, 4](fill=True)`. So, don't be surprised if the compiler complains about the type mismatch when you try to use `Bool` in a SIMD context. (`Int`, on the other hand, has been an alias of `SIMD[DType.int, 1]` since Mojo v1.0.0.)
 
-[Implicit and explicit trait declaration](../advanced/generic#traits): Do you
-know that Mojo once allowed you to use traits implicitly? You did not need to
-put the name a trait in the struct declaration. As long as you defined all the
-methods that the trait requires, the compiler would automatically treat the
-struct as conforming to the trait. However, this implicit trait declaration was
-deprecated from Mojo v25.4.
+[Materialize a `comptime` list](../advanced/comptime#comptime-values): Do you know that a `comptime` list cannot be used directly at runtime? A `List` cannot be copied implicitly, so you have to write `materialize[my_list]()` to get a runtime copy of it.
 
-[Use multiple traits in functions](../advanced/generic#multiple-traits): At the
-moment, Mojo does not support using multiple traits for a type parameter in
-functions.
+[`comptime if` - Mojo vs Python](../advanced/comptime#comptime-if): Do you know that Python also removes some code before running it? With `python -O`, the whole branch of `if __debug__:` disappears from the bytecode. Mojo's `comptime if` does the same for any condition that is known at compile time.
+
+[Implicit and explicit trait declaration](../advanced/generic#traits): Do you know that Mojo once allowed you to use traits implicitly? You did not need to put the name of a trait in the struct declaration. As long as you defined all the methods that the trait requires, the compiler would automatically treat the struct as conforming to the trait. However, this implicit trait declaration was deprecated in Mojo v25.4 and removed in Mojo v25.5.
+
+[Use multiple traits in functions](../advanced/generic#use-multiple-traits-for-one-type-in-functions): Do you know that a type parameter can conform to several traits at once? Combine them with `&`, e.g., `T: Animal & Measurable`, and the function can use the methods of both traits.
 
 [Syntax shapes your behavior - Rust vs Mojo in transfer of ownership](../advanced/ownership.md):
 Are you aware that your coding style is influenced by the syntax of the
@@ -135,4 +125,4 @@ because the Mojo compiler will call the move constructor if the variable is not
 used after the assignment. So, you should always define the same behavior for
 both.
 
-[Historical keywords of references conventions](../advanced/references#conventions-of-references): Do you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find the historical keywords and the versions of Mojo when they were introduced, deprecated, and removed.
+[Historical keywords of references conventions](../advanced/references#conventions-of-references): Do you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find the historical keywords and the versions of Mojo when they were introduced, deprecated, and removed. For example, `read` was renamed to `imm`, and the old name was removed in Mojo v1.1.0.
