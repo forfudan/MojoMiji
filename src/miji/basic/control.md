@@ -1543,7 +1543,7 @@ For example, if we write a code to continuously calculate
 $x_i = \frac{x_{i-1} + 1}{2}$ until $x_i$ is sufficiently close to $0$, we may
 have the following code:
 
-```mojo
+```mojo norun
 # src/basic/control/value_not_converging.mojo
 def value_convergence(var value: Float64, tolerance: Float64 = 0.01) -> Float64:
     while value >= tolerance:
@@ -2071,7 +2071,7 @@ Two hints for you:
 
 The code below is a template for you to complete.
 
-```mojo
+```mojo norun
 def main():
     var start: Int = 10**18
     var sqrt_of_start: Int = 10**9

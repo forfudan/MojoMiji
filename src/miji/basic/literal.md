@@ -186,9 +186,9 @@ def main():
 ```
 
 ```console
-error: cannot construct a value with parametric type: 'StringLiteral[_]'
+error: 'StringLiteral[_]' is not concrete, use '[]' to bind missing parameters
     comptime lit: StringLiteral = "hello"
-                                  ^~~~~~~
+                  ^
 ```
 
 :::

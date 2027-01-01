@@ -1226,11 +1226,6 @@ Error: The lengths of sides do not form a valid triangle.
 class Triangle:
     """A class to represent a triangle."""
 
-    # Declare attributes
-    a: float
-    b: float
-    c: float
-
     def __init__(self, a: float, b: float, c: float):
         """Initializes a triangle with three sides.
 

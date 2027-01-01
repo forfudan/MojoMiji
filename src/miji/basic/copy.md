@@ -541,7 +541,7 @@ Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you ra
 
 After you move a list, a string, or another composite value out of a variable with `^`, the variable has no value. Using it again is an error, and the compiler tells you so. Try to run the following code:
 
-```mojo
+```mojo fails
 def main():
     var a = [1,2,3]
     var b = a^   # `a` is moved into `b` and has no value afterwards

@@ -734,7 +734,7 @@ When you run it, you get `Something went wrong: DivisionByZero(dividend=10)`. No
 
 If a clause without a type catches errors of several types, what is the type of `e`? Mojo looks for a common type that all of them can be converted to. If there is none, it uses the built-in `Error`, as long as all the types are `Writable`. The error is then converted to a message, and its fields are lost:
 
-```mojo
+```mojo fails
 # src/basic/errors/mixed_error_types.mojo
 struct DivisionByZero(Writable):
     var dividend: Int

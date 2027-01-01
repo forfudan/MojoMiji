@@ -314,7 +314,7 @@ This means "some type that conforms to the `Animal` trait", and it works in the 
 
 By using generic, we can now easily add new animal types without having to write new functions, as long as the new type conforms to the `Animal` trait. For example, we can add a `Dog` and a `Wolf` as follows:
 
-```mojo
+```mojo norun
 # `Dog` and `Wolf` are defined in the same way as `Cat`, with `(Animal)`
 def main() raises:
     var saku = Cat("Saku", "chicken")
@@ -507,10 +507,6 @@ The traits and the structs are the same as in the previous example, so we only s
 
 ```mojo
 # src/advanced/generic/use_multiple_traits_for_one_type_in_functions.mojo
-# The traits and the structs are the same as in
-# favorite_food_with_multiple_traits.mojo
-
-
 def who_says_what[T: Animal & Measurable](animal: T) raises:
     print(animal.get_name(), "says:", animal.speech())
     print("The mysterious number of me is:", animal.length())

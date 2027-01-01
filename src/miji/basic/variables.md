@@ -741,7 +741,7 @@ In July 2026, Brad Larson of the Modular team announced on the forum, in [Requir
 If you read older Mojo code, or older versions of this Miji, you will meet the
 following form. It no longer compiles:
 
-```mojo
+```mojo fails
 # src/basic/variables/variable_creation_without_var.mojo
 # This code will not compile. Since Mojo v1.1.0, a new variable needs `var`.
 def main():
@@ -843,8 +843,8 @@ def main():
 Note that the following code is incorrect because `a` is of type `Int` and
 cannot be assigned a `String`.
 
-```mojo
-# src /basic/variables/reassign_values_with_different_types.mojo
+```mojo fails
+# src/basic/variables/reassign_values_with_different_types.mojo
 def main():
     var a: Int = 1
     a = "Hello!"

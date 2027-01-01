@@ -221,7 +221,7 @@ Before Mojo v0.25.6, you can create an `SIMD` object whose indicated size is
 larger than the number of elements you provided to the constructor. For example,
 the following code works without any error message:
 
-```mojo
+```mojo norun
 var simd_of_uint8 = SIMD[DType.uint8, 8](1, 2, 3, 4)
 print(simd_of_uint8)
 ```
@@ -290,7 +290,7 @@ Using uninitialized values is dangerous and can lead to unexpected behavior in
 your program (not only for SIMD, but also for any other data structure). The
 following code is an example,
 
-```mojo
+```mojo norun
 def main():
     var result = Float64(0)
     var d = SIMD[DType.float64, 64](1.0, 2.0, 3.0, 4.0)

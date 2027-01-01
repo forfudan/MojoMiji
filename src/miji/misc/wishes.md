@@ -38,7 +38,7 @@ the copied block will have two possible and valid indentations:
 1. One more level of indentation of the copied block, which is inside the `if`
    statement.
 
-```mojo
+```mojo fails
 def main():
     var a = 5
     var b = 10
@@ -52,7 +52,7 @@ def main():
 
 or
 
-```mojo
+```mojo fails
 def main():
     var a = 5
     var b = 10
@@ -80,7 +80,7 @@ indentation. The formatter will infer from the block ending keyword and
 automatically indent the block correctly. The first example, when added with the
 `done` keyword, will look like this:
 
-```mojo
+```mojo norun
 def main():
     var a = 5
     var b = 10
@@ -95,7 +95,7 @@ done
 
 Let's do the copying of the for-loop again:
 
-```mojo
+```mojo norun
 def main():
     var a = 5
     var b = 10

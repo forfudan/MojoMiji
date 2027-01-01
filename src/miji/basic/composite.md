@@ -395,7 +395,7 @@ def main():
     print("Tenth element:", tenth_element)
 ```
 
-```python
+```python fails
 def main():
     my_list_of_integers = [1, 2, 3, 4, 5]
     tenth_element = my_list_of_integers[9]  # The tenth element
@@ -418,7 +418,7 @@ Assert Error: index 9 is out of bounds, valid range is 0 to 4
 Before Mojo v1.0.0b1, a list did not look at the index you handed it. The program
 below ran without complaint and printed a number:
 
-```mojo
+```mojo norun
 def main():
     var lst: List[Int] = [1, 2, 3, 4, 5]
     ref item = lst[10]
@@ -664,7 +664,7 @@ Before Mojo v25.4, the iteration over a `List` in Mojo would return
 element. You have to de-reference it to get the actual value of the element. The
 de-referencing is done by using the `[]` operator. See the following example:
 
-```mojo
+```mojo norun
 # src/basic/composite/list_iteration_before_mojo_v25d4.mojo
 # This code is valid until Mojo v25.3
 # It will not compile in Mojo v25.4 and later versions.

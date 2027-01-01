@@ -159,7 +159,7 @@ Just like what we learned in Chapter [Functions](../basic/functions.md) under Se
 
 Since the compiler needs the value of a parameter, the value must be known at compile time. If you pass a variable whose value is only known at runtime, for example a number that the user inputs, the compilation fails:
 
-```mojo
+```mojo norun
 def main() raises:
     var n = Int(input("How many times? "))
     print_sentence[n]("Hello")  # Error

@@ -283,7 +283,7 @@ the following things will happen:
 Notably, you cannot use the `imm` keyword to define a immutable reference in the
 **local scope**. For example, the following code will not compile:
 
-```mojo
+```mojo fails
 # This code will not compile
 def main():
     var x: Int = 5
@@ -325,7 +325,7 @@ the following things will happen:
 Notably, you cannot use the `mut` keyword to define a mutable reference in the
 **local scope**. For example, the following code will not compile:
 
-```mojo
+```mojo fails
 # This code will not compile
 def main():
     var x: Float64 = 5.0
@@ -763,7 +763,7 @@ In the function body, we return the first element of the list if the list is not
 You can also write `return a[0]` without the `ref` keyword, and Mojo will
 automatically infer that it is a reference based on the return type.
 
-```mojo
+```mojo norun
 def main() raises:
     var lst: List[String] = ["Mojo", "is", "interesting"]
     print("The 1st item of the list is '", lst[0], "'", sep="")

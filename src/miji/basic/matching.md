@@ -980,7 +980,7 @@ Moreover, a class pattern in Python first checks whether the value is an instanc
 
 By default, the names bound in a pattern are read-only. If you try to modify one of them, the compiler will stop you:
 
-```mojo
+```mojo fails
 # src/basic/matching/names_read_only.mojo
 # This code will not compile
 match todo[0]:

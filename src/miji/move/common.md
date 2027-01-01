@@ -158,7 +158,7 @@ Both Python and Mojo are case-sensitive. This means that `hello`, `Hello`, and
 your code successfully if you use `IF` instead of `if` or `FOR` instead of
 `for`. For example, the following code is not even wrong.
 
-```mojo
+```mojo fails
 def main():
     var a = 1
     IF A > 0:
@@ -506,7 +506,7 @@ Many core functions in Python are also available in Mojo. Usually, they have the
 
 At the current stage, some of the functions in Mojo cannot achieve 100% functionality as in Python, and some, such as `sum()`, do not exist yet. For example, the `print()` function in Mojo does not support Python's "f-string" formatting. Mojo has a **t-string** instead, written with a `t` prefix, and you can also use the `format()` method of `String`. For example:
 
-```mojo
+```mojo fails
 def main() raises:
     var year = 2025
     print(f"It is {year} now!")                  # This will not work

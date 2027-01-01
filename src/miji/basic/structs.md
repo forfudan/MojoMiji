@@ -259,12 +259,12 @@ class Complex:
     imag: float  # Imaginary part of the complex number
 
     def __init__(self, real: float = 0.0, imag: float = 0.0):
-        """Initialize a complex number with real and imaginary parts."""
+        """Initializes a complex number with real and imaginary parts."""
         self.real = real
         self.imag = imag
 
     def __str__(self) -> str:
-        """Return a string representation of the complex number."""
+        """Returns a string representation of the complex number."""
         if self.imag < 0:
             return f"{self.real}{self.imag}i"
         else:
@@ -510,7 +510,7 @@ class Complex:
         """Multiplies two complex numbers."""
         return Complex(
             self.real * other.real - self.imag * other.imag,
-            self.real * other.imag + self.imag * other.real
+            self.real * other.imag + self.imag * other.real,
         )
     
     def __truediv__(self, other: "Complex") -> "Complex":
@@ -520,7 +520,7 @@ class Complex:
             raise ZeroDivisionError("Cannot divide by zero in complex division.")
         return Complex(
             (self.real * other.real + self.imag * other.imag) / denominator,
-            (self.imag * other.real - self.real * other.imag) / denominator
+            (self.imag * other.real - self.real * other.imag) / denominator,
         )
     
 def main():

@@ -132,7 +132,7 @@ Since Program A runs before Program B, the compiler can only use values that it 
 
 It cannot use the arguments of a function, `var` variables, or values that come from files or user input. For example, the following code does not compile:
 
-```mojo
+```mojo fails
 # src/advanced/comptime/comptime_dynamic_value.mojo
 # This code will not compile
 def main() raises:

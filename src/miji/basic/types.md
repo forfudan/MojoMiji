@@ -248,7 +248,7 @@ to any other integer type, so you could pass an `Int` to a function expecting an
 simply `Scalar[DType.int]`, it plays by the same rules as every other integer
 type:
 
-```mojo
+```mojo fails
 def takes64(x: Int64) -> Int64:
     return x
 
@@ -385,7 +385,7 @@ will **not work** in Mojo:
 
 ::: code-group
 
-```mojo
+```mojo fails
 # This code will not compile
 def main():
     print(True + False)
@@ -443,7 +443,7 @@ Interestingly, `var a: Int128 = 12345 ** 5` gives the correct answer even withou
 Please fix the following code to make it work correctly, as well as to avoid
 potential overflow issues.
 
-```mojo
+```mojo fails
 # src/basic/types/integer_exercise_fix_operations.mojo
 def main():
     var a: Int128 = 0x1F2D

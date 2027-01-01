@@ -1,0 +1,49 @@
+# Blocks of the book that differ from reality on purpose, for check_code.py.
+#
+# chapter   the chapter, relative to src/miji
+# code      a part of the code of the block
+# problem   the problem that is accepted: missing, different, fails, works,
+#           message, output, or warning
+# reason    why this is not a mistake
+
+[[known]]
+chapter = "apply/matrix.md"
+code = "src/apply/matrix/matrix_linamo.mojo"
+problem = "different"
+reason = "The file is already written for linamo 0.5.0, the book follows after its release."
+
+[[known]]
+chapter = "basic/control.md"
+code = "src/basic/control/is_prime_number.py"
+problem = "different"
+reason = "The file also measures the time."
+
+[[known]]
+chapter = "basic/packages.md"
+code = "src/basic/packages/point_type/test_point_module.mojo"
+problem = "missing"
+reason = "It stops working once the folder is a package, as the chapter says."
+
+[[known]]
+chapter = "basic/structs.md"
+code = "src/basic/structs/complex_number.mojo"
+problem = "different"
+reason = "An earlier step: the file also has the operators of the next section."
+
+[[known]]
+chapter = "basic/structs.md"
+code = "src/basic/structs/complex_number.py"
+problem = "different"
+reason = "An earlier step: the file also has the operators of the next section."
+
+[[known]]
+chapter = "move/examples.md"
+code = "src/move/fibonacci.mojo"
+problem = "different"
+reason = "The file also measures the time."
+
+[[known]]
+chapter = "move/examples.md"
+code = "src/move/fibonacci.py"
+problem = "different"
+reason = "The file also measures the time."
