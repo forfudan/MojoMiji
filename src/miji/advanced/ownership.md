@@ -168,16 +168,14 @@ of the third-party which accesses the value.
 
 During the compilation, the Mojo compiler will check whether the ownership rules
 are strictly followed. If not, it will raise an error and refuse to compile the
-code. This is to ensure that the program is safe and the issues mentioned above
-do not occur at runtime.
+code. This is to prevent most of the issues mentioned above from occurring at runtime.
 
 ::: warning You can be still safe without knowing the ownership model
 
 The ownership model is not something that you have to check yourself. It is a
 set of rules that the Mojo compiler checks at compile time. That is to say, even
 you do not know anything about the ownership model, you can still write safe and
-correct Mojo code. On the other hand, if your code passes the compilation, it is
-guaranteed to be safe and correct in terms of memory management.
+correct Mojo code. If your code passes the compilation, the most common mistakes in memory management are already ruled out.
 
 Thus, learning the ownership model is not a must, but it is good for the
 following reasons:
@@ -848,7 +846,7 @@ you should focus on writing code and implementing your logic.
 We have covered this in Chapter [Copy and move](../basic/copy.md), but let's
 rewind a bit here.
 
-Some types of values are not transferable, which means they can only be copied. For example, the built-in types like `Int`, `Float64`, and `Bool`, which are small structs allocated on the stack, are not transferable. If you try to use `^` on these types, e.g., `var b = a^`, the Mojo compiler will give you a warning as in the following example:
+For some types, a transfer has no effect, because the value is simply copied. These are the small built-in types like `Int`, `Float64`, and `Bool`. If you try to use `^` on these types, e.g., `var b = a^`, the Mojo compiler will give you a warning as in the following example:
 
 ```mojo
 # src/advanced/ownership/non_transferable_value.mojo
@@ -1528,5 +1526,4 @@ in safe Mojo as follows:
 
 :::
 
-These rules of ownership are checked at compile time, and ensure that Mojo is
-safe at execution.
+These rules of ownership are checked at compile time, and they prevent the most common mistakes in memory management.

@@ -376,8 +376,7 @@ instead of `str`, because there is a case where the function does not return a
 string, but `None`.
 
 This is the disadvantage of Python's dynamic typing system. On the one hand, it
-allows you to write code more flexibly without worrying about errors during
-runtime. On the other hand, it may lead to unexpected behavior and bugs in your
+allows you to write code more flexibly without declaring every type. On the other hand, it may lead to unexpected behavior and bugs in your
 code if you do not handle all possible cases properly. In this example, Python
 fails to warn you that you would get something that is not what you expected.
 
@@ -876,29 +875,7 @@ Let's break down the Mojo code and see how it works in Mojo internally:
 1. `print("The sum of all items = ", total)` prints the final value of `total`,
    which is `16.5`.
 
-Thus, the iterations in the above code can be expanded as follows:
-
-```mojo
-# src/basic/control/sum_of_list_of_floats_without_loop.mojo
-def main():
-    var total = 0.0
-    var numbers = [1.1, 2.2, 3.3, 4.4, 5.5]
-
-    # Expand the for loop to show how it works internally
-    ref number = numbers[0]
-    total += number
-    number = numbers[1]
-    total += number
-    number = numbers[2]
-    total += number
-    number = numbers[3]
-    total += number
-    number = numbers[4]
-    total += number
-    # End of the expansion
-
-    print("The sum of all items = ", total)
-```
+Thus, the loop does the same work as the five lines `total += numbers[0]`, `total += numbers[1]`, ..., `total += numbers[4]` in the first example of this section. No element is copied.
 
 ### `break` and `else` keywords
 
@@ -1876,7 +1853,7 @@ conditions:
    `StopIteration` error when there are no more elements left, and
 1. It has a `__iter__()` method that returns an instance of its own type.
 
-Since a iterator has a `__iter__()` method that returns itself, we say that
+Since an iterator has an `__iter__()` method that also returns an iterator, we say that
 **an iterator is also an iterable**. This is why you can also use a for loop to
 iterate over an iterator.
 
@@ -1906,32 +1883,12 @@ iterators, depending on the arguments passed to it:
 
 They all have a `__next__()` method that returns the next integral number in a
 range (or raises a `StopIteration` error when the end of the range is reached),
-and a `__iter__()` method that returns themselves.
+and an `__iter__()` method that returns an iterator of the same type.
 
 ---
 
 The iterator, such as `_ZeroStartingRange` (the returned type of `range(n)`),
-could very useful because it does not need to store all numbers in the memory.
-It stores only **one value** in the memory. In each iteration, it update the
-value at the address by adding 1 to the current value.
-
-For example, if you run `for i in range(100):`, the following steps will happen:
-
-1. `range(100)` creates an instance of `_ZeroStartingRange`. The
-   `_ZeroStartingRange` instance has two fields: `end` and `curr`, both of type
-   `Int` (64-bit).
-1. The field `end` is initialized to `100` and the `curr` field is initialized
-   to `0`.
-1. The variable `i` is defined as a **reference** to the `curr` field of the
-   `_ZeroStartingRange` instance. The first iteration starts.
-1. The `curr` field is incremented by `1` in the same memory address, so it
-   becomes `1`. The reference `i` also becomes `1`. The second iteration starts.
-1. The `curr` field is incremented by `1` in the same memory address, so it
-   becomes `2`. The reference `i` also becomes `2`. The third iteration starts.
-1. The iteration continues until the `curr` field reaches `100`.
-1. The iteration stops and the loop ends.
-1. The `_ZeroStartingRange` instance is destroyed and the memory is freed. The
-   reference `i` is also destroyed.
+is very useful because it does not need to store all numbers in the memory. For example, `range(100)` stores only two numbers, the current value and the end, no matter how many iterations there are. In each iteration, it gives you the current value and then adds 1 to it.
 
 Note that, this iterator only occupies 128 bits (16 bytes) of memory, which is
 much less than storing all 100 numbers in a list (which would occupy 800 bytes).

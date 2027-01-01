@@ -585,114 +585,67 @@ elements in the SIMD.
 
 ---
 
-We can make a quick comparison between the performance of the two approaches. In the mojo file `src/advanced/simd/simd_performance.mojo`, we will implement two approaches to repeatedly add up `[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]`, element-wise, for 1,000,000 times. The expected result is `[1000000.0, 2000000.0, 3000000.0, 4000000.0, 5000000.0, 6000000.0, 7000000.0, 8000000.0]`.
+We can make a quick comparison between the performance of the two approaches. In the following program, we add up `[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]`, element-wise, 10,000,000 times:
 
-- The first approach is to use plain iteration. We simply iterate over each
-  element and add them into the result at the same index. This is similar to the
-  traditional approach we discussed earlier.
+- The first approach is to iterate over the elements of two lists. This is the traditional approach we discussed earlier.
 - The second approach is to use the `+` operator on two SIMD objects.
 
-To calculate the time taken for each approach, we use both the `time` module and the `benchmark` module of the standard library.
-
-### Comparison with `time` module
-
-The `time` module in Mojo provides several functions to record the current time. You can then use the difference between two time points to calculate the elapsed time for a specific operation. For this comparison, we will use the `perf_counter_ns()` function, which returns the current time in nanoseconds. This is a high-resolution timer that is suitable for measuring short durations.
+To calculate the time taken for each approach, we use the function `perf_counter_ns()` of the `time` module, which returns the current time in nanoseconds. We also pass each result to the function `keep()` of the `benchmark` module. It tells the compiler that the result is used, so that the compiler does not optimize the whole loop away.
 
 ```mojo
 # src/advanced/simd/simd_performance.mojo
+from std.benchmark import keep
 from std.time import perf_counter_ns
 
 
 def main():
-    var number_of_iterations = 1000000
-    var a = SIMD[DType.float64, 8](1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)
+    var number_of_iterations = 10_000_000
 
-    # We will add up `a` element-wise for 1,000,000 times.
-
-    # Use plain iterations
+    # Use a loop over the elements of two lists
+    var list_a: List[Float64] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    var list_sum: List[Float64] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     var t0 = perf_counter_ns()
-    var result_iter = SIMD[DType.float64, 8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-    for _i in range(number_of_iterations):
-        for _j in range(8):
-            result_iter[_j] += a[_j]
-    var t_delta = perf_counter_ns() - t0
-    print("Use plain iterations over all elements:")
-    print("Result is", result_iter, "in", t_delta, "nano-seconds.")
-
-    print()
-
-    # Use SIMD operation
-    t0 = perf_counter_ns()
-    var result_simd = SIMD[DType.float64, 8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
     for _ in range(number_of_iterations):
-        result_simd += a
-    t_delta = perf_counter_ns() - t0
-    print("Use vectorized operation on all elements:")
-    print("Result is", result_simd, "in", t_delta, "nano-seconds.")
+        for i in range(8):
+            list_sum[i] += list_a[i]
+    keep(list_sum[0])
+    var time_list = perf_counter_ns() - t0
+    print("Use a loop over two lists:")
+    print("Result is", list_sum, "in", time_list, "nanoseconds.")
+
     print()
+
+    # Use one operation on two SIMDs
+    var simd_a = SIMD[DType.float64, 8](1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)
+    var simd_sum = SIMD[DType.float64, 8](0.0)
+    t0 = perf_counter_ns()
+    for _ in range(number_of_iterations):
+        simd_sum += simd_a
+    keep(simd_sum)
+    var time_simd = perf_counter_ns() - t0
+    print("Use one operation on two SIMDs:")
+    print("Result is", simd_sum, "in", time_simd, "nanoseconds.")
+
+    print()
+    print("Speedup:", Float64(time_list) / Float64(time_simd))
 ```
 
 ```output mojo
-Use plain iterations over all elements:
-Result is [1000000.0, 2000000.0, 3000000.0, 4000000.0, 5000000.0, 6000000.0, 7000000.0, 8000000.0] in 34409000 nano-seconds.
+Use a loop over two lists:
+Result is [10000000.0, 20000000.0, 30000000.0, 40000000.0, 50000000.0, 60000000.0, 70000000.0, 80000000.0] in 27028000 nanoseconds.
 
-Use vectorized operation on all elements:
-Result is [1000000.0, 2000000.0, 3000000.0, 4000000.0, 5000000.0, 6000000.0, 7000000.0, 8000000.0] in 502000 nano-seconds.
+Use one operation on two SIMDs:
+Result is [10000000.0, 20000000.0, 30000000.0, 40000000.0, 50000000.0, 60000000.0, 70000000.0, 80000000.0] in 4975000 nanoseconds.
+
+Speedup: 5.432763819095477
 ```
 
 Run it with `pixi run mojo run src/advanced/simd/simd_performance.mojo`.
 
-The results are correct for both approaches, but the time taken for the vectorized operation is significantly less than that of the plain iteration. In this case, the vectorized operation is about 68 times faster than the plain iteration.
+Both approaches give the same result, but the SIMD operation is about 5 times faster on my machine (Apple M4 Pro). The number depends on your computer, on the type of the elements, and on what you do with them.
 
-### Comparison with `benchmark` module
+::: warning Do not loop over the elements of a SIMD
 
-The `benchmark` module provides a convenient way to measure the performance of your code by running it many times. Its `run()` function calls your function again and again inside your program and reports the statistics, e.g., the mean time of each call. Note that everything inside the function is timed, including `print()`. Thus, we do not print anything in the functions. Instead, we pass the result to the `keep()` function, which tells the compiler that the result is used, so that the compiler does not optimize the whole loop away. The code is as follows:
+You can read and change a single element of a SIMD, e.g., `a[0]`. However, this is slow if you do it for every element in a loop, much slower than the same loop over a list. Use a SIMD when you can work on all elements at once.
 
-```mojo
-# src/advanced/simd/simd_performance_benchmark.mojo
-import std.benchmark
-from std.benchmark import keep
-
-
-def plain_iterations[iter: Int, a: SIMD[DType.float64, 8]]():
-    var result = SIMD[DType.float64, 8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-    for _i in range(iter):
-        for _j in range(8):
-            result[_j] += a[_j]
-    keep(result)
-
-
-def simd_operation[iter: Int, a: SIMD[DType.float64, 8]]():
-    var result = SIMD[DType.float64, 8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-    for _ in range(iter):
-        result += a
-    keep(result)
-
-
-def main() raises:
-    comptime a = SIMD[DType.float64, 8](1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)
-    comptime iter = Int(10_000_000)
-
-    var report_plain_iter = std.benchmark.run(plain_iterations[iter, a])
-    var report_simd_operation = std.benchmark.run(simd_operation[iter, a])
-
-    print("Plain iterations:", report_plain_iter.mean(), "seconds")
-    print("SIMD operation:  ", report_simd_operation.mean(), "seconds")
-    print("Speedup:", report_plain_iter.mean() / report_simd_operation.mean())
-```
-
-```output mojo
-Plain iterations: 0.34307164864864864 seconds
-SIMD operation:   0.0050577439082656475 seconds
-Speedup: 67.8309647287562
-```
-
-Run it with `pixi run mojo run src/advanced/simd/simd_performance_benchmark.mojo`.
-
-Thus, the mean time taken for the two approaches is:
-
-- Plain iteration: 0.343 seconds
-- SIMD operation: 0.00506 seconds
-
-The vectorized operation is about 68 times faster than the plain iteration. This
-result is similar to the previous one.
+:::

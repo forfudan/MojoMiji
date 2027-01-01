@@ -1038,7 +1038,7 @@ To get the last byte of a string, write `s[byte=s.byte_length() - 1]`.
 
 Many methods of Python's `str` work the same way in Mojo, such as `upper()`, `strip()`, `split()`, `startswith()` and `endswith()`. Since v1.2.0, the edge cases of `startswith()` and `endswith()` also match Python's, e.g., an empty prefix or a negative start position. A tuple of prefixes is still not accepted.
 
-Python's `isspace()` is called `is_ascii_whitespace()` in Mojo. The old name was removed in v1.3.0.
+The closest method to Python's `isspace()` is `is_ascii_whitespace()`. It knows fewer whitespace characters. For a non-breaking space, `"\u00a0"`, Python gives `True`, but Mojo gives `False`. The old name `isspace()` was removed in v1.3.0.
 
 Be careful with `find()` and `rfind()`. In Python, they return `-1` if the substring is not found. Since v1.3.0, Mojo returns an `Optional[Int]` instead, which holds either the position or nothing. A check such as `s.find(x) == -1` still compiles, but it is never true. Write `if case .some(i) = s.find(x):` instead, which we will see in Section [`if case` statement](../basic/matching#if-case-statement) of Chapter Pattern matching.
 

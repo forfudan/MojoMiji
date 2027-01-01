@@ -143,8 +143,34 @@ The first command compiles the `hello.mojo` file into a binary executable file
 called `hello` in the root directory. The second command runs the `hello` file
 to get the output "Hello, world!". You can test it in your terminal.
 
-You can copy this "hello" file to another computer (same OS) and run it without
-installing Mojo. This is a feature that Python does not have.
+The file "hello" contains your program as machine code, so it does not need the Mojo compiler any more. However, it still uses some small libraries (dynamic libraries), e.g., to start the program and to report a crash. These libraries come with Mojo and are not part of your operating system. If you copy only this file to another computer without them, it will not run.
+
+:::
+
+::: background Why does a compiled Mojo file need extra libraries?
+
+You may wonder: the file "hello" is already machine code. Why can it not run alone on another computer?
+
+The answer is that "machine code" does not mean "everything is inside". Most compiled programs use **dynamic libraries**. These are files with machine code that many programs can share. Their names end with `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows. Your program only stores the names of the libraries that it needs. When you start the program, the operating system first looks for all of them. If one of them is missing, the program stops before the first line of your code is executed.
+
+The file "hello" uses two kinds of dynamic libraries:
+
+1. The libraries of the operating system. For example, they write the text "Hello, world!" to your screen. Every computer with the same operating system has them.
+1. The libraries of Mojo. For example, they read the arguments of the command line, clean up at the end, and report where a crash happened. They are installed together with Mojo, and no operating system comes with them.
+
+There is nothing wrong with the second kind. Other languages, such as C++ and Swift, also have libraries of their own. However, macOS already includes them, so you do not notice them on a Mac. Mojo is still too young for that.
+
+---
+
+Now you will surely ask: why can we not take the functions that we need from these libraries, put them into the executable file, and leave out the rest?
+
+The answer is that this is possible in principle. It is called **static linking**. The functions become a part of your program, and the tool that builds the file can leave out what is never used. The file becomes larger, but you can copy it to another computer with the same system and run it there. Go and Rust do this with their own libraries by default.
+
+However, Mojo cannot do it yet, as of v1.3.0. The command `mojo build` has no option for it, and Mojo only comes with the dynamic version of its libraries. Users already asked for static linking in November 2023, in [issue #1317](https://github.com/modular/modular/issues/1317). A developer of Mojo answered that it was "definitely something we want to look into", but not in the short term, because they were still changing how Mojo compiles programs. In September 2026, after the release of v1.0, a user asked again whether there was a plan. As of December 2026, nobody has answered, and the issue is still open.
+
+---
+
+What can you do if you want to give your program to somebody else today? The easiest way is to share the source code, so that others can build the program themselves. You can also ship the libraries of Mojo together with your program, but then you have to check whether the license allows it. In December 2026, a user asked exactly this question in [issue #8163](https://github.com/modular/modular/issues/8163), and suggested a small package that contains only these libraries. A member of the Modular team agreed that such a package, `mojo-runtime`, would be the better solution. It does not exist yet, but it would mean that other people no longer have to install the whole compiler to run your program.
 
 :::
 

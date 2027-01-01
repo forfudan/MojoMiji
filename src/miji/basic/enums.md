@@ -554,7 +554,7 @@ def describe(level: Level) -> String:
     ^
 ```
 
-This check is the main reason to use an enum instead of integers or strings. Imagine that we add a fourth level, `critical`, half a year later. Every `match` statement that does not handle the new case will give a warning, and we can fix them one by one. Python, on the other hand, does not check this when it runs your code. Even a type checker does not warn you by default: you have to turn on an option for it, e.g., `reportMatchNotExhaustive` in Pyright.
+This check is the main reason to use an enum instead of integers or strings. Imagine that we add a fourth level, `critical`, half a year later. Every `match` statement that does not handle the new case will give a warning, and we can fix them one by one. Python, on the other hand, does not check this when it runs your code. A type checker does not always warn you by default. It does, for example, if the function is declared to return a `str` and a missing case would return nothing. To check every `match`, you have to turn on an option, e.g., `exhaustive-match` in mypy or `reportMatchNotExhaustive` in Pyright.
 
 Thus, think twice before you write `case _` in a `match` on an enum or a union. It is convenient, but it also catches the cases that you add later, and Mojo will no longer remind you of them. If you list all the cases instead, Mojo will warn you whenever a new case is not handled.
 
@@ -927,7 +927,7 @@ Offset | 0
 
 The tag is a `UInt8` if the enum has at most 256 cases, a `UInt16` if it has at most 65536 cases, and a `UInt32` beyond that. Thus, `Weekday` takes one byte, the same as a `Bool`.
 
-In Python, on the other hand, every value is an object on the heap, and a variable holds an 8-byte reference to it (see Chapter [Variables](../basic/variables)). `Weekday.MONDAY` is an object of 48 bytes. There is only one such object for each member, and all variables that hold `Weekday.MONDAY` point to it. This means that the memory does not grow with the number of variables, but every use of the value goes through a pointer.
+In Python, on the other hand, every value is an object on the heap, and a variable holds an 8-byte reference to it (see Chapter [Variables](../basic/variables)). `Weekday.MONDAY` is an object of 48 bytes, plus a dictionary for its attributes. There is only one such object for each member, and all variables that hold `Weekday.MONDAY` point to it. This means that the memory does not grow with the number of variables, but every use of the value goes through a pointer.
 
 ### Layout of a union
 

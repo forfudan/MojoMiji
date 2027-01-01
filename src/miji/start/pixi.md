@@ -61,8 +61,10 @@ pixi self-update
 To remove Pixi, you can run the following command in your terminal:
 
 ```bash
-rm ~/.pixi/bin
+rm -r ~/.pixi
 ```
+
+Note that this also removes all tools that you have installed with `pixi global install`.
 
 ## Install Mojo extension in VS Code
 

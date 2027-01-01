@@ -725,9 +725,7 @@ semantics:
 Everything comes with a cost. Using Python in Mojo is very convenient and allows
 you to leverage the rich ecosystem of Python libraries, but it also comes with
 some performance overhead due to the need to call into the Python interpreter.
-Moreover, since an Python interpreter is involved, you will not be able to
-copy-paste your compiled Mojo code to another machine and run it without
-installing Python.
+Moreover, since a Python interpreter is involved, the compiled file also needs Python on every computer on which you run it.
 
 Let's go back to the example before where we want to calculate the value of pi
 divided by e. The following code that involve Python's `decimal` module will be
@@ -754,8 +752,7 @@ def main() raises:
 
 On the contrary, the following code that uses Mojo's `decimo` library will be
 fully compiled and optimized by Mojo's compiler, because `decimo` is written in
-pure Mojo. This means that you can copy-paste the compiled binary file to
-another machine and run it without installing Python.
+pure Mojo. This means that the compiled file does not need Python. It only needs the libraries that come with Mojo (see Chapter [My first Mojo program](../start/hello.md)).
 
 ```mojo norun
 import decimo  # Pure Mojo implementation

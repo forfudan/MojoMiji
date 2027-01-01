@@ -37,10 +37,10 @@ type, but it is different from Python's `list` type that can hold objects of
 | Slicing            | Use brackets `[a:b:c]`, must be in range | Use brackets `[a:b:c]`, clamped             |
 | Extending by items | Use `append()`                           | Use `append()`                              |
 | Concatenation      | Use `+` operator                         | Use `+` operator                            |
-| Printing           | Use `print()`, but verbose               | Use `print()`                               |
+| Printing           | Use `print()`                            | Use `print()`                               |
 | Iterating          | Use `for` loop                           | Use `for` loop                              |
 | Iterator returns   | Reference to element                     | The element itself, bound to a name         |
-| List comprehension | Partially supported                      | Supported                                   |
+| List comprehension | Supported                                | Supported                                   |
 | Memory layout      | Metadata -> Elements                     | Pointer -> metadata -> Pointers -> Elements |
 | Shallow copy       | N.A.                                     | `list.copy()` or `copy.copy(lst)`           |
 | Deep copy          | `lst.copy()`                             | `copy.deepcopy(lst)`                        |
@@ -656,8 +656,7 @@ too slow. Some third-party libraries, such as NumPy, provide optimized functions
 to perform operations on arrays or matrices without using Python's built-in
 iteration. Nevertheless, the gain in performance can still be neutralized by the
 overhead of Python's loop if you still have to iterate over some objects in your
-code. In Mojo, however, we will never need to worry about the performance of
-iteration. Just be brave to iterate!
+code. In Mojo, a plain loop is compiled, so it is much faster than in Python. Just be brave to iterate! For simple operations on large arrays, such as a sum, NumPy or [SIMD](../advanced/simd) can still be faster.
 
 ::: info List iteration before Mojo v25.4
 

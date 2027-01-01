@@ -168,7 +168,7 @@ main()
 
 On your own machine, run it with `python src/move/fibonacci.py`.
 
-On my machine (Apple M4 Pro), it takes about ***24 seconds*** to run the code.
+On my machine (Apple M4 Pro, Python 3.13), it takes about ***12.5 seconds*** to run the code.
 This is because the recursive method is very inefficient. The time complexity is
 exponential.
 
@@ -213,9 +213,9 @@ main()
 :::
 
 Let's run the code again with `pixi run mojo src/move/fibonacci.mojo`. On my
-machine, it takes around ***0.35*** seconds only.
+machine, it takes around ***0.26*** seconds only.
 
-See, a huge performance gain! The Mojo code is more than ***50 times*** faster
+See, a huge performance gain! The Mojo code is about ***48 times*** faster
 than the Python code. What we did is just copying-pasting from the Python code
 and making small modifications, but we gained a performance comparable to C.
 
@@ -433,8 +433,7 @@ below is the average of a hundred runs. Time is in seconds:
 The top four are within four hundredths of a second of one another. Do not read
 too much into their order: they all compile the same recursion down to much the
 same machine code, and on your computer they may well line up differently.
-Swift and Go take about a third longer. Python needs **forty-eight times** as
-long as any of them. That gap is the comparison this section is about.
+Swift and Go take about a third longer. Python (version 3.13) needs about **forty-eight times** as long as Mojo, and about thirty-five times as long as Swift and Go. Newer versions of Python are faster: with Python 3.15, the same program takes about 9 seconds, which is still about thirty-five times as long as Mojo. That gap is the comparison this section is about.
 
 To be frank, I am quite satisfied with the performance of Mojo in this case. It
 keeps company with C, Rust, and Zig, and it is a far younger language than any
@@ -444,7 +443,7 @@ of them.
 
 Earlier, I ran the same test with ***50*** Fibonacci numbers, which is about a
 hundred and twenty times more work than 40, so the numbers are much larger.
-Python needed almost an hour, which is why the Miji now uses 40.
+Python needed almost an hour, which is why the Miji now uses 40. These times are from an earlier edition of the Miji, with older compilers and an older Python, so do not compare them with the table above.
 
 | Language | Time (seconds) | Command                                    | Size of executable |
 | -------- | -------------- | ------------------------------------------ | ------------------ |
@@ -1040,7 +1039,7 @@ error: 'raise' requires a surrounding 'try' block or the enclosing function to d
             ^~~~~~~~~~~~~~~
 ```
 
-In Python, any function can raise an error. In Mojo, a function that may raise an error has to say so with the keyword `raises` after its signature. We will discuss this in Chapter [Error handling and raises](../basic/errors). So we add `raises` to the `__init__()` method:
+In Python, any function can raise an error. In Mojo, a function that may raise an error has to say so with the keyword `raises` after its arguments. We will discuss this in Chapter [Error handling and raises](../basic/errors). So we add `raises` to the `__init__()` method:
 
 ```mojo
 def __init__(out self, a: Float64, b: Float64, c: Float64) raises:

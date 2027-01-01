@@ -579,7 +579,7 @@ Here are some notes:
    struct to something else, you do not need to change it everywhere in the
    code.
 1. Since we raise an error in the `__truediv__()` method, we need to add the
-   `raises` keyword after the return type annotation (`-> Self`) to indicate
+   `raises` keyword before the return type annotation (`-> Self`) to indicate
    that this method may raise an error. This is similar to Python's `raise`
    statement, but in Mojo, we need to explicitly declare it in the method
    signature.

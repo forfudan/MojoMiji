@@ -502,21 +502,13 @@ let Mojo create the `copy()` method for you. In this way, `var b = a` and
 ## Move values
 
 As a Python user, you may be unfamiliar with the concept of "move" in
-programming. In Mojo, "move" means transferring the object (its value, type, and
-memory location) of a variable to another variable. After the move, the original
+programming. In Mojo, "move" means handing over the value of a variable to another variable. After the move, the original
 variable becomes uninitialized and cannot be used anymore. This is different
 from copying, where both variables remain valid and independent of each other.
 
-Just like **implicit copy** only works on types that are "cheap" to copy,
-**move** operations in Mojo only work on types that are "expensive" to copy.
-These types include composite types (e.g., lists, dictionaries, structs) and
-certain user-defined types. They are usually large in size and are stored on the
-heap. Moving these types avoids the overhead of copying large amounts of data.
+Moving is useful for types that are "expensive" to copy. These types include composite types (e.g., lists, dictionaries, structs) and certain user-defined types. They are usually large in size, and many of them, such as lists and dictionaries, store their data on the heap. Moving these types avoids the overhead of copying large amounts of data. For types that are "cheap" to copy, e.g., `Int`, a move has no advantage: Mojo simply copies the value and gives you a warning.
 
-After a move operation, the new variable name is referring to the same memory
-location as the original variable, no new memory allocation or copying of values
-is needed. This makes move operations very efficient, especially for large data
-structures.
+After you move a list, its elements stay where they are in memory. The new variable has an address of its own, but it only takes over the information on where the elements are. No element is copied, and no new memory is allocated for the elements. This makes move operations very efficient, especially for large data structures.
 
 Based on the effect of the move operation, at this stage, you can very well
 think that "move" is a way to **rename the object**.
@@ -530,12 +522,12 @@ var b = a^  # Move the value of `a` into a new variable `b`
 
 The following table summarizes the syntax `b = a^`:
 
-| Item                   | "Small" types (immovable)        | Composite types (movable)  |
+| Item                   | "Small" types                    | Composite types            |
 | ---------------------- | -------------------------------- | -------------------------- |
 | Behavior               | Copy value                       | Move value to the new name |
 | Potential errors?      | Yes, a warning will be displayed | No                         |
 | New object created?    | Yes                              | No                         |
-| New memory allocated?  | Yes                              | No                         |
+| New memory allocated?  | Yes                              | Not for the elements       |
 | Original variable name | Remains valid                    | Becomes uninitialized      |
 
 ::: tip Move behavior
@@ -631,9 +623,7 @@ error: use of uninitialized value 'lst1'
 
 ---
 
-If you try to move a variable of a type that is not movable, Mojo will perform a
-copy instead, but it will also display a warning message to inform you that the
-type is not movable. For example:
+If you try to move a variable of a "small" type, such as `Int`, Mojo simply copies the value. It also displays a warning message to inform you that `^` has no effect. For example:
 
 ```mojo
 # src/basic/copy/move_between_variables_errors.mojo

@@ -266,8 +266,26 @@ In addition to the differences in data types, there are some other differences
 | Early exit with `guard`                     | No                                                     | `guard` statement (v1.3.0+)                                         |
 | Transfer ownership of variables             | No                                                     | Yes, use `a = b^`                                                   |
 
+::: warning Compiles, but gives another result than in Python
+
+Most differences are easy to notice, because Mojo gives you an error. The following lines are more dangerous. Once you have added `var` to the new variables, they compile, but the result is not what you know from Python:
+
+| Code                                                      | Python                 | Mojo                |
+| --------------------------------------------------------- | ---------------------- | ------------------- |
+| `a / b`, where `a` is `7` and `b` is `2`                  | `3.5`                  | `3`                 |
+| `2 ** 64`                                                 | `18446744073709551616` | `0`                 |
+| `s.find("z") == -1`, where `s` does not contain `z`       | `True`                 | `False`             |
+| `b = a.copy()` for a list of lists, then `b[0].append(5)` | `a` also changes       | `a` does not change |
+| `i = 10`, then `for i in range(3): pass`, then `print(i)` | `2`                    | `10`                |
+| `max([1, 9])`                                             | `9`                    | `[1, 9]`            |
+| `assert x > 0`, where `x` is `-1`                         | Raises an error        | Skipped by default  |
+
+In short, an `Int` has only 64 bits, and `/` between two `Int` variables gives an `Int`. `find()` returns an `Optional` instead of `-1`. `copy()` of a list also copies the inner lists. The variable of a `for` loop is a new variable that only exists in the loop. `max()` compares its arguments with each other, but it does not look into `[1, 9]`. We will come back to these points later.
+
+:::
+
 ::: info Where these are explained
 
-Do not try to remember this table. Every row of it gets a chapter of its own later in the Miji: [Variables](../basic/variables) for `var`, re-definition, and scopes; [Functions](../basic/functions) for `def`, the argument modifiers, and lambda expressions; [Structs](../basic/structs) for `struct` and its fields; [Error handling and raises](../basic/errors) for `raises` and typed `except` clauses; [Pattern matching](../basic/matching) for `match`, `case`, and the `guard` statement; [Enums and unions](../basic/enums) for `enum` and `union`; [Ownership](../advanced/ownership) for copying and for the transfer operator `^`; [Parameterization](../advanced/parameterization) for compile-time parameters; and [Generic and traits](../advanced/generic) for traits, dunder methods, and operator overloading.
+Do not try to remember the tables. Every row of the first one gets a chapter of its own later in the Miji: [Variables](../basic/variables) for `var`, re-definition, and scopes; [Functions](../basic/functions) for `def`, the argument modifiers, and lambda expressions; [Structs](../basic/structs) for `struct` and its fields; [Error handling and raises](../basic/errors) for `raises` and typed `except` clauses; [Pattern matching](../basic/matching) for `match`, `case`, and the `guard` statement; [Enums and unions](../basic/enums) for `enum` and `union`; [Ownership](../advanced/ownership) for copying and for the transfer operator `^`; [Parameterization](../advanced/parameterization) for compile-time parameters; and [Generic and traits](../advanced/generic) for traits, dunder methods, and operator overloading.
 
 :::

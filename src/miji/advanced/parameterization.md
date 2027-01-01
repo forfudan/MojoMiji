@@ -17,7 +17,7 @@ This chapter will cover the following topics:
 We have learned this in the first part of this Miji when we wrote our [first Mojo program](../start/hello.md): running a Mojo program takes two steps: **compile** and **run** (we can also say **build** and **execute**):
 
 1. The first step **translates** the Mojo code into very efficient machine code. This period is called **compile time**. You can think that the compile time is when you type `pixi run mojo build file.mojo` in your terminal.
-1. After that, the Mojo compiler is no longer needed, and the machine code can be **executed** alone on any machine that supports the architecture of the compiled code. This period is called **runtime**. You can think that the runtime is when you type `./file` in your terminal.
+1. After that, the Mojo compiler is no longer needed, and the machine code can be **executed** directly. It only needs a few libraries that come with Mojo. This period is called **runtime**. You can think that the runtime is when you type `./file` in your terminal.
 
 In our previous examples, we usually combine these steps into one. So every time we run a Mojo program, we do one compile and one execute. However, this is only for tutorial purposes. In real life, we can compile our Mojo code once and then run it many, many times. Think of a game, a calculator, or a web server. We just run the executable file.
 

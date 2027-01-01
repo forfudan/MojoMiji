@@ -233,10 +233,9 @@ The rule spreads upwards: a function that **calls** a raising function is itself
 
 ::: tip Which functions raise?
 
-More things raise than you would expect from Python. Dividing two integers may
-raise (division by zero), converting a string to a number may raise, and
-importing a Python module may raise. When in doubt, write the code without
-`raises` first, and let the compiler tell you.
+Some functions raise as in Python. For example, converting a string to a number may raise, and importing a Python module may raise. However, dividing an integer by zero does **not** raise in Mojo: the result is an unreliable number, and on some computers the program may crash. Thus, check the divisor yourself. Dividing a `Float64` by zero does not raise either: it gives `inf`, `-inf`, or `nan`.
+
+To find out whether a function raises, write the code without `raises` first, and let the compiler tell you.
 
 :::
 
@@ -499,6 +498,12 @@ def main():
 
 :::
 
+::: warning `assert` is skipped by default
+
+Mojo has an `assert` statement that looks the same as in Python, e.g., `assert index < size, "index is out of range"`. However, if the condition is false, Python raises an error by default, while Mojo **does nothing** by default. To switch the check on, add `-D ASSERT=all` when you run your program, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. A failed `assert` then stops the program, and you cannot catch it with `except`. Thus, use `assert` only to find mistakes during development. If a wrong value must always be caught, raise an error instead.
+
+:::
+
 ::: warning Arguments are evaluated before the function is called
 
 Mojo evaluates every argument first, and only then enters the function. Python
@@ -514,9 +519,7 @@ your program:
 assert index < size, f"index {index} is out of range"
 ```
 
-In Mojo, `debug_assert()` is an ordinary **function**. The compiler flag
-`-D ASSERT=none` makes its body empty, but the message is still an argument, and
-arguments are evaluated before the function is called. The `format()` call below
+In Mojo, the message is built every time, even if the condition is true and even if the check is skipped. This is the case for the `assert` statement and for the function `debug_assert()`. For `debug_assert()`, the reason is easy to see: the message is an argument, and arguments are evaluated before the function is called. The `format()` call below
 therefore runs in every iteration, builds a `String` on the heap, and throws it
 away:
 
@@ -528,7 +531,7 @@ for _ in range(iterations):
 
 On Mojo v1.0.0, this loop is around 48 times slower than the same loop with a
 plain message, even with `-D ASSERT=none`. Thus, in code that runs often, keep
-the message of `debug_assert()` a plain string literal. See
+the message of `assert` and `debug_assert()` a plain string literal. See
 [Issue #6439](https://github.com/modular/modular/issues/6439) for more details.
 
 :::
@@ -1302,9 +1305,7 @@ So in the example, the code `def(Int) thin -> Int` in the signature of
 `apply_twice()` is how you describe the first argument: It is a function that
 takes an `Int` and gives back an `Int`. The word `thin` means that the function
 carries no captured variables with it, which is the case for our `double`. A
-lambda that does capture something from the surrounding scope is a value with
-state, and cannot be described by a plain function type. We will leave that
-case aside for now.
+lambda that does capture something from the surrounding scope, e.g., `lambda x: x + k`, is a value with state, and a type with `thin` does not accept it. For such a lambda, you have to write the signature with a parameter in square brackets, e.g., `def apply_twice[F: def(Int) -> Int](f: F, x: Int) -> Int:`. We will leave that case aside for now.
 
 ::: tip Keep them small
 

@@ -200,7 +200,7 @@ How to interpret these bits into a human-readable format? It depends on the type
 of the variable. There are pre-defined rules for each type to interpret the bits
 into a human-readable value, or translate a human-readable value into bits. For
 example, if the value in bit format is `0000000000000010` and the type is
-`Int8`, then it is interpreted as the integer **2**. For the same value
+`Int16`, then it is interpreted as the integer **2**. For the same value
 `0000000000000010`, if the type is `Float16`, then it is interpreted as a
 floating-point number **0.00000011920928955078125**. Certain manipulations can
 only be performed on certain types of variables. You can not apply a method that
