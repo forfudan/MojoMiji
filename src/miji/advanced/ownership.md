@@ -1420,7 +1420,7 @@ These seven rules tell you the three rules of Section [Rules of ownership](#rule
 
 ::: tip Exercise: you are the governor
 
-This exercise is for you if you have read the whole story of the island. Now you are the governor, and this is your plan. Worker A has to read the notebook of worker B, so worker A knows who the owner is. Worker B gives the notebook to worker C. The program uses the struct `Notebook` from Section [A first look at the life of a value](#a-first-look-at-the-life-of-a-value):
+This exercise is for you if you have read the whole story of the island. Now you are the governor, and this is your plan. Worker A has to read the notebook of worker B, so worker A knows who the owner is. Worker B gives the notebook to worker C. To run the program, please copy the struct `Notebook` from Section [A first look at the life of a value](#a-first-look-at-the-life-of-a-value) to the top of your file first:
 
 ```mojo norun
 # src/advanced/ownership/governor_plan.mojo
@@ -1433,7 +1433,7 @@ def main():
     print("worker A reads", worker_a[].title)
 ```
 
-The Mojo compiler has examined your plan and refuses to start the work. Which worker leaves the island too early? Find two ways to correct the plan. How many notebooks do you need for each of them?
+The Mojo compiler has examined your plan and refuses to start the work. Which worker leaves the island too early? Find two ways to correct the plan. How many notebooks with a poem do you need for each of them?
 
 :::
 
@@ -1441,9 +1441,9 @@ The Mojo compiler has examined your plan and refuses to start the work. Which wo
 
 The compiler says `use of uninitialized value 'worker_b'`. Worker B leaves the island at `worker_b^`, but worker A still wants to read the notebook after that. This is against rule 6.
 
-The first way is to let worker A read earlier. Move the last line before the line with `worker_b^`. You need only one notebook, which first belongs to worker B and then to worker C.
+The first way is to let worker A read earlier. Move the last line before the line with `worker_b^`. You need only one notebook with a poem, which first belongs to worker B and then to worker C.
 
-The second way is to give worker C a copy. You need two notebooks:
+The second way is to give worker C a copy. Then you need two notebooks with a poem:
 
 ```mojo norun
 # src/advanced/ownership/governor_plan_copy.mojo
