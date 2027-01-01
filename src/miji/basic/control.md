@@ -850,7 +850,7 @@ Let's break down the Mojo code and see how it works in Mojo internally:
 
 1. `var total = 0.0` initializes a variable with the name `total`, the type
    `Float64` (default type for floating-point numbers in Mojo), and the initial
-   value `0.0`. The [life time](../advanced/lifetimes.md) (valid scope) of this
+   value `0.0`. The [scope](../basic/variables#scope-of-variables) of this
    variable is from this line to the last line of the main function.
 1. `var numbers = [1.1, 2.2, 3.3, 4.4, 5.5]` initializes a variable with the
    name `numbers`, the type `Array[Float64, 5]`, and the initial value
@@ -858,9 +858,7 @@ Let's break down the Mojo code and see how it works in Mojo internally:
    values in the list, and the length from how many of them there are. Since
    Mojo v1.0.0 a bare list literal gives you an `Array` rather than a `List`;
    see Section [Arrays](./composite.md#arrays) for the difference. It does not
-   matter here, because we only iterate over it. The life time of this variable
-   is also from this line to the second last line of the main function because
-   we do not use it after the for loop.
+   matter here, because we only iterate over it. The name can be used until the last line of the main function, too. However, the [lifetime](../advanced/lifetimes.md) of the value ends after the for loop, because we do not use it any more.
 1. `for number in numbers:` means three things:
     1. Create an **iterator** from the `numbers` list in the background. This iterator is of the `_ArrayIter` type, because `numbers` is an `Array`. It is able to return one element of the array at a time.
     1. Define a local variable `number` as a immutable **reference** to the

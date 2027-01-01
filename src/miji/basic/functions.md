@@ -20,6 +20,8 @@ This chapter covers the following topics:
 - Mutability of arguments, with the keywords `imm`, `mut`, and `var`
 - Function overloading
 - Lambda expressions and their type inference
+- Nested functions and closures, with captured variables
+- Exercises
 
 ## Code re-use
 
@@ -190,7 +192,9 @@ You will see that Mojo code is almost identical with Python's code
 [Convert Python code into Mojo](../move/examples.md).
 
 But remember, in Mojo, you **have to** always indicate the types of the
-arguments and the return type. Failing to do so will cause a compilation error.
+arguments and the return type. Failing to do so will cause a compilation error. If you forget the type of an argument, the message is `argument type must be specified`. If you forget the return type, Mojo thinks that the function returns `None`, and you get a message like `cannot implicitly convert 'Int' value to 'None' in return value`.
+
+A function can also return several values, e.g., the smallest and the biggest number of a list. See Section [Return several values from a function](../basic/collections#return-several-values-from-a-function) of Chapter Dictionaries, sets, and tuples.
 
 In the previous example, when you call the function `mysum()`, the compiler
 checks whether the types of the values passed into the function match with the
@@ -392,7 +396,7 @@ arguments. The values will be matched to the arguments by their position. This
 is called "positional arguments".
 
 In the following example, the value `1` and `3.1415` are passed into the
-function `sumint()`. Mojo will match the first value `1` to the first argument
+function `my_subtract()`. Mojo will match the first value `1` to the first argument
 `a`, and the second value `3.1415` to the second argument `b`. If you switch the
 order of the values, the result will be different.
 
@@ -461,6 +465,8 @@ error: invalid call to 'my_subtract': missing required argument: 'b'
     var b = my_subtract(3.1415, a=1)  # This will cause an error
             ~~~~~~~~~~~^
 ```
+
+If you write a single `*` between the arguments, as in `def greet(name: String, *, times: Int)`, all arguments after it must be given by their names. This works just as in Python.
 
 ### Default values
 
@@ -536,38 +542,7 @@ def main():
 
 :::
 
-::: warning `assert` is skipped by default
-
-Mojo has an `assert` statement that looks the same as in Python, e.g., `assert index < size, "index is out of range"`. However, if the condition is false, Python normally raises an error, while Mojo **does nothing**, because the check is switched off by default. To switch it on, add `-D ASSERT=all` when you run your program, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. A failed `assert` then stops the program, and you cannot catch it with `except`. Thus, use `assert` only to find mistakes during development. If a wrong value must always be caught, raise an error instead.
-
-:::
-
-::: warning Arguments are evaluated before the function is called
-
-Mojo evaluates every argument first, and only then enters the function. Python
-does the same, so this is usually not surprising. There is one place where it
-does surprise Python users: assertions.
-
-In Python, `assert` is a **statement**. The message after the comma is built
-only when the condition fails, and the flag `-O` removes the whole line from
-your program:
-
-```python nocheck
-# The f-string is built only when `index >= size`
-assert index < size, f"index {index} is out of range"
-```
-
-In Mojo, the condition and the message are both evaluated every time, even if the condition is true and even if the check is switched off. This is the case for the `assert` statement and for `debug_assert()`, a function that does the same check. For `debug_assert()`, the reason is easy to see: the message is an argument, and arguments are evaluated before the function is called. The `format()` call below therefore runs in every iteration, builds a `String` on the heap, and throws it away:
-
-```mojo
-for _ in range(iterations):
-    debug_assert(False, "value is {}".format(n))  # A String is built every time
-    n = step(n)
-```
-
-On Mojo v1.0.0, this loop is around 48 times slower than the same loop with a plain message, even with `-D ASSERT=none`, which switches all checks off. Thus, in code that runs often, keep the message of `assert` and `debug_assert()` a plain string literal, or use a t-string, e.g., `t"index {index} is out of range"`. A t-string does not build a `String`, although the values in the curly brackets are still evaluated every time. See [Issue #6439](https://github.com/modular/modular/issues/6439) for more details.
-
-:::
+Note that you cannot unpack a list into such an argument. In Python, you can write `sum_floats(*my_list)`, but this does not compile in Mojo. If you already have a list, write a function that takes a list.
 
 ## Mutability of arguments
 
@@ -584,76 +559,109 @@ Let's discuss them here one by one. Later, after we have introduced the concept
 of ownership, **we will revisit these keywords** and discuss more about the
 references system of Mojo in Chapter [Reference](../advanced/references.md).
 
-::: info You may also see `ref` in other people's code
+Let's start with something that you do every day in Python: a function that changes a list. The following function adds one to each number:
 
-Besides `imm`, `mut`, and `var`, Mojo has a fourth keyword, `ref`. You will meet
-it in the Mojo standard library and in other people's code, so it is good to
-recognize it.
-
-The keyword `ref` is mainly used in two other places: to create a reference in
-the local scope, as in `ref b = a`, and to return a reference from a function.
-It can also be used before an argument. If you write it on its own, the argument
-is a read-only reference, just like `imm`:
+::: code-group
 
 ```mojo
-def show(ref x: Int):
-    print(x)
+# src/basic/functions/add_one.mojo
+def add_one(mut numbers: List[Int]):
+    for i in range(len(numbers)):
+        numbers[i] += 1
+
+
+def main():
+    var a: List[Int] = [1, 2, 3]
+    add_one(a)
+    print(a)
 ```
 
-To make the reference mutable, you have to tell Mojo where the value comes from,
-by giving the argument an **origin**:
-
-```mojo
-def bump[o: Origin[mut=True]](ref [o] x: Int):
-    x += 1
+```output mojo
+[2, 3, 4]
 ```
 
-This is much more verbose than simply writing `mut x: Int`, and it is why `ref`
-is rarely used for arguments. We will come back to `ref` in Chapter
-[Reference system](../advanced/references.md) and to origins in Chapter
-[Lifetimes and origins](../advanced/lifetimes.md).
+```python
+# src/basic/functions/add_one.py
+def add_one(numbers: list[int]):
+    for i in range(len(numbers)):
+        numbers[i] += 1
+
+
+def main():
+    a = [1, 2, 3]
+    add_one(a)
+    print(a)
+
+
+main()
+```
+
+```output python
+[2, 3, 4]
+```
 
 :::
 
-::: warning Arguments and reference - Mojo vs Rust
+Great, this works as you would expect. The only new thing is the word `mut` before the argument `numbers`. It allows the function to change the variable of the caller. If you leave it out, `numbers` is read-only, and you get this error:
 
-The arguments in Mojo behaves very differently from those in Rust.
+```console
+error: expression must be mutable for in-place operator destination
+        numbers[i] += 1
+        ~~~~~~~^~~
+```
 
-In Rust, if you pass a value (of a variable) into a function, the function will take over the **ownership** of the value, unless its type is `Copy`, e.g., `i32`. This means that the argument in the function will take over the ownership (type, the address, and the value) from the outside variable that you passed in. After that, the variable, though outside the function, will no longer exist (dead). You can no longer use the variable any more.
+If the function calls a method that changes the list, e.g., `numbers.append(4)`, the same mistake gives you another message: `invalid use of mutating method on rvalue of type 'List[Int]'`. You have met the word "R-value" in Chapter [Literals and type inference](../basic/literal), where it was a value without an address. Here, the compiler uses it more loosely: it just means that you may read `numbers`, but not change it.
 
-In order to use the value in a function without transferring the ownership to
-it, you can pass a reference or mutable reference of the value into the
-function, e.g., `&a` or `&mut a`. These references can be thought of as safe
-pointers that point to the address of the value (of the variable you passed into
-the function). You have to de-reference the reference to get access to the
-value, e.g., `*a`, though sometimes the de-referencing is
-automatically done by the compiler.
+The following table shows your three choices:
 
-This transfer of ownership is a key feature of Rust's value model, which ensures
-memory safety. But it is also very confusing for new users.
+| You write         | May the function change the argument? | Does the caller see the change? | Use it, if the function ...                   |
+| ----------------- | ------------------------------------- | ------------------------------- | --------------------------------------------- |
+| nothing, or `imm` | No                                    | There is no change              | only reads the value                          |
+| `mut`             | Yes                                   | Yes                             | changes the variable of the caller            |
+| `var`             | Yes                                   | No                              | needs a value of its own to change or to keep |
 
-In Mojo, if you pass a value (of a variable) into a function, the function (and
-the argument) will not take over the ownership of the value. Instead, the
-argument will act as an **alias** of the variable you passed in. It has the same
-type, value, and sometimes the same address. Since the argument is of the type
-of the variable you passed in, it has the same methods and behaves the same. You
-can just use the argument as if it is the variable you passed in. No
-de-referencing is needed. Moreover, the variable you passed in will still exist
-after the function call.
+You may think that every list argument in Python behaves as if it had `mut`. This is nearly true, but not quite. What happens if the function assigns a whole new list to the argument?
 
-From my perspective, this is a more intuitive model for users and leads to less
-mental burden.
+::: code-group
 
-Note that the term "reference" means differently in Mojo compared to Rust. In
-Rust, a reference is a safe pointer to a value. In Mojo, however, it is an alias
-(body double) of the variable. For example, an argument can be a (immutable or
-mutable) reference of the variable being passed into the function. When
-accessing the value of the argument, you do not need to de-reference it.
+```mojo
+# src/basic/functions/reset.mojo
+def reset(mut numbers: List[Int]):
+    numbers = [0]
 
-We will discuss more about the references system in Mojo in the later chapter
-[Reference system](../advanced/references.md).
+
+def main():
+    var a: List[Int] = [1, 2, 3]
+    reset(a)
+    print(a)
+```
+
+```output mojo
+[0]
+```
+
+```python
+# src/basic/functions/reset.py
+def reset(numbers: list[int]):
+    numbers = [0]
+
+
+def main():
+    a = [1, 2, 3]
+    reset(a)
+    print(a)
+
+
+main()
+```
+
+```output python
+[1, 2, 3]
+```
 
 :::
+
+The results are different! In Python, the argument is another sticker on the same list. Thus, `numbers = [0]` only moves this sticker to a new list, and the list of the caller stays as it was. In Mojo, a `mut` argument is an **alias** (body double) of the variable of the caller. Thus, `numbers = [0]` puts a new value into the vault of the caller.
 
 ### Keyword `imm`
 
@@ -663,7 +671,7 @@ read-only reference of the value is passed into the function. If we apply our
 the following things will happen:
 
 1. The argument will get the same address as the variable you passed into the
-   function, so it can access the value at that address.
+   function, so it can access the value at that address. A very small value, e.g., an `Int`, may be handed over as a copy instead, because this is just as cheap. You will not notice any difference, since you cannot change it anyway.
 1. The value at the address is marked as "immutable", meaning that you cannot
    change it within the function. The value of the variable outside the function
    will thus be protected from being modified.
@@ -701,20 +709,29 @@ def foo(some: Int) -> None:  # default is `imm`
 
 ---
 
-Here is an example that reads elements from a list and prints them. Note that
+Here is an example that reads the elements of a list and returns the longest one. Note that
 the keyword `imm` can be omitted, as it is the default behavior of arguments.
 
-::: code-group
-
 ```mojo
-# src/basic/functions/read_keyword.mojo
+# src/basic/functions/longest_word.mojo
+def longest(imm words: List[String]) -> String:
+    var result = ""
+    for word in words:
+        if word.byte_length() > result.byte_length():
+            result = word
+    return result
+
 
 def main():
-    var lst: List[String] = ["Mojo", "Miji", "is", "interesting"]
-    print(lst)
+    var words: List[String] = ["Mojo", "Miji", "is", "interesting"]
+    print(longest(words))
+    print(words)
 ```
 
-:::
+```output mojo
+interesting
+[Mojo, Miji, is, interesting]
+```
 
 Attempting to change the value of an `imm` argument will cause an error at
 compile time. See the following example:
@@ -781,7 +798,7 @@ For the history of these keywords and the reasons behind each rename, see the co
 
 :::
 
-### keyword `mut`
+### Keyword `mut`
 
 ::: info `inout` vs `mut`
 
@@ -806,6 +823,25 @@ If we apply the
 [four-status model of ownership](../advanced/ownership.md#four-statuses-of-ownership)
 introduced in Chapter [Ownership](../advanced/ownership.md) later, this means
 that a **mutable aliases status** is created.
+
+Let's take a small number as an example. If we call the following function with `var x: Int8 = 5`, then `a` is an alias of `x` at the same address. After the call, `x` is `10`:
+
+```mojo norun nocheck
+def changeit(mut a: Int8):
+    a = 10
+```
+
+```memory
+[stack] `a` is passed with `mut`: it is `x` under another name
+name    | | | `a`
+Value   | | | 00000101 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
+```
+
+If an argument is `mut`, you cannot pass the same list to another argument in the same call. For example, `extend(a, a)` does not compile for `def extend(mut a: List[Int], b: List[Int])`, because the function could change `b` without noticing it. Pass a copy instead, i.e., `extend(a, a.copy())`.
+
+:::::: details What happens in the memory - `mut`
 
 The following example examines the functionality of the `mut` keyword
 **from the memory's perspective**, so that you can understand the concepts and
@@ -873,15 +909,7 @@ name    | | | `x`
 Next, you pass this value into the function `changeit()` with the `mut` keyword.
 Mojo will then mark argument `a` as a **mutable** reference of `x`. The argument
 `a` is an alias of `x`, which means they are of the same type and has the same
-address `16b6a8fb0`. See the following illustration.
-
-```memory
-[stack] `a` is passed with `mut`: it is `x` under another name
-name    | | | `a`
-Value   | | | 00000101 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
+address `16b6a8fb0`. See the illustration above this box.
 
 Then, you assign a value `10` to the `a`. Since `a` is marked as **mutable**,
 this re-assignment of value is allowed. The new value `00001010` (binary
@@ -897,8 +925,8 @@ name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
-function. The argument `a` is no longer in scope and is destroyed. But `x` is
-still there and its value is now `10`. The final illustration of the memory is
+function. The name `a` can no longer be used. But the value belongs to `x`, which is
+still there, and it is now `10`. The final illustration of the memory is
 as follows:
 
 ```memory
@@ -907,6 +935,8 @@ Value   | | | 00001010 {.hl} | | | |
 Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 name    | | | `x`
 ```
+
+::::::
 
 :::::: tip Compared to Rust
 
@@ -947,9 +977,9 @@ def main():
 
 ::::::
 
-### keyword `var`
+### Keyword `var`
 
-The keyword `var` allows you to pass a **copy** of the value into the function.
+The keyword `var` gives the function a value of its own, which is usually a **copy** of the value that you pass in.
 In other words, the following things will happen:
 
 1. The value of the variable you passed into the function will be copied to a
@@ -976,6 +1006,69 @@ like that you declare a new variable in the function scope that owns its value.
 Simplicity is good. That is why Mojo reuses the same keyword here.
 
 :::
+
+For an `Int` or a `String`, Mojo makes this copy for you. However, recall from Chapter [Copy and move](../basic/copy) that a list is never copied silently. If you pass a list to a `var` argument, you get an error:
+
+```mojo fails
+# src/basic/functions/with_zero_errors.mojo
+# This code will not compile
+def with_zero(var numbers: List[Int]) -> List[Int]:
+    numbers.append(0)
+    return numbers^
+
+
+def main():
+    var a: List[Int] = [1, 2, 3]
+    var b = with_zero(a)
+    print(a, b)
+```
+
+```console
+error: value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'
+    var b = with_zero(a)
+                      ^
+```
+
+You have to decide what you want. Either you give the function a copy and keep your list, or you give your list away with `^`:
+
+```mojo
+# src/basic/functions/with_zero.mojo
+def with_zero(var numbers: List[Int]) -> List[Int]:
+    numbers.append(0)
+    return numbers^
+
+
+def main():
+    var a: List[Int] = [1, 2, 3]
+    var b = with_zero(a.copy())  # Give a copy and keep `a`
+    print(a, b)
+    var c = with_zero(a^)  # Give `a` away
+    print(c)
+```
+
+```output mojo
+[1, 2, 3] [1, 2, 3, 0]
+[1, 2, 3, 0]
+```
+
+In the second call, nothing is copied. However, you cannot use `a` any more after `a^`.
+
+Let's now look at the same thing with a small number. If we call the following function with `var x: Int8 = 5`, then `a` is a copy of `x` at a new address:
+
+```mojo norun nocheck
+def changeit(var a: Int8):
+    a = 10
+```
+
+```memory
+[stack] `a` is passed with `var`: a copy at a new address
+name    | | | | | | | `a`
+Value   | | | 00000101 | | | | 00000101 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
+```
+
+:::::: details What happens in the memory - `var`
 
 The following example examines the functionality of the `var` keyword
 **from the memory's perspective**. In the function signature of `changeit()`, we
@@ -1059,16 +1152,7 @@ name    | | | `x`
 Next, you pass this variable `x` into the function `changeit()` with the `var`
 keyword. Mojo will then copy the value (`0b00000101`) to a new address
 `0x16bb38510`, and let the argument `a` to own this new value and the address.
-These two variables are completely isolated from each other. See the following
-illustration.
-
-```memory
-[stack] `a` is passed with `var`: a copy at a new address
-name    | | | | | | | `a`
-Value   | | | 00000101 | | | | 00000101 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
-```
+These two variables are completely isolated from each other. See the illustration above this box.
 
 Then, you re-assign a value `10` to the `a`. Since `a` is marked as **owned**,
 it has the exclusive ownership of its value. The re-assignment of value is thus
@@ -1085,8 +1169,8 @@ name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
-function. The argument `a` is no longer in scope and is destroyed, so is the
-value owned by it. But `x` is still there and its value is still `5`. The final
+function. The name `a` can no longer be used, and the
+value owned by it is destroyed. But `x` is still there and its value is still `5`. The final
 illustration of the memory is as follows:
 
 ```memory
@@ -1095,6 +1179,8 @@ Value   | | | 00000101 | | | |  | |
 Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
 name    | | | `x`
 ```
+
+::::::
 
 #### A list as a default value
 
@@ -1147,6 +1233,81 @@ In Mojo, each call gets its own list, because `var items` means that the functio
 
 - Without `var`, `items` is read-only, so `items.append(x)` does not compile.
 - With `mut`, you get the error `'mut' arguments must not have defaults`. If a function changes a variable of the caller, the caller has to pass in a variable.
+
+### Two notes on references
+
+You can skip these two boxes when you read this chapter for the first time.
+
+::: details You may also see `ref` in other people's code
+
+Besides `imm`, `mut`, and `var`, Mojo has a fourth keyword, `ref`. You will meet
+it in the Mojo standard library and in other people's code, so it is good to
+recognize it.
+
+The keyword `ref` is mainly used in two other places: to create a reference in
+the local scope, as in `ref b = a`, and to return a reference from a function.
+It can also be used before an argument. If you write it on its own, the argument
+is a read-only reference, just like `imm`:
+
+```mojo
+def show(ref x: Int):
+    print(x)
+```
+
+To make the reference mutable, you have to tell Mojo where the value comes from,
+by giving the argument an **origin**:
+
+```mojo
+def bump[o: Origin[mut=True]](ref [o] x: Int):
+    x += 1
+```
+
+This is much more verbose than simply writing `mut x: Int`, and it is why `ref`
+is rarely used for arguments. We will come back to `ref` in Chapter
+[Reference system](../advanced/references.md) and to origins in Chapter
+[Lifetimes and origins](../advanced/lifetimes.md).
+
+:::
+
+::: details Arguments and reference - Mojo vs Rust
+
+The arguments in Mojo behaves very differently from those in Rust.
+
+In Rust, if you pass a value (of a variable) into a function, the function will take over the **ownership** of the value, unless its type is `Copy`, e.g., `i32`. This means that the argument in the function will take over the ownership (type, the address, and the value) from the outside variable that you passed in. After that, the variable, though outside the function, will no longer exist (dead). You can no longer use the variable any more.
+
+In order to use the value in a function without transferring the ownership to
+it, you can pass a reference or mutable reference of the value into the
+function, e.g., `&a` or `&mut a`. These references can be thought of as safe
+pointers that point to the address of the value (of the variable you passed into
+the function). You have to de-reference the reference to get access to the
+value, e.g., `*a`, though sometimes the de-referencing is
+automatically done by the compiler.
+
+This transfer of ownership is a key feature of Rust's value model, which ensures
+memory safety. But it is also very confusing for new users.
+
+In Mojo, if you pass a value (of a variable) into a function, the function (and
+the argument) will not take over the ownership of the value. Instead, the
+argument will act as an **alias** of the variable you passed in. It has the same
+type, value, and sometimes the same address. Since the argument is of the type
+of the variable you passed in, it has the same methods and behaves the same. You
+can just use the argument as if it is the variable you passed in. No
+de-referencing is needed. Moreover, the variable you passed in will still exist
+after the function call.
+
+From my perspective, this is a more intuitive model for users and leads to less
+mental burden.
+
+Note that the term "reference" means differently in Mojo compared to Rust. In
+Rust, a reference is a safe pointer to a value. In Mojo, however, it is an alias
+(body double) of the variable. For example, an argument can be a (immutable or
+mutable) reference of the variable being passed into the function. When
+accessing the value of the argument, you do not need to de-reference it.
+
+We will discuss more about the references system in Mojo in the later chapter
+[Reference system](../advanced/references.md).
+
+:::
 
 ## Function overloading
 
@@ -1379,8 +1540,7 @@ The function `apply_twice` takes in two arguments, the first one being a functio
 So in the example, the code `def(Int) thin -> Int` in the signature of
 `apply_twice()` is how you describe the first argument: It is a function that
 takes an `Int` and gives back an `Int`. The word `thin` means that the function
-carries no captured variables with it, which is the case for our `double`. A
-lambda that does capture something from the surrounding scope, e.g., `lambda x: x + k`, is a value with state, and a type with `thin` does not accept it. For such a lambda, you can write the signature with a parameter in square brackets, e.g., `def apply_twice[F: def(Int) -> Int](f: F, x: Int) -> Int:`. We will leave that case aside for now.
+carries no captured variables with it, which is the case for our `double`. A lambda that does capture something from the surrounding scope, e.g., `lambda x: x + k`, needs another type. We will come to this in Section [Nested functions and closures](#nested-functions-and-closures).
 
 ::: tip Keep them small
 
@@ -1449,7 +1609,7 @@ main()
 In this example:
 
 1. The three calls of `apply_twice()` give the same result. In the second one, Mojo infers the result type `Int` from the expression `x + 1`. In the third one, Mojo infers both the argument type and the result type from the signature of `apply_twice()`.
-1. In `sort(numbers, lambda (a, b): a > b)`, Mojo knows that `numbers` is a list of `Int`, so `a` and `b` are `Int`, and the result of `a > b` is a `Bool`. Since `a > b` puts the bigger number first, the list is sorted in descending order.
+1. In `sort(numbers, lambda (a, b): a > b)`, Mojo knows that `numbers` contains values of the type `Int`, so `a` and `b` are `Int`, and the result of `a > b` is a `Bool`. Since `a > b` puts the bigger number first, the numbers are sorted in descending order.
 1. Python's `sort()` method takes a different kind of function: a "key" function that turns each element into the value to sort by. Thus, the Python code uses `key=lambda x: -x` to get the same order.
 
 You can also give the types of some arguments and leave out the others, e.g., `lambda (x: Int, y): x + y`, as long as the context tells Mojo the type of `y`.
@@ -1518,6 +1678,358 @@ The result type can still be inferred from the body, so `var double = lambda (x:
 
 ::: warning Passing a lambda variable without a result type
 
-In Mojo v1.3.0, a lambda that is stored in a variable and has an inferred result type cannot yet be passed to an argument of a function type such as `def(Int) thin -> Int`. For example, with `var triple = lambda (x: Int): x * 3`, the call `apply_twice(triple, 3)` gives the error `TODO: function type conversions between closures not supported yet`. To work around it, write the result type, as in `lambda (x: Int) -> Int: x * 3`, or put the lambda directly in the call.
+In Mojo v1.3.0, a lambda that is stored in a variable and has an inferred result type cannot yet be passed to an argument of a function type such as `def(Int) thin -> Int`. For example, with `var triple = lambda (x: Int): x * 3`, the call `apply_twice(triple, 3)` gives the error `TODO: function type conversions between closures not supported yet`. To work around it, write the result type, as in `lambda (x: Int) -> Int: x * 3`, or put the lambda directly in the call. If the type of the argument has no `thin`, as in the next section, only the second way works.
+
+:::
+
+## Nested functions and closures
+
+Let's say we want to count how many numbers in a list are bigger than 10. Next week, we may want to count the even numbers, or the negative ones. Thus, we write a function `count_if()`, which takes a list and another function that says yes or no to each number.
+
+The limit `10` is stored in a variable of `main()`, and the function `is_big()` has to know it. In Python, you would define `is_big()` inside `main()`, and it could simply use the variable `limit`. Let's try it in Mojo:
+
+```mojo fails
+# src/basic/functions/capture_errors.mojo
+# This code will not compile
+def main():
+    var limit = 10
+
+    def is_big(x: Int) -> Bool:
+        return x > limit
+
+    print(is_big(14))
+```
+
+```console
+error: Could not infer capture convention of the captured value limit
+        return x > limit
+                   ^
+```
+
+The function `is_big()` is a **nested function**, i.e., a function inside another function. It uses the variable `limit`, which belongs to `main()`. We say that it **captures** this variable. A function together with the variables that it captures is called a **closure**.
+
+Now the error message makes sense. The "convention" is nothing else than the modifier that you already know from arguments, i.e., `imm`, `mut`, or `var`. Mojo asks you: may `is_big()` only read `limit`, may it change it, or does it get its own copy? You write the answer in curly brackets after the arguments. Here, reading is enough, so we write `{imm limit}`:
+
+::: code-group
+
+```mojo
+# src/basic/functions/count_if.mojo
+def count_if(numbers: List[Int], f: Some[def(Int) -> Bool]) -> Int:
+    var count = 0
+    for x in numbers:
+        if f(x):
+            count += 1
+    return count
+
+
+def main():
+    var numbers: List[Int] = [3, 14, 15, 9]
+    var limit = 10
+
+    def is_big(x: Int) {imm limit} -> Bool:
+        return x > limit
+
+    print(count_if(numbers, is_big))
+    print(count_if(numbers, lambda x: x > limit))
+```
+
+```output mojo
+2
+2
+```
+
+```python
+# src/basic/functions/count_if.py
+def count_if(numbers: list[int], f) -> int:
+    count = 0
+    for x in numbers:
+        if f(x):
+            count += 1
+    return count
+
+
+def main():
+    numbers = [3, 14, 15, 9]
+    limit = 10
+
+    def is_big(x: int) -> bool:
+        return x > limit
+
+    print(count_if(numbers, is_big))
+    print(count_if(numbers, lambda x: x > limit))
+
+
+main()
+```
+
+```output python
+2
+2
+```
+
+:::
+
+It works! Let's look at the details:
+
+1. The type of the argument `f` is `Some[def(Int) -> Bool]`. You can read it as "some function that takes an `Int` and returns a `Bool`". It also accepts functions that capture variables, while the type with `thin` in the last section does not.
+1. In the last line, we pass a lambda that uses `limit`, too. A lambda does not need the curly brackets if it only reads the variable.
+1. In Python, you write nothing at all. The nested function can always read the variables around it.
+
+---
+
+What is the difference between the three modifiers? The following example uses all of them:
+
+::: code-group
+
+```mojo
+# src/basic/functions/captures.mojo
+def main():
+    var k = 1
+    var calls = 0
+
+    def now(x: Int) {imm k, mut calls} -> Int:
+        calls += 1
+        return x + k
+
+    def then(x: Int) {var k} -> Int:
+        return x + k
+
+    k = 100
+    print(now(5))
+    print(then(5))
+    print(now(6))
+    print("calls:", calls)
+```
+
+```output mojo
+105
+6
+106
+calls: 2
+```
+
+```python
+# src/basic/functions/captures.py
+def main():
+    k = 1
+    calls = 0
+
+    def now(x: int) -> int:
+        nonlocal calls
+        calls += 1
+        return x + k
+
+    def then(x: int, k: int = k) -> int:
+        return x + k
+
+    k = 100
+    print(now(5))
+    print(then(5))
+    print(now(6))
+    print("calls:", calls)
+
+
+main()
+```
+
+```output python
+105
+6
+106
+calls: 2
+```
+
+:::
+
+- `{imm k}`: The function `now()` gets a read-only alias of `k`. If `k` changes later, `now()` sees the new value `100`. This is also how Python behaves.
+- `{mut calls}`: The function `now()` may also change `calls`, and `main()` sees the change. In Python, you need the line `nonlocal calls` for this. If you capture several variables, separate them by commas.
+- `{var k}`: The function `then()` gets its own vault with a copy of `k`. The copy is made at the line where the function is defined, so `then()` still uses the old value `1`. In Python, people write `k=k` as a default value to get this result.
+
+As with arguments, `{var k}` alone does not compile for a list, because Mojo does not copy it silently. Use `imm` or `mut` instead.
+
+::: warning Nested functions - Mojo vs Python
+
+Two things that you may know from Python are not possible in Mojo v1.3.0:
+
+- A nested function cannot call itself. If you need recursion, define the function outside `main()`.
+- A function cannot simply return a nested function that captures variables, as Python decorators do.
+
+:::
+
+## Exercises
+
+This was a long chapter. Take a cup of coffee, and then try the following exercises.
+
+::: tip Exercise: find the error
+
+The following function should add the sum of all numbers to the end of the list, but it does not compile. What does the error message mean, and how do you repair it?
+
+```mojo fails
+# src/basic/functions/add_total_errors.mojo
+# This code will not compile
+def add_total(numbers: List[Int]):
+    var total = 0
+    for x in numbers:
+        total += x
+    numbers.append(total)
+
+
+def main():
+    var a: List[Int] = [1, 2, 3]
+    add_total(a)
+    print(a)
+```
+
+:::
+
+::: details Answer
+
+The message is `invalid call to 'append': invalid use of mutating method on rvalue of type 'List[Int]'`. It means that the argument `numbers` is read-only, and `append()` would change it. Write `mut` before the name of the argument:
+
+```mojo nocheck
+def add_total(mut numbers: List[Int]):
+```
+
+Now the program prints `[1, 2, 3, 6]`.
+
+:::
+
+::: tip Exercise: `imm`, `mut`, or `var`?
+
+Which modifier belongs to each of the three arguments? For the function with `var`, how can you call it with a list `names`?
+
+```mojo norun nocheck
+def largest(___ numbers: List[Int]) -> Int:
+    var result = numbers[0]
+    for x in numbers:
+        result = max(result, x)
+    return result
+
+
+def clear_negatives(___ numbers: List[Int]):
+    for ref x in numbers:
+        if x < 0:
+            x = 0
+
+
+def with_title(___ names: List[String]) -> List[String]:
+    names.insert(0, "Names")
+    return names^
+```
+
+:::
+
+::: details Answer
+
+`largest()` only reads the list, so it takes `imm`, which you can also leave out. `clear_negatives()` changes the list of the caller and returns nothing, so it takes `mut`. `with_title()` changes the list and then gives it away with `^`. For this, it has to own the list, so it takes `var`. You can call it with `names.copy()` or with `names^`:
+
+```mojo
+# src/basic/functions/modifiers_exercise.mojo
+def largest(imm numbers: List[Int]) -> Int:
+    var result = numbers[0]
+    for x in numbers:
+        result = max(result, x)
+    return result
+
+
+def clear_negatives(mut numbers: List[Int]):
+    for ref x in numbers:
+        if x < 0:
+            x = 0
+
+
+def with_title(var names: List[String]) -> List[String]:
+    names.insert(0, "Names")
+    return names^
+
+
+def main():
+    var numbers: List[Int] = [3, -1, 7]
+    clear_negatives(numbers)
+    print(numbers, largest(numbers))
+
+    var names: List[String] = ["Ada", "Bob"]
+    print(with_title(names.copy()))  # `names` is still there
+    print(with_title(names^))  # `names` is given away
+```
+
+```output mojo
+[3, 0, 7] 7
+[Names, Ada, Bob]
+[Names, Ada, Bob]
+```
+
+:::
+
+::: tip Exercise: what does it print?
+
+What does the following program print? Pay attention to the line `price = 20`.
+
+```mojo
+# src/basic/functions/captures_exercise.mojo
+def main():
+    var price = 10
+    var total = 0
+
+    def buy(n: Int) {imm price, mut total}:
+        total += n * price
+
+    def old_price(n: Int) {var price} -> Int:
+        return n * price
+
+    buy(2)
+    price = 20
+    buy(1)
+    print(total)
+    print(old_price(3))
+```
+
+:::
+
+::: details Answer
+
+It prints `40` and `30`. The function `buy()` reads the current price, so the first call adds `2 * 10` and the second call adds `1 * 20`. The function `old_price()` has copied the price before it was changed, so it returns `3 * 10`.
+
+:::
+
+::: tip Exercise: change all the numbers
+
+Write the body of the function `apply_to_all()`, which replaces each number `x` in the list by `f(x)`. Then use it with a lambda to take the discount off every price.
+
+```mojo norun nocheck
+def apply_to_all(mut numbers: List[Int], f: Some[def(Int) -> Int]):
+    ...
+
+
+def main():
+    var prices: List[Int] = [10, 20, 30]
+    var discount = 3
+    ...
+    print(prices)
+```
+
+:::
+
+::: details Answer
+
+```mojo
+# src/basic/functions/apply_to_all_exercise.mojo
+def apply_to_all(mut numbers: List[Int], f: Some[def(Int) -> Int]):
+    for ref x in numbers:
+        x = f(x)
+
+
+def main():
+    var prices: List[Int] = [10, 20, 30]
+    var discount = 3
+    apply_to_all(prices, lambda x: x - discount)
+    print(prices)
+```
+
+```output mojo
+[7, 17, 27]
+```
+
+Did you remember `ref` in the loop? Without it, `x` is read-only. You can also write `for i in range(len(numbers)):` and `numbers[i] = f(numbers[i])`.
 
 :::

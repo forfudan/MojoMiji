@@ -31,7 +31,7 @@ Functional overloading is powerful, but it can lead to confusion if you use it
 as a general container for anything. You should always make the function names
 self-explanatory.
 
-[Graph: `imm` and `var` arguments in memory](../basic/functions#mutability-of-arguments): These graphs illustrate how `imm` and `var` arguments are laid out in memory and how they interact with the variables you pass to the function.
+[Graph: `mut` and `var` arguments in memory](../basic/functions#mutability-of-arguments): These graphs (some of them are in boxes that you can open) illustrate how `mut` and `var` arguments are laid out in memory and how they interact with the variables you pass to the function.
 
 [Arguments and reference - Mojo vs Rust](../basic/functions.md): Do you know
 that the term "reference" means different things in Mojo and Rust?

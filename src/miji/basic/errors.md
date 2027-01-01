@@ -922,3 +922,40 @@ Unhandled exception caught during execution: Error in `divide()`: Cannot divide 
 This message says that `divide()` failed, but not why it was called. It does not tell you that the radius $a / b$ was invalid. In a larger program, with many layers of function calls, you may have to dig through the code to find out what the program was trying to do.
 
 Mojo, like Python, does not force you to catch every error. If a function declared with `raises` calls another function outside a `try` block, an error simply goes on to the caller. However, this does not mean that you should wrap the error at every layer. A wrapper that only says "something went wrong in `f()`" makes the code longer and the message harder to read. A good rule of thumb is: add context when you know something that the reader of the message needs, such as which item, which file, or which argument was wrong. Otherwise, let the error pass. When you add context to an error of your own type, keep the type, so that the caller can still tell the kinds of errors apart. We will see an example in Section [Enums and unions as error types](../basic/enums.md#enums-and-unions-as-error-types).
+
+## The `assert` statement
+
+Mojo also has an `assert` statement, which looks the same as in Python. However, it does not raise an error, and it is easy to be misled by it.
+
+::: warning `assert` is skipped by default
+
+Mojo has an `assert` statement that looks the same as in Python, e.g., `assert index < size, "index is out of range"`. However, if the condition is false, Python normally raises an error, while Mojo **does nothing**, because the check is switched off by default. To switch it on, add `-D ASSERT=all` when you run your program, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. A failed `assert` then stops the program, and you cannot catch it with `except`. Thus, use `assert` only to find mistakes during development. If a wrong value must always be caught, raise an error instead.
+
+:::
+
+::: details The message of an `assert` is always built
+
+Mojo evaluates every argument of a function first, and only then enters the function. Python
+does the same, so this is usually not surprising. There is one place where it
+does surprise Python users: assertions.
+
+In Python, `assert` is a **statement**. The message after the comma is built
+only when the condition fails, and the flag `-O` removes the whole line from
+your program:
+
+```python nocheck
+# The f-string is built only when `index >= size`
+assert index < size, f"index {index} is out of range"
+```
+
+In Mojo, the condition and the message are both evaluated every time, even if the condition is true and even if the check is switched off. This is the case for the `assert` statement and for `debug_assert()`, a function that does the same check. For `debug_assert()`, the reason is easy to see: the message is an argument, and arguments are evaluated before the function is called. The `format()` call below therefore runs in every iteration, builds a `String` on the heap, and throws it away:
+
+```mojo
+for _ in range(iterations):
+    debug_assert(False, "value is {}".format(n))  # A String is built every time
+    n = step(n)
+```
+
+On Mojo v1.0.0, this loop is around 48 times slower than the same loop with a plain message, even with `-D ASSERT=none`, which switches all checks off. Thus, in code that runs often, keep the message of `assert` and `debug_assert()` a plain string literal, or use a t-string, e.g., `t"index {index} is out of range"`. A t-string does not build a `String`, although the values in the curly brackets are still evaluated every time. See [Issue #6439](https://github.com/modular/modular/issues/6439) for more details.
+
+:::

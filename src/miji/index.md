@@ -49,7 +49,6 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
 - [PART IV: ADVANCED MOJO](./advanced/advanced)
   - [23 Data type - SIMD](./advanced/simd)
   - [24 Parameterization](./advanced/parameterization)
-  <!-- - [Closures and higher-order functions](./advanced/closure) -->
   - [25 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
   - [26 Generic and traits](./advanced/generic)
   - [27 Ownership](./advanced/ownership)

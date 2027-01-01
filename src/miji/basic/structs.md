@@ -849,7 +849,7 @@ In Python, a function can change any mutable object that you pass to it, e.g., a
 error: invalid call to 'lend': invalid use of mutating method on rvalue of type 'Book'
 ```
 
-You have met the word "R-value" in Chapter [Literals and type inference](../basic/literal), where it was a value without an address. Here, the compiler uses it more loosely: it just means that you may read `book`, but not change it. Write `mut book: Book`, and the function can lend the book.
+Recall from Section [Mutability of arguments](../basic/functions#mutability-of-arguments) that "rvalue" just means that you may read `book`, but not change it. Write `mut book: Book`, and the function can lend the book.
 
 :::
 

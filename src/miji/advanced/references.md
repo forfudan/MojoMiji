@@ -275,7 +275,7 @@ our
 the following things will happen:
 
 1. The argument will get the same address as the variable you passed into the
-   function, so it can access the value at that address.
+   function, so it can access the value at that address. A very small value, e.g., an `Int`, may be handed over as a copy instead.
 1. The value at the address is marked as "immutable", meaning that you cannot
    change it within the function. The value of the variable outside the function
    will thus be protected from being modified.
