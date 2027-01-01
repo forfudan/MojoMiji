@@ -1,5 +1,5 @@
 ---
-description: "How to import modules in Mojo and write your own modules and packages, compared with Python: import rules, namespaces, and precompiled packages."
+description: "How to import modules in Mojo and write your own modules and packages, compared with Python: import forms, namespaces, tests, and precompiled packages."
 ---
 
 # Modules, packages, and imports
@@ -17,7 +17,17 @@ For Pythonistas, you can quickly scan this chapter and skip some sections
 because the concepts in this chapter are very similar to Python's modules and
 packages.
 
-[[toc]]
+This chapter covers the following topics:
+
+- Why we split a program into modules and packages
+- The five forms of the `import` statement
+- The prefix `std.` of the standard library
+- Namespaces
+- Write your own modules and packages
+- Rules of the import system
+- Test your packages
+- Precompile your packages
+- Exercises
 
 ## Modular programming
 
@@ -86,7 +96,7 @@ def main():
 Note the `std.` in front. Every module of the Mojo standard library lives inside
 a package called `std`, and since **Mojo v1.0.0** you must spell that out. We
 come back to this in Section
-[Rules of the import system](#rules-of-the-import-system).
+[Standard library imports need the `std.` prefix](#std-prefix).
 
 ### import from
 
@@ -174,11 +184,7 @@ and Mojo. This is because has several drawbacks:
 1. It makes LSPs (Language Server Protocols) less effective, as they cannot
    track where a function or type is defined.
 
-## Rules of the import system
-
-Mojo v1.0.0 rewrote how the compiler resolves an import, and v1.1.0 made it stricter. The result is a system that says out loud what it used to guess. There are five rules worth knowing, and only the first one will affect you every day.
-
-### 1. Standard library imports need the `std.` prefix
+## Standard library imports need the `std.` prefix {#std-prefix}
 
 Every module of the Mojo standard library lives in a package called `std`, and
 you must say so:
@@ -188,12 +194,7 @@ from std.math import sqrt      # Correct
 from math import sqrt          # error: unable to locate module 'math'
 ```
 
-The old, unprefixed form worked for years, was deprecated, and became an error
-in v1.0.0b2. The reason is worth understanding, because it is a small kindness
-to you rather than to the compiler: as long as `math`, `memory`, and `time`
-meant the standard library, nobody else could use those names. Now that they are
-all under `std`, you are free to write your own module called `math.mojo`, and
-it will not fight with anything.
+The old form without the prefix was deprecated, and it became an error in v1.0.0b2. The reason is simple. As long as `math`, `memory`, and `time` meant the standard library, you could not safely use these names for your own modules. Now you can write your own module `math.mojo`, and there is no conflict.
 
 ::: background Python made the opposite choice
 
@@ -212,52 +213,6 @@ you meet `from python import Python`, `import math`, or
 `from collections import Dict`, put `std.` in front and it will work.
 
 :::
-
-### 2. A package only shows the submodules it re-exports
-
-If you `import` a package, you can reach a module inside it **only if** the
-package's `__init__.mojo` re-exports that module. We will see this in practice
-in Section [Write your own packages](#write-your-own-packages).
-
-### 3. Relative imports must use `from`
-
-Inside a package, a module refers to its siblings with a leading dot, and the
-`from` keyword is now required:
-
-```mojo
-from . import point       # Correct
-import .point             # No longer works
-```
-
-If you write the old form, the compiler tells you what to write instead:
-
-```console
-error: relative imports must use 'from'; did you mean 'from . import point'?
-```
-
-Related: a module inside a package must import its siblings explicitly. Using a sibling module by its bare name, e.g., `m1.a()` without `from . import m1`, gave a warning in v1.0.0. Since v1.1.0, it is an error:
-
-```console
-error: use of unknown declaration 'm1'
-```
-
-### 4. `import a.b` also binds `a`
-
-Writing `import std.math` puts both `std` and `std.math` into scope. Previously
-only the full path was available, which meant `import std` followed by
-`import std.math` was an error. Both now work, and dotted imports inside a
-function body work too.
-
-### 5. Two imports cannot share a name
-
-Since v1.1.0, you cannot import two functions with the same name from different modules into one file. Mojo does not merge them into one overloaded function, but stops with an error:
-
-```mojo
-from pkg.m1 import a
-from pkg.m3 import a      # error: import of 'a' is ambiguous
-```
-
-Import the modules instead, and call `m1.a()` and `m3.a()`, or rename one of them with `as`.
 
 ## Namespace
 
@@ -293,12 +248,12 @@ reason has been explained above. When we see that someone uses
 
 ## Write your own modules
 
-You can, of course, write your own modules in Mojo. A module in Mojo is a just
+You can, of course, write your own modules in Mojo. A module in Mojo is just a
 single `.mojo` file containing a set of constants and type aliases (defined with `comptime`), functions,
 structs, and traits.
 
 The **file name** is the module name and serves as the unique identifier for the
-module. According to the Mojo's naming convention, the module name must be in
+module. According to Mojo's naming convention, the module name must be in
 **snake_case**, namely all letters are lowercase, and words are separated by
 underscores (`_`). For example, `point.mojo`, `math_library.mojo`,
 `complex_number_2d_array.mojo`, *etc.*, are all valid module names. Sometimes,
@@ -308,177 +263,100 @@ named `int.mojo`, and the module for the `String` type is named `string.mojo`.
 
 ### A simple example
 
-Let's start with a simple example. Suppose we want to define a `Point` struct
-that represents a point in 2D space, along with some functions and methods to
-manipulate it. We write our code in a file named `point.mojo` in the
-`src/basic/packages/point_type` directory. This file (module) includes the
-following components:
+Suppose you want to keep a list of your expenses and add them up at the end of the month. We write the code in a file named `expenses.mojo`. A module like this may include the following components:
 
 1. **Docstring**: A brief description of the module and its purpose.
 1. **Imports**: Any necessary imports from other modules or packages.
-1. **Aliases**: Aliases for commonly used types or values.
-1. **Functions**: Functions that may be related to the point type.
-1. **Traits**: Traits that define common behavior for types that can be used
-   with the `Point` struct.
-1. **Structs**: The main `Point` struct that implements a point type and
-   conforms to the customized trait.
+1. **Constants and aliases**: Values and short names for types, defined with `comptime`.
+1. **Functions**: Functions that work with the types of the module.
+1. **Traits**: Common behavior of several types. We will learn about them in Chapter [Generic and traits](../advanced/generic).
+1. **Structs**: The types that the module offers.
+
+Our small module does not need imports or traits yet, and the order is up to you. The code is as follows:
+
+```mojo
+# src/basic/packages/one_file/expenses.mojo
+"""Keep a list of expenses and add them up."""
+
+comptime CURRENCY = "EUR"
+"""The currency of all amounts."""
+
+
+@fieldwise_init
+struct Expense(Copyable):
+    """One purchase."""
+
+    var day: String
+    var category: String
+    var amount: Int
+
+
+def total(expenses: List[Expense]) -> Int:
+    """Return the sum of all amounts."""
+    var result = 0
+    for e in expenses:
+        result += e.amount
+    return result
+
+
+def total_by_category(expenses: List[Expense]) -> Dict[String, Int]:
+    """Return the sum of the amounts of each category."""
+    var result: Dict[String, Int] = {}
+    for e in expenses:
+        result[e.category] = result.get(e.category, 0) + e.amount
+    return result^
+```
+
+The struct `Expense` holds one purchase, and the two functions add up a list of them. The line `comptime CURRENCY = "EUR"` defines a constant.
 
 ::: tip `comptime` keyword
 
-The `comptime` keyword is used to define **type aliases** or **value aliases**
-at compile time in Mojo. It allows you to create a new name for an existing type
-or value, making your code more readable and understandable.
+In Chapter [Structs](../basic/structs#static-methods-and-constants), we used `comptime` for a constant that belongs to a struct. At the top level of a file, it defines a constant for the whole module, and other files can import it. For example, you can define the mathematical constant pi (π) as `comptime PI = 3.14159`. The value is fixed when the program is compiled.
 
-The syntax for defining alias is `comptime Name = Type` or
-`comptime name = value`. These aliases are replaced with the actual type or
-value at compile time, so they will be constant at the runtime.
+The keyword can also give a new name to a type, e.g., `comptime Names = List[String]`. Such a name is called a **type alias**. Some types that you already know are type aliases, e.g., `Float64`, which stands for `SIMD[DType.float64, 1]`. We will come back to this in Chapter [Compile-time programming](../advanced/comptime).
 
-Usually, we define aliases for **commonly used types or values**. For example,
-the following built-in types of Mojo are actually type aliases:
-
-- `Float64` is a type alias for `SIMD[DType.float64, 1]`, which represents a
-  64-bit floating-point SIMD with size 1.
-- `Byte` and `UInt8` are both type aliases for `SIMD[DType.uint8, 1]`, which
-  represents an 8-bit unsigned integer SIMD with size 1.
-
-You can also define value aliases, which are constants that can be used
-throughout your code. For example, you can define an alias for the mathematical
-constant pi (π) as `comptime PI = 3.14159`. During compilation, this alias `PI`
-will be replaced with the value `3.14159`.
+In older code, you may see the keyword `alias` instead. It was removed in Mojo v1.1.0 (see Section [Older spellings](../advanced/comptime#older-spellings)).
 
 :::
-
-::: background Why `alias` became `comptime`
-
-Before Mojo v0.25.7, the keyword for these declarations was `alias`. In November 2025, the Mojo team announced the rename on the forum, in [Mojo change: renaming `alias` to `comptime`](https://forum.modular.com/t/mojo-change-renaming-alias-to-comptime/2430). The post says that `alias` "doesn't accurately describe what this feature does. It's not just creating aliases—it's performing compile-time computation and meta-programming." The word fits a type, e.g., `alias MyType = SomeType[T]`, but it "actively confuses" for a constant such as `alias SOLAR_MASS = 4 * PI * PI`. The post also points out that Mojo used `alias` for compile-time values but `@parameter` for the compile-time `if` and `for`, although they are related. The new word was borrowed from Zig, which "has used comptime successfully for years".
-
-The thread is long, and not everyone agreed. Forum members suggested `param`, `static`, and `@ct` instead, and one forum member wrote that `alias` has "the perfect amount of terminological strangeness", adding, "Sadly, that ship has sailed." Mojo v0.25.7 (November 2025) accepted both words, v0.26.1 began to warn on `alias`, and v1.1.0 removed it. As you will see in Chapter [Compile-time programming](../advanced/comptime.md#older-spellings), `@parameter if` and `@parameter for` were removed in the same release.
-
-:::
-
-Old code that uses `alias` now fails with a confusing error, because the compiler no longer knows the word at all:
-
-```console
-error: expressions must not appear at file scope; move this into a function body
-alias PI = 3.14159
-^
-```
-
-The code for the `point.mojo` module is as follows:
-
-```mojo
-# src/basic/packages/point_type/point.mojo
-"""
-A example module containing a `Point` struct and related structs and functions.
-"""
-
-# ===----------------------------------------------------------------------=== #
-# Imports
-# ===----------------------------------------------------------------------=== #
-from std.memory import Pointer
-import std.math
-
-# ===----------------------------------------------------------------------=== #
-# Type or value aliases known at compiled time
-# ===----------------------------------------------------------------------=== #
-comptime EightByteFloat = SIMD[DType.float64, 1]
-"""Alias for a 8-byte float (double precision)."""
-comptime PI = 3.14159
-"""Alias for the mathematical constant pi (π)."""
-
-# ===----------------------------------------------------------------------=== #
-# Functions
-# ===----------------------------------------------------------------------=== #
-
-
-def print_address(a: Point):
-    var ptr = Pointer(to=a)
-    print("Memory address of the point:", String(ptr))
-
-
-def distance[T: Distanceable](item: T) -> EightByteFloat:
-    """Calculates the distance."""
-    return item.__distance__()
-
-
-# ===----------------------------------------------------------------------=== #
-# Traits
-# ===----------------------------------------------------------------------=== #
-trait Distanceable:
-    def __distance__(self) -> Float64:
-        ...
-
-
-# ===----------------------------------------------------------------------=== #
-# Structs
-# ===----------------------------------------------------------------------=== #
-struct Point(Distanceable):
-    """A point in 2D space."""
-
-    var x: EightByteFloat
-    var y: EightByteFloat
-
-    def __init__(out self, x: EightByteFloat, y: EightByteFloat):
-        self.x = x
-        self.y = y
-
-    def __distance__(self) -> EightByteFloat:
-        """Calculates the distance from the origin (0, 0)."""
-        return std.math.sqrt(self.x * self.x + self.y * self.y)
-
-    def area(self) -> EightByteFloat:
-        """Calculates the area of a circle with this point as the radius."""
-        return PI * distance(self) * distance(self)
-```
 
 ### Use the module
 
-We can then import this module and use it in another file. For example, we
-create a file named `test_point_module.mojo` in the same directory as
-`point.mojo`. The directory structure will look like this:
+We can then import this module and use it in another file. For example, we create a file named `january.mojo` in the same directory as `expenses.mojo`:
 
 ```console
-src/basic/packages
-          └─── point_type
-               ├── point.mojo
-               └── test_point_module.mojo
+src/basic/packages/one_file
+├── expenses.mojo
+└── january.mojo
 ```
 
-We write the following code to use the functions and structs defined in the
-`point` module:
+In this file, we import the names that we need, and write down what we bought in January:
 
-```mojo norun nocheck
-# src/basic/packages/point_type/test_point_module.mojo
-import point
+```mojo norun
+# src/basic/packages/one_file/january.mojo
+from expenses import CURRENCY, Expense, total, total_by_category
 
 
-def main() raises:
-    var x: Float64 = 3.0
-    var y: Float64 = 4.0
+def main():
+    var january: List[Expense] = [
+        Expense("2027-01-02", "coffee", 4),
+        Expense("2027-01-03", "books", 35),
+        Expense("2027-01-05", "coffee", 5),
+    ]
 
-    # Create a point using the imported point module
-    var p = point.Point(x, y)
-
-    point.print_address(p)
-    print("Distance between the point and the origin:", point.distance(p))
-    print(
-        "Area of the circle with radius equal to the distance from the origin:",
-        p.area(),
-    )
+    for item in total_by_category(january).items():
+        print(item.key, item.value)
+    print("total", total(january), CURRENCY)
 ```
 
-When you run the `test_point_module.mojo` file, it will output:
-
-```console
-Memory address of the point: 0x16ef443f8
-Distance between the point and the origin: 5.0
-Area of the circle with radius equal to the distance from the origin: 78.53975
+```output mojo
+coffee 9
+books 35
+total 44 EUR
 ```
 
-This shows that we have successfully imported the `point` module and used the
-`Point` struct and its methods. Because we imported the entire `point` module,
-we have to use the `point.` prefix to access the `Point` struct and the
-`print_address()` function.
+Great, we have written and used our first module! Mojo finds it because it is in the same folder as the program that we run. This is the same as in Python.
+
+If you import the entire module with `import expenses`, you have to use the prefix `expenses.`, e.g., `expenses.total(january)`.
 
 ::: warning Global variables - Mojo vs Python
 
@@ -488,26 +366,7 @@ In Python, you can define variables at the top level of a module and import them
 error: global variables are not supported; move this into a function body or use 'comptime' to declare a constant
 ```
 
-As the message suggests, if a value never changes, you can declare it with `comptime` as a constant (see Chapter [Compile-time programming](../advanced/comptime.md)):
-
-```mojo
-# Constants (global scope)
-comptime X: Int = 10
-comptime Y: Float64 = 1.41421
-comptime Z = "Hello, Mojo!"
-```
-
-Then you can import the module and access these constants in another file:
-
-```mojo norun nocheck
-import point
-from point import Z
-
-def main():
-    print("X =", point.X)
-    print("Y =", point.Y)
-    print("Z =", Z)
-```
+As the message suggests, if a value never changes, you can declare it with `comptime` as a constant, as we did with `CURRENCY`. Other files can then import it.
 
 If a value needs to change, create it inside a function, e.g., `main()`, and pass it to other functions as an argument.
 
@@ -515,130 +374,323 @@ If a value needs to change, create it inside a function, e.g., `main()`, and pas
 
 ## Write your own packages
 
-Now we move to writing our own packages. Recall that a package in Mojo is just
-directory (folder) containing multiple modules and a `__init__.mojo` file.
-
-Let's convert our the directory `point_type` into a package. To do this, we need
-to create a file named `__init__.mojo` in the `point_type` directory. This file
-will serve as the entry point for the package.
-
-Since **Mojo v1.0.0**, this file has a job to do: it decides which modules of
-the package the outside world can see. A module that is not re-exported here
-stays private. So we write one line in it, to let `point` out:
-
-::: code-group
-
-```mojo
-"""A example package containing the `point` module."""
-
-from . import point
-```
-
-:::
-
-::: details Leaving `__init__.mojo` empty
-
-Before v1.0.0, an empty `__init__.mojo` was enough, and every module in the
-directory was reachable from outside. If you leave it empty today, the package
-still exists, but `point_type.point` is invisible and the example below fails to
-compile with:
-
-```console
-error: package 'point_type' has no declaration 'point'
-```
-
-An absolute import of the submodule, `import point_type.point`, still works and
-bypasses `__init__.mojo` altogether.
-
-:::
-
-Note that the file `test_point_module.mojo` stops working once the `point_type` directory has a `__init__.mojo` file, although we have not changed a single line of it. So we will not use it any more and test the package from outside instead. The following box explains why.
-
-::: warning `main()` function in a package
-
-You can still run a file with a `main()` function when this file **is in a package** (i.e., a directory containing a `__init__.mojo` file). However, it can no longer import the other modules of the package by their bare names. The line `import point` in `test_point_module.mojo` now fails with `error: unable to locate module 'point'`, and the relative import `from . import point` fails with `error: cannot import relative to a top-level package`. You have to write the name of the package, e.g., `from point_type import point`.
-
-:::
-
-After that, the directory `point_type` will become a valid Mojo package. You can
-import this package in another file just like you would import a module. For
-example, we can create a file named `test_point_type_package.mojo` in the
-`src/basic/packages` directory, which is at the same level as the `point_type`
-directory (package).
-
-The directory structure will look like this:
+Our module is still small. However, if you add more and more functions, you will want to split the file at some point. Recall that a package in Mojo is just a directory (folder) containing multiple modules and an `__init__.mojo` file. So let's make a folder `expenses` with three files in it:
 
 ```console
 src/basic/packages
-          ├── point_type
-          │   ├── __init__.mojo
-          │   └── point.mojo
-          └── test_point_type_package.mojo
+├── expenses
+│   ├── __init__.mojo
+│   ├── expense.mojo
+│   └── report.mojo
+└── january.mojo
 ```
 
-We write the following code in `test_point_type_package.mojo` to import the
-`point_type` package and use the `Point` struct and its methods:
+The constant and the struct go into `expense.mojo`:
+
+```mojo
+# src/basic/packages/expenses/expense.mojo
+"""The type `Expense`."""
+
+comptime CURRENCY = "EUR"
+"""The currency of all amounts."""
+
+
+@fieldwise_init
+struct Expense(Copyable):
+    """One purchase."""
+
+    var day: String
+    var category: String
+    var amount: Int
+```
+
+The two functions go into `report.mojo`. They need the type `Expense`, so this file has to import it:
+
+```mojo
+# src/basic/packages/expenses/report.mojo
+"""Functions that add up expenses."""
+
+from .expense import Expense
+
+
+def total(expenses: List[Expense]) -> Int:
+    """Return the sum of all amounts."""
+    var result = 0
+    for e in expenses:
+        result += e.amount
+    return result
+
+
+def total_by_category(expenses: List[Expense]) -> Dict[String, Int]:
+    """Return the sum of the amounts of each category."""
+    var result: Dict[String, Int] = {}
+    for e in expenses:
+        result[e.category] = result.get(e.category, 0) + e.amount
+    return result^
+```
+
+The dot in front of `expense` means "the package that this file is in". So the line takes `Expense` from the file `expense.mojo` in the same folder. This is called a **relative import**, and it is the same as in Python.
+
+The last file is `__init__.mojo`. It decides which names the package offers when you import it:
+
+```mojo
+# src/basic/packages/expenses/__init__.mojo
+"""Keep a list of expenses and add them up."""
+
+from .expense import CURRENCY, Expense
+from .report import total, total_by_category
+```
+
+Now look at the program `january.mojo`. We copy it next to the folder `expenses` and run it without changing anything:
 
 ```mojo norun
-# src/basic/packages/test_point_type_package.mojo
-import point_type
-from point_type import point
-from point_type.point import Point
+# src/basic/packages/january.mojo
+from expenses import CURRENCY, Expense, total, total_by_category
+
+
+def main():
+    var january: List[Expense] = [
+        Expense("2027-01-02", "coffee", 4),
+        Expense("2027-01-03", "books", 35),
+        Expense("2027-01-05", "coffee", 5),
+    ]
+
+    for item in total_by_category(january).items():
+        print(item.key, item.value)
+    print("total", total(january), CURRENCY)
+```
+
+```output mojo
+coffee 9
+books 35
+total 44 EUR
+```
+
+It still works, because `__init__.mojo` offers the same names as the old file `expenses.mojo`. The program does not need to know in which file of the package a function lives. Thus, you can start with a single file and turn it into a package later.
+
+---
+
+You can also reach the files inside the package. The following program does it in three ways:
+
+```mojo norun
+# src/basic/packages/three_ways.mojo
+import expenses
+from expenses import report
+from expenses.expense import Expense
+
+
+def main():
+    var january: List[Expense] = [
+        Expense("2027-01-02", "coffee", 4),
+        Expense("2027-01-03", "books", 35),
+    ]
+    print(expenses.total(january))
+    print(report.total(january))
+```
+
+```output mojo
+39
+39
+```
+
+We import the `expenses` package as a whole, and then use `expenses.total()`. We also import the module `report` from the package and use `report.total()`. Finally, we import the struct `Expense` directly from the module `expenses.expense`.
+
+However, `import expenses` alone does not give you the module `report`. If you write `expenses.report.total(january)`, you get the error `package 'expenses' has no declaration 'report'`. You need to write `import expenses.report`, or add the line `from . import report` to `__init__.mojo`.
+
+Note that this is not a lock. Every file of a package can be imported by its full name, even if `__init__.mojo` does not mention it. If a file is only for the package itself, you can put an underscore in front of its name, e.g., `_helper.mojo`. As in Python, this is a polite request to the readers of your code.
+
+::: details Leaving `__init__.mojo` empty
+
+If you leave `__init__.mojo` empty, the package offers no names of its own. The line `from expenses import total` then gives you an error:
+
+```console
+error: package 'expenses' does not contain 'total'
+```
+
+An import with the full name, e.g., `from expenses.report import total`, still works. Before Mojo v1.0.0, every module in the folder was visible after `import expenses`, so you may see packages with an empty `__init__.mojo` in older code.
+
+:::
+
+::: warning `main()` function in a package
+
+You can run a file with a `main()` function when this file **is in a package**. However, it cannot use relative imports. For example, if you add a `main()` function to `report.mojo` and run it, the line `from .expense import Expense` fails with `error: cannot import relative to a top-level package`. You have to write the name of the package, e.g., `from expenses.expense import Expense`.
+
+It is simpler to keep your programs outside the package, as we did with `january.mojo`.
+
+:::
+
+::: warning Packages - Mojo vs Python
+
+If you have written packages in Python, you will find two small differences. In both cases, `__init__` has a line such as `from .report import total`:
+
+| You want to                                   | Python                                                       | Mojo                                      |
+| --------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
+| use `expenses.report` after `import expenses` | Works, since the line in `__init__.py` also loads the module | Error, you need `import expenses.report`  |
+| run a file that has relative imports          | Only with `python -m expenses.report`                        | Not possible, use the name of the package |
+
+:::
+
+## Rules of the import system
+
+Mojo v1.0.0 changed how the compiler finds an import, and v1.1.0 made the rules stricter. You will not need the following three rules every day, but they help you to understand some error messages.
+
+### Relative imports must use `from`
+
+As in Python, you cannot write `import .report`. Mojo tells you what to write instead:
+
+```console
+error: relative imports must use 'from'; did you mean 'from . import report'?
+```
+
+A module must also import its siblings explicitly. If `report.mojo` uses `expense.Expense` without the line `from . import expense`, you get `error: use of unknown declaration 'expense'`.
+
+### `import a.b` also gives you `a`
+
+Writing `import std.math` puts both `std` and `std.math` into scope. Previously
+only the full path was available, which meant `import std` followed by
+`import std.math` was an error. Both now work, and dotted imports inside a
+function body work too.
+
+### Two imports cannot share a name
+
+Since v1.1.0, you cannot import two functions with the same name from different modules into one file. Mojo does not merge them into one overloaded function, but stops with an error:
+
+```mojo
+from pkg.m1 import a
+from pkg.m3 import a      # error: import of 'a' is ambiguous
+```
+
+Import the modules instead, and call `m1.a()` and `m3.a()`, or rename one of them with `as`.
+
+## Test your packages
+
+Let's say you made a small mistake in `total_by_category()`. Instead of adding the amount to the old sum, you wrote only the amount:
+
+```mojo norun nocheck
+    for e in expenses:
+        result[e.category] = e.amount
+```
+
+The program still compiles and runs. However, it now says that you spent 5 euros on coffee in January, not 9. If you do not check the numbers by hand, you may never notice it. Therefore, it is a good idea to write **tests**, i.e., small functions that call your code and compare the results with what you expect.
+
+In Python, you would probably use `pytest` or `unittest` for this. In Mojo, the tools are in the module `std.testing`, and a test file is an ordinary program. We write it next to the folder `expenses`:
+
+```mojo norun
+# src/basic/packages/test_expenses.mojo
+from std.testing import TestSuite, assert_equal
+
+from expenses import Expense, total, total_by_category
+
+
+def test_total() raises:
+    var expenses: List[Expense] = [
+        Expense("2027-01-02", "coffee", 4),
+        Expense("2027-01-03", "books", 35),
+    ]
+    assert_equal(total(expenses), 39)
+
+
+def test_total_of_nothing() raises:
+    assert_equal(total([]), 0)
+
+
+def test_same_category_twice() raises:
+    var expenses: List[Expense] = [
+        Expense("2027-01-02", "coffee", 4),
+        Expense("2027-01-05", "coffee", 5),
+    ]
+    assert_equal(total_by_category(expenses)["coffee"], 9)
 
 
 def main() raises:
-    var x: Float64 = 3.0
-    var y: Float64 = 4.0
-
-    # Create a point using the imported point module
-    var p = point.Point(x, y)
-    var q = Point(12, 13)
-    var r = point_type.point.Point(1, 2)
-
-    point.print_address(p)
-    point.print_address(q)
-    point.print_address(r)
-
-    print("Distance between the point and the origin:", point.distance(p))
-    print("Distance between the point and the origin:", point.distance(q))
-    print("Distance between the point and the origin:", point.distance(r))
-
-    print(
-        "Area of the circle with radius equal to the distance from the origin:",
-        p.area(),
-    )
-    print(
-        "Area of the circle with radius equal to the distance from the origin:",
-        q.area(),
-    )
-    print(
-        "Area of the circle with radius equal to the distance from the origin:",
-        r.area(),
-    )
+    TestSuite.discover_tests[__functions_in_module()]().run()
 ```
 
-You can see that we can import the `point_type` package as a whole, and then use
-`point_type.point.Point()` to call the `Point` constructor. This last form is
-the one that needs the `from . import point` line in `__init__.mojo`. We can
-also import the `point` module from the `point_type` package and use
-`point.Point()` to call the `Point` constructor. Additionally, we can import the
-`Point` struct directly from the `point_type.point` module and use it directly.
-
-When you run the `test_point_type_package.mojo` file, it will output the memory
-addresses of the points and their distances from the origin, as well as the
-areas of circles with radii equal to those distances:
+We run it with `pixi run mojo run src/basic/packages/test_expenses.mojo`, and get the following report:
 
 ```console
-Memory address of the point: 0x16afe84a8
-Memory address of the point: 0x16afe84b8
-Memory address of the point: 0x16afe84c8
-Distance between the point and the origin: 5.0
-Distance between the point and the origin: 17.69180601295413
-Distance between the point and the origin: 2.23606797749979
-Area of the circle with radius equal to the distance from the origin: 78.53975
-Area of the circle with radius equal to the distance from the origin: 983.3176699999999
-Area of the circle with radius equal to the distance from the origin: 15.707950000000002
+Running 3 tests for src/basic/packages/test_expenses.mojo
+    pass [ 0.002 ] test_total
+    pass [ 0.001 ] test_total_of_nothing
+    pass [ 0.005 ] test_same_category_twice
+--------
+Summary [ 0.007 ] 3 tests run: 3 passed , 0 failed , 0 skipped
 ```
+
+All three tests pass. Congratulations! From now on, the computer checks your sums, and you can go and have a coffee (4 euros).
+
+Let's look at the details:
+
+1. The name of a test starts with `test_`. A test takes no arguments and returns nothing, and you always have to write `raises`, even if nothing in it can raise.
+1. `assert_equal(a, b)` raises an error if the two values are different. Please do not use the `assert` statement here, because it does nothing by default (see Section [The `assert` statement](../basic/errors#the-assert-statement)).
+1. The line in `main()` collects the tests and runs them. `__functions_in_module()` gives all functions of this file, `discover_tests` picks those whose names start with `test_`, and `run()` runs them and prints the report. The values in square brackets are parameters, which we will learn in Chapter [Parameterization](../advanced/parameterization). Until then, you can copy this line into every test file.
+
+Note that `assert_equal` needs values that can be compared and printed, i.e., the struct must be `Equatable` and `Writable` (see Section [Copy and compare structs](../basic/structs#copy-and-compare-structs)). Our `Expense` is neither, so you would compare one of its fields, or add the two traits.
+
+### When a test fails
+
+What do the tests say about the mistake above? If we put it into `report.mojo` and run the tests again, we get:
+
+```console
+Unhandled exception caught during execution:
+Running 3 tests for src/basic/packages/test_expenses.mojo
+    pass [ 0.002 ] test_total
+    pass [ 0.001 ] test_total_of_nothing
+    fail [ 0.018 ] test_same_category_twice
+      At src/basic/packages/test_expenses.mojo:24:17: AssertionError: `left == right` comparison failed:
+         left: 5
+        right: 9
+--------
+Summary [ 0.020 ] 3 tests run: 2 passed , 1 failed , 0 skipped
+```
+
+The report tells you the line of the test, the value that we got (`left`), and the value that we expected (`right`). Do not worry about the words "Unhandled exception" at the top. If a test has failed, `run()` raises an error at the end, and this is why `main()` also needs `raises`.
+
+If you only want to run one test while you look for the mistake, write its name after the option `--only`:
+
+```bash
+pixi run mojo run src/basic/packages/test_expenses.mojo --only test_same_category_twice
+```
+
+### Test that an error is raised
+
+Sometimes an error is the correct result. For example, `Int("four")` should raise an error, because Mojo does not read English. You can test this with `assert_raises`:
+
+```mojo norun nocheck
+def test_not_a_number() raises:
+    with assert_raises(contains="four"):
+        _ = Int("four")
+```
+
+The test passes if the code in the `with` block raises an error whose message contains the text `four`. You can leave out `contains`, but then any error makes the test pass, also one that you did not expect.
+
+### Put the tests into their own folder
+
+In a bigger project, the tests usually have their own folder:
+
+```console
+my_project
+├── src
+│   └── expenses
+└── tests
+    └── test_expenses.mojo
+```
+
+Now the package is no longer next to the test file, and you get the error `unable to locate module 'expenses'`. The option `-I` tells Mojo where else to look. After it, you write the folder that **contains** the package, not the package itself:
+
+```bash
+pixi run mojo run -I src tests/test_expenses.mojo
+```
+
+The option `-I` must come before the name of the file. Everything after the name of the file, such as `--only`, goes to your program. You will see another way in Chapter [Matrix library in Mojo](../apply/matrix).
+
+::: warning Tests - Mojo vs Python
+
+- There is no command such as `pytest` that finds and runs all test files. You run each file with `mojo run`.
+- You write `assert_equal(a, b)`, not `assert a == b`.
+- If a test raises an error, it is reported as failed, and the other tests still run. However, if a test crashes, e.g., because an index is out of range, the whole program stops and you get no report at all. In this case, `--only` helps you to find the test. In Python, `pytest` would report an `IndexError` and go on.
+
+:::
 
 ## Precompile your packages
 
@@ -647,26 +699,20 @@ straightforward thing is to share that directory, and that is what most Mojo
 libraries do.
 
 Mojo also lets you **precompile** a package into a single file with the `.mojoc`
-extension. It is not a compiled binary; it is a bundle of the functions,
-structs, and traits of your package, with the directory structure preserved.
-Importing from a `.mojoc` file works exactly like importing from the directory,
+extension. This file contains the functions, structs, and traits of your package, and it keeps the directory structure. You cannot run it as a program. Importing from a `.mojoc` file works exactly like importing from the directory,
 and it builds faster, because the compiler does not have to read your source
 again.
 
-To precompile the `point_type` package, run the following command in the root
+To precompile the `expenses` package, run the following command in the root
 directory of `my_first_mojo_project`:
 
 ```bash
-pixi run mojo precompile src/basic/packages/point_type -o point_type.mojoc
+pixi run mojo precompile src/basic/packages/expenses -o expenses.mojoc
 ```
 
 ::: warning Do not use `.mojoc` for distribution
 
-It is tempting to think of the `.mojoc` file as the thing you upload for other
-people to download. It is not. A precompiled package is
-**tied to the exact compiler version that produced it**: loading it with a
-different version of Mojo is an error. Use it to speed up your own builds, and
-share the source directory with others.
+Do not upload the `.mojoc` file for other people to download. It only works with the same version of the compiler that produced it, and any other version of Mojo gives an error. Use it to make your own builds faster, and share the source directory with others.
 
 To publish a package properly, put it on a channel that pixi can install from,
 as we do with `decimo` and `argmojo` in Chapter
@@ -684,16 +730,103 @@ extension is `.mojoc`. The old command still runs, with a warning:
 warning: 'package' is deprecated; use 'precompile' instead
 ```
 
-Both commands now insist on the new extension. `-o point.mojopkg` gives `error: output path must have a '.mojoc' extension`. Support for `.mojopkg` files was removed in v1.1.0, so the compiler no longer finds them.
+Both commands now insist on the new extension. `-o expenses.mojopkg` gives `error: output path must have a '.mojoc' extension`. Support for `.mojopkg` files was removed in v1.1.0, so the compiler no longer finds them.
 
 :::
 
-<!-- ## Imports within your own package
+## Exercises
 
-When you write your own package, you can import other modules or packages within the package. A question arises: when there are multiple layers of directories, i.e., there are my sub-packages, how do you import modules from them?
+Now it is your turn. The files of the package are in the folder `src/basic/packages/expenses` of the example project, and you can change them as you like.
 
-The answer is that we can use either relative imports or absolute imports.
+::: tip Exercise: a new function
 
-### Relative imports
+You add a function `average()` to `report.mojo`. A program with the line `from expenses import average` does not compile. Which error do you expect, and what did you forget?
 
-### Absolute imports -->
+:::
+
+::: details Answer
+
+The error is `package 'expenses' does not contain 'average'`. The file `__init__.mojo` has to offer the new name:
+
+```mojo nocheck
+from .report import average, total, total_by_category
+```
+
+:::
+
+::: tip Exercise: which test finds it?
+
+Somebody changed the loop in `total()` as follows:
+
+```mojo norun nocheck
+    var result = 0
+    for i in range(1, len(expenses)):
+        result += expenses[i].amount
+```
+
+What is the mistake? Which of our three tests find it, and why do the others not notice anything?
+
+:::
+
+::: details Answer
+
+The loop starts from `1`, so the first expense is never added. Only `test_total` finds it:
+
+```console
+         left: 35
+        right: 39
+```
+
+An empty list has no first expense that could be forgotten, so `test_total_of_nothing` still passes. `test_same_category_twice` calls another function. This is why one test is usually not enough.
+
+:::
+
+::: tip Exercise: the largest expense
+
+Write a function `largest()` that returns the expense with the biggest amount. If the list is empty, it raises an error. Write two tests for it, one for a normal list and one for an empty list.
+
+A small hint: an `Expense` is not copied silently, so you have to return a copy with `.copy()`.
+
+:::
+
+::: details Answer
+
+To keep the answer short, the function and its tests are in the same file. In your project, you would put `largest()` into `report.mojo` and its name into `__init__.mojo`.
+
+```mojo norun
+# src/basic/packages/largest_exercise.mojo
+from std.testing import TestSuite, assert_equal, assert_raises
+
+from expenses import Expense
+
+
+def largest(expenses: List[Expense]) raises -> Expense:
+    """Return the expense with the biggest amount."""
+    if len(expenses) == 0:
+        raise Error("there are no expenses")
+    var index = 0
+    for i in range(len(expenses)):
+        if expenses[i].amount > expenses[index].amount:
+            index = i
+    return expenses[index].copy()
+
+
+def test_largest() raises:
+    var expenses: List[Expense] = [
+        Expense("2027-01-02", "coffee", 4),
+        Expense("2027-01-03", "books", 35),
+        Expense("2027-01-05", "coffee", 5),
+    ]
+    assert_equal(largest(expenses).category, "books")
+
+
+def test_largest_of_nothing() raises:
+    with assert_raises(contains="no expenses"):
+        _ = largest([])
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()
+```
+
+:::

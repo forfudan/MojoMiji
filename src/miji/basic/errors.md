@@ -685,7 +685,7 @@ def main():
         print("Cannot convert the text to an integer:", e)
 ```
 
-There is no file `divisor.txt` in our folder, so running the code gives you:
+There is no file `divisor.txt` in our folder (we will learn more about files in Chapter [Read and write files](../basic/files)), so running the code gives you:
 
 ```output mojo
 Cannot read the file: open divisor.txt: No such file or directory (os error 2)

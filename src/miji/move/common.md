@@ -560,7 +560,7 @@ import std.math
 from std.collections import Dict as BuiltInDict
 ```
 
-Note the `std.` in front of `math` and `collections`. The modules of the Mojo standard library live in the package `std`, and since Mojo v1.0.0 you have to write this prefix. Note also that `import std.math` gives you the name `std.math`, not `math`. So you write `std.math.sqrt(4.0)`, or you write `from std import math` if you prefer `math.sqrt(4.0)`. See Section [Rules of the import system](../basic/packages.md#rules-of-the-import-system) of Chapter [Modules, packages, and imports](../basic/packages.md).
+Note the `std.` in front of `math` and `collections`. The modules of the Mojo standard library live in the package `std`, and since Mojo v1.0.0 you have to write this prefix. Note also that `import std.math` gives you the name `std.math`, not `math`. So you write `std.math.sqrt(4.0)`, or you write `from std import math` if you prefer `math.sqrt(4.0)`. See Section [Standard library imports need the `std.` prefix](../basic/packages.md#std-prefix) of Chapter [Modules, packages, and imports](../basic/packages.md).
 
 ## Next step
 

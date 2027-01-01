@@ -42,7 +42,7 @@ If you know C, `comptime SIZE = 4` may remind you of `#define SIZE 4`. The diffe
 
 ## `comptime` values
 
-The simplest use of `comptime` is to give a name to a value that is known at compile time. You have seen this in Chapter [Modules, packages, and imports](../basic/packages.md), where `comptime PI = 3.14159` defines a constant and `comptime EightByteFloat = SIMD[DType.float64, 1]` defines a type alias. Let's see a few more examples:
+The simplest use of `comptime` is to give a name to a value that is known at compile time. You have seen this in Chapter [Modules, packages, and imports](../basic/packages.md), where `comptime CURRENCY = "EUR"` defines a constant. It can also give a new name to a type, which is called a type alias. Let's see a few more examples:
 
 ```mojo
 # src/advanced/comptime/comptime_values.mojo
@@ -491,9 +491,17 @@ The `comptime` keyword is relatively new. If you read Mojo code that was written
 | `alias X = ...`       | `comptime X = ...`      | `expressions must not appear at file scope; move this into a function body`         |
 | `where (cond, "msg")` | `where cond else "msg"` | No error, still accepted                                                            |
 
+::: background Why `alias` became `comptime`
+
+Before Mojo v0.25.7, the keyword for these declarations was `alias`. In November 2025, the Mojo team announced the rename on the forum, in [Mojo change: renaming `alias` to `comptime`](https://forum.modular.com/t/mojo-change-renaming-alias-to-comptime/2430). The post says that `alias` "doesn't accurately describe what this feature does. It's not just creating aliases—it's performing compile-time computation and meta-programming." The word fits a type, e.g., `alias MyType = SomeType[T]`, but it "actively confuses" for a constant such as `alias SOLAR_MASS = 4 * PI * PI`. The post also points out that Mojo used `alias` for compile-time values but `@parameter` for the compile-time `if` and `for`, although they are related. The new word was borrowed from Zig, which "has used comptime successfully for years".
+
+The thread is long, and not everyone agreed. Forum members suggested `param`, `static`, and `@ct` instead, and one forum member wrote that `alias` has "the perfect amount of terminological strangeness", adding, "Sadly, that ship has sailed." Mojo v0.25.7 (November 2025) accepted both words, v0.26.1 began to warn on `alias`, and v1.1.0 removed it. `@parameter if` and `@parameter for` were removed in the same release.
+
+:::
+
 ::: background Why `@parameter if` became `comptime if`
 
-Until Mojo v0.26.2, a compile-time `if` was written with a decorator, `@parameter`, followed by an ordinary `if`. The design proposal [Replace `@__parameter` with `comptime` Statement Modifier](https://github.com/modular/modular/blob/main/Mojo/proposals/parameter-to-comptime.md) (the file still says "Proposed", but the syntax shipped in v0.26.2) starts from the fact that the decorator "does not align with the existing `comptime` keyword" (see Chapter [Modules, packages, and imports](../basic/packages.md#a-simple-example)), and that `@parameter if` and `@parameter for` "are non-intuitive and require explanation to every newcomer to the Mojo ecosystem."
+Until Mojo v0.26.2, a compile-time `if` was written with a decorator, `@parameter`, followed by an ordinary `if`. The design proposal [Replace `@__parameter` with `comptime` Statement Modifier](https://github.com/modular/modular/blob/main/Mojo/proposals/parameter-to-comptime.md) (the file still says "Proposed", but the syntax shipped in v0.26.2) starts from the fact that the decorator "does not align with the existing `comptime` keyword" (see the box above), and that `@parameter if` and `@parameter for` "are non-intuitive and require explanation to every newcomer to the Mojo ecosystem."
 
 The proposal also lists the spellings that lost. `if comptime x > 3:` was rejected, partly because it is unclear whether an `elif` below it is also evaluated at compile time. Putting `comptime` in front of the `if` makes it clear that the whole `if`/`elif` chain is. The proposal thought about asking for `comptime` before each `elif` too, admitting that "it'd be somewhat less confusing on the screen", but kept the old behavior. This is why `comptime elif` is an error. A decorator such as `@comptime` was rejected because "decorators cannot be applied to subexpressions". New keywords such as `comptime_if` and `comptime_unroll` were "a serious contender", but the team preferred not to add several keywords when `comptime` already existed. The proposal also noted that users of Zig already know `comptime if` and `comptime for`.
 

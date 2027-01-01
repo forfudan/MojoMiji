@@ -43,25 +43,26 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [18 Structs](./basic/structs) (Similar to classes in Python)
   - [19 Pattern matching](./basic/matching) (`match` and `case`)
   - [20 Enums and unions](./basic/enums)
-  - [21 Modules and packages](./basic/packages)
-  <!-- [22 Docstrings](./basic/docstrings) (Documenting your code) -->
-  - [22 Use Python in Mojo](./basic/py4mojo)
+  - [21 Modules and packages](./basic/packages) (And how to test them)
+  <!-- [Docstrings](./basic/docstrings) (Documenting your code) -->
+  - [22 Read and write files](./basic/files)
+  - [23 Use Python in Mojo](./basic/py4mojo)
 - [PART IV: ADVANCED MOJO](./advanced/advanced)
-  - [23 Data type - SIMD](./advanced/simd)
-  - [24 Parameterization](./advanced/parameterization)
-  - [25 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
-  - [26 Generic and traits](./advanced/generic)
-  - [27 Ownership](./advanced/ownership)
-  - [28 References and pointers](./advanced/references)
-  - [29 Lifetimes and origins](./advanced/lifetimes)
+  - [24 Data type - SIMD](./advanced/simd)
+  - [25 Parameterization](./advanced/parameterization)
+  - [26 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
+  - [27 Generic and traits](./advanced/generic)
+  - [28 Ownership](./advanced/ownership)
+  - [29 References and pointers](./advanced/references)
+  - [30 Lifetimes and origins](./advanced/lifetimes)
   <!-- - [Unsafe Mojo](./advanced/unsafe) -->
   <!-- - [GPU programming](./advanced/gpu) -->
 - [PART V: APPLY MOJO](./apply/apply.md)
-  - [30 Calendar app in Mojo](./apply/calendar.md)
-  - [31 Matrix library in Mojo](./apply/matrix.md)
+  - [31 Calendar app in Mojo](./apply/calendar.md)
+  - [32 Matrix library in Mojo](./apply/matrix.md)
 - [PART VI: EXTEND MOJO](./extend/extend)
-  - [32 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
-  - [33 Multi-dimensional arrays](./extend/numojo) (With the library NuMojo)
+  - [33 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
+  - [34 Multi-dimensional arrays](./extend/numojo) (With the library NuMojo)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [Use Mojo in Python](./interop/Mojo4python) -->
   <!-- - [C interoperability](./interop/cinterop) -->

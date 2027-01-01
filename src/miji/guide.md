@@ -27,7 +27,7 @@ The following chapters are enough to write your first useful programs:
 1. [Structs](./basic/structs), which take the place of Python classes.
 1. [Use Python in Mojo](./basic/py4mojo), so that you can continue to use your Python libraries.
 
-You can come back to the other chapters of Part III later, for example, when you want to know more about [strings](./basic/string) or [error handling](./basic/errors), or when your program needs [more than one file](./basic/packages).
+You can come back to the other chapters of Part III later, for example, when you want to know more about [strings](./basic/string) or [error handling](./basic/errors), or when your program needs [more than one file](./basic/packages) or has to [read and write files](./basic/files).
 
 ## You know Rust, C++, or another compiled language
 

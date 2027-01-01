@@ -18,12 +18,6 @@ problem = "different"
 reason = "The file also measures the time."
 
 [[known]]
-chapter = "basic/packages.md"
-code = "src/basic/packages/point_type/test_point_module.mojo"
-problem = "missing"
-reason = "The file does not work after the folder becomes a package. See the chapter."
-
-[[known]]
 chapter = "basic/structs.md"
 code = "src/basic/structs/complex_number.mojo"
 problem = "different"

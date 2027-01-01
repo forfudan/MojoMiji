@@ -986,7 +986,7 @@ matmojo
     └── matrix_view.mojo
 ```
 
-The programs in `tests` no longer find the package next to them. You can tell Mojo where to look with the option `-I`, or precompile the package into a `.mojoc` file in the folder `tests`, as in Section [Precompile your packages](../basic/packages.md#precompile-your-packages) of Chapter [Modules, packages, and imports](../basic/packages.md). The two pixi tasks below do the second:
+The programs in `tests` no longer find the package next to them. You can tell Mojo where to look with the option `-I` (see Section [Test your packages](../basic/packages.md#test-your-packages)), or precompile the package into a `.mojoc` file in the folder `tests`, as in Section [Precompile your packages](../basic/packages.md#precompile-your-packages) of Chapter [Modules, packages, and imports](../basic/packages.md). The two pixi tasks below do the second:
 
 ```toml
 [tasks]

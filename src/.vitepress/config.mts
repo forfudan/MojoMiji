@@ -529,7 +529,10 @@ export default defineConfig({
               text: "21 Modules and packages", link: '/basic/packages',
             },
             {
-              text: '22 Use Python in Mojo', link: '/basic/py4mojo',
+              text: '22 Read and write files', link: '/basic/files',
+            },
+            {
+              text: '23 Use Python in Mojo', link: '/basic/py4mojo',
             }
           ],
         },
@@ -538,27 +541,27 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '23 Data type - SIMD', link: '/advanced/simd',
+              text: '24 Data type - SIMD', link: '/advanced/simd',
             },
             {
-              text: '24 Parameterization', link: '/advanced/parameterization',
+              text: '25 Parameterization', link: '/advanced/parameterization',
             },
             {
-              text: '25 Compile-time programming', link: '/advanced/comptime',
+              text: '26 Compile-time programming', link: '/advanced/comptime',
             },
             {
-              text: '26 Generic and traits', link: '/advanced/generic',
+              text: '27 Generic and traits', link: '/advanced/generic',
             },
             {
-              text: '27 Ownership',
+              text: '28 Ownership',
               link: '/advanced/ownership'
             },
             {
-              text: '28 References and pointers',
+              text: '29 References and pointers',
               link: '/advanced/references'
             },
             {
-              text: '29 Lifetimes and origins',
+              text: '30 Lifetimes and origins',
               link: '/advanced/lifetimes'
             }
           ]
@@ -568,11 +571,11 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '30 Calendar app in Mojo',
+              text: '31 Calendar app in Mojo',
               link: '/apply/calendar'
             },
             {
-              text: '31 Matrix library in Mojo',
+              text: '32 Matrix library in Mojo',
               link: '/apply/matrix'
             },
           ]
@@ -582,11 +585,11 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '32 Arbitrary-precision numbers',
+              text: '33 Arbitrary-precision numbers',
               link: '/extend/decimo'
             },
             {
-              text: '33 Multi-dimensional arrays',
+              text: '34 Multi-dimensional arrays',
               link: '/extend/numojo'
             },
           ]

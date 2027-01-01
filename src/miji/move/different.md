@@ -262,15 +262,17 @@ In addition to the differences in data types, there are some other differences
 
 Most differences are easy to notice, because Mojo gives you an error. The following lines are more dangerous. Once you have declared the variables with `var` (and the list of lists as a `List[List[Int]]`), they compile, but the result is not what you know from Python:
 
-| Code                                                      | Python                 | Mojo                |
-| --------------------------------------------------------- | ---------------------- | ------------------- |
-| `a / b`, where `a` is `7` and `b` is `2`                  | `3.5`                  | `3`                 |
-| `2 ** 64`                                                 | `18446744073709551616` | `0`                 |
-| `s.find("z") == -1`, where `s` does not contain `z`       | `True`                 | `False`             |
-| `b = a.copy()` for a list of lists, then `b[0].append(5)` | `a` also changes       | `a` does not change |
-| `i = 10`, then `for i in range(3): pass`, then `print(i)` | `2`                    | `10`                |
-| `max([1, 9])`                                             | `9`                    | `[1, 9]`            |
-| `assert x > 0`, where `x` is `-1`                         | Raises an error        | No error by default |
+| Code                                                      | Python                 | Mojo                  |
+| --------------------------------------------------------- | ---------------------- | --------------------- |
+| `a / b`, where `a` is `7` and `b` is `2`                  | `3.5`                  | `3`                   |
+| `2 ** 64`                                                 | `18446744073709551616` | `0`                   |
+| `s.find("z") == -1`, where `s` does not contain `z`       | `True`                 | `False`               |
+| `b = a.copy()` for a list of lists, then `b[0].append(5)` | `a` also changes       | `a` does not change   |
+| `i = 10`, then `for i in range(3): pass`, then `print(i)` | `2`                    | `10`                  |
+| `max([1, 9])`                                             | `9`                    | `[1, 9]`              |
+| `assert x > 0`, where `x` is `-1`                         | Raises an error        | No error by default   |
+| write to a file opened with `"r"`                         | Raises an error        | The text is lost      |
+| write to a file in a folder that does not exist           | Raises an error        | The folder is created |
 
 The reasons are as follows:
 
@@ -280,6 +282,7 @@ The reasons are as follows:
 - The variable of a `for` loop is a new variable that only exists in the loop.
 - `max()` compares its arguments with each other, but it does not look into `[1, 9]`.
 - `assert` only stops the program if you switch the check on.
+- For the last two rows, see the box in Section [Modes of files](../basic/files#modes-of-files).
 
 We will come back to these points later.
 
