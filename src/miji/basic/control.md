@@ -1074,7 +1074,7 @@ Note that the block after `else:` must leave the normal flow of the code, e.g., 
 The `range()` function is a built-in function in Mojo that generates an
 **iterator** which gives you a number at a time from a sequence of numbers. For
 example, `range(5)` will generate an iterator that gives you the numbers `0`,
-`1`, `2`, `3`, and `4` one by one. In a `for` loop, this works as in Python. However, `range(5)` in Python is not an iterator but a sequence: you can also index it and ask for its `len()`.
+`1`, `2`, `3`, and `4` one by one. In a `for` loop, this works as in Python.
 
 The `range()` function is helpful when you want to count from `0` to a certain
 number or you want to repeat a certain task for a specific number of times. An
