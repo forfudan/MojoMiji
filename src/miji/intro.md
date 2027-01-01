@@ -78,9 +78,9 @@ etc. You can read this Miji as a **complementary** resource to the
 [official Mojo manual](https://mojolang.org/docs/manual/). It is an
 independent book, not affiliated with or endorsed by Modular.
 
-In that sense, throughout this Miji, I will focus on providing concrete examples and exercises in both Python and Mojo, allowing you to easily compare the two languages. I will also draw graphs and diagrams to illustrate memory layouts or internal representations of Mojo objects, since Mojo emphasizes the importance of memory safety. In some chapters, I will compare Mojo with Rust as well, because both languages have the concept of ownership but treat it differently. Finally, I will tell you about the [pits that I fell into](./misc/tips) when I used Mojo, so that you can avoid them.
+In that sense, throughout this Miji, I will focus on providing concrete examples in both Python and Mojo, with exercises in some chapters, allowing you to easily compare the two languages. I will also draw graphs and diagrams to illustrate memory layouts or internal representations of Mojo objects, since Mojo emphasizes the importance of memory safety. In some chapters, I will compare Mojo with Rust as well, because both languages have the concept of ownership but treat it differently. Finally, I will tell you about the [pits that I fell into](./misc/tips) when I used Mojo, so that you can avoid them.
 
-To be as interactive as possible, I put a "Run" button at the top right corner of most of the code blocks, so you can run the code on the page to see the real output. You can also edit the sample code to check out anything you like, or to do the exercises.
+To be as interactive as possible, I put a "Run" button at the top right corner of most of the code blocks, so you can run the code on the page to see the real output. You can also edit the sample code to check out anything you like.
 
 You do not need to be an expert in Python to read this Miji, but you should
 either have a basic understanding of Python, such as data types, control
@@ -142,9 +142,7 @@ tomorrow. One week later, on 18 August 2026 at ModCon, Modular open-sourced the
 Mojo compiler and the whole toolchain under the Apache 2.0 license with LLVM
 exceptions^[https://www.modular.com/blog/mojo-open-source]. The standard library
 had already been open since 2024, so the entire language is now in the open.
-Note that the compiler is still written in C++ and does not yet compile itself,
-and that Modular does not accept outside contributions to the compiler yet. They
-aim to open that door by the end of 2026.
+Note that the compiler is still written in C++ and does not yet compile itself. Since September 2026, Modular also accepts contributions to the compiler from outside, starting with bug fixes^[https://forum.modular.com/t/mojo-compiler-is-open-for-open-source-contributions/3499].
 
 That said, Mojo is still a young language. Parts of it outside the stable core,
 such as the standard library and the tooling, will keep changing.

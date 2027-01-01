@@ -40,6 +40,24 @@ export default defineConfig({
       md.use(memoryPlugin)
       md.use(mdFootnote, groupIconMdPlugin)
 
+      // Code in tables may break after `.`, `(`, `[`, and `_`, for phones.
+      md.core.ruler.push("code-in-tables", (state) => {
+        let inCell = false
+        for (const token of state.tokens) {
+          if (/^t[hd]_(open|close)$/.test(token.type)) inCell = token.nesting === 1
+          if (!inCell) continue
+          for (const child of token.children ?? []) {
+            if (child.type === "code_inline") child.meta = { ...child.meta, inCell }
+          }
+        }
+      })
+      const inlineCode = md.renderer.rules.code_inline!
+      md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
+        const html = inlineCode(tokens, idx, options, env, self)
+        if (!tokens[idx].meta?.inCell) return html
+        return html.replace(/(?<=>[^<]*)([.([](?=[A-Za-z_])|(?<=[A-Za-z0-9])_(?=[A-Za-z0-9]))/g, "$1<wbr>")
+      }
+
       // --- a header line on every code block ---------------------------------
       // VitePress draws a tab bar for a `::: code-group`, and it builds that
       // bar from the fences inside the group. So a block standing on its own
@@ -636,17 +654,18 @@ export default defineConfig({
         miniSearch: {
           options: {
             // Names like `__init__` and `origin_of` are also kept as a whole.
-            // In a search (see below), only the whole name counts.
             tokenize: (text) => [
               ...text.split(/[\n\r\p{Z}\p{P}]+/u),
               ...(text.match(/\w*_\w*/g) ?? []),
             ],
           },
           searchOptions: {
-            tokenize: (text) =>
-              text.split(/\s+/).flatMap((word) =>
-                word.match(/\w*_\w*/g) ?? word.split(/[\p{Z}\p{P}]+/u),
-              ).filter(Boolean),
+            boostTerm: (term) => (term.includes("_") ? 20 : 1),
+            // Leave out the small words of a question, but no keywords.
+            processTerm: (term) =>
+              /^(a|an|the|how|what|why|does|do|can|i|of|to)$/i.test(term)
+                ? null
+                : term.toLowerCase(),
             // No typos in short words. Otherwise, `None` finds "one".
             fuzzy: (term) => (term.length > 4 ? 0.2 : false),
           },

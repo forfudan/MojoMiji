@@ -2,7 +2,7 @@ th {
   white-space: nowrap;
 }
 
-/* Tables on phones: smaller, and long code may break, so that most of them fit */
+/* Tables on phones: smaller, and code may break where config.mts puts a <wbr> */
 @media (max-width: 640px) {
   .vp-doc th,
   .vp-doc td {
@@ -19,7 +19,7 @@ th {
   .vp-doc td code {
     padding: 1px 3px;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 
@@ -32,16 +32,19 @@ th {
 }
 
 @keyframes fade-right {
-  0%, 90% { --fade: 40px; }
-  100% { --fade: 0px; }
+  from { --fade: 40px; }
+  to { --fade: 0px; }
 }
 
-@supports (animation-timeline: scroll()) {
-  .memory-scroll,
-  .vp-doc table {
-    mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
-    animation: fade-right linear;
-    animation-timeline: scroll(self inline);
+@media screen {
+  @supports (animation-timeline: scroll()) {
+    .memory-scroll,
+    .vp-doc table {
+      mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+      animation: fade-right linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: calc(100% - 40px) 100%;
+    }
   }
 }
 

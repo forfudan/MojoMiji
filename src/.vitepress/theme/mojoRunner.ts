@@ -567,7 +567,8 @@ function type(editor: HTMLTextAreaElement, text: string): void {
 
 /** Phones turn the quotes that you type into curly ones, which break the code. */
 function straightQuotes(event: InputEvent): void {
-  if (event.isComposing || !/[“”‘’]/.test(event.data ?? "")) return
+  if (event.inputType !== "insertText" || event.isComposing) return
+  if (!/[“”‘’]/.test(event.data ?? "")) return
   if (!matchMedia("(pointer: coarse)").matches) return
   event.preventDefault()
   const text = event.data!.replace(/[“”]/g, '"').replace(/[‘’]/g, "'")

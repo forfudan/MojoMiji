@@ -316,8 +316,10 @@
   color: var(--vp-code-block-color);
   caret-color: var(--miji-run);
   font-family: var(--vp-font-family-mono);
-  font-size: var(--vp-code-font-size);
-  line-height: var(--vp-code-line-height);
+  /* The same as the code itself, so that the block keeps its height. Below 16px,
+     an iPhone zooms into the page. */
+  font-size: 16px;
+  line-height: 1.4;
   tab-size: 4;
   white-space: pre;
 }
@@ -329,12 +331,5 @@
   .vp-doc .vp-code-group > .tabs > button.mojo-reset {
     height: 26px;
     padding: 0 8px;
-  }
-}
-
-/* An iPhone zooms into the page if the text of an input is smaller than 16px. */
-@media (pointer: coarse) {
-  .vp-doc [data-run] > textarea.mojo-editor {
-    font-size: 16px;
   }
 }

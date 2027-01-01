@@ -28,6 +28,7 @@ function toggleAll() {
       part.querySelector<HTMLElement>('.caret')?.click()
     }
   }
+  showCurrent()
 }
 
 async function showCurrent() {
@@ -35,7 +36,7 @@ async function showCurrent() {
   requestAnimationFrame(() => {
     const bar = sidebar()
     const item = [...(bar?.querySelectorAll('.VPSidebarItem.is-active > .item') ?? [])].pop()
-    if (!bar || !item) return
+    if (!bar || !item?.getClientRects().length) return // the part may be closed
     const top = item.getBoundingClientRect().top - bar.getBoundingClientRect().top
     if (top < 100 || top > bar.clientHeight - 60) bar.scrollTop += top - bar.clientHeight / 2
   })
@@ -58,6 +59,13 @@ watch(() => route.path, showCurrent)
     </button>
   </div>
 </template>
+
+<style>
+/* Keep a link that gets the keyboard focus out from under the button. */
+.VPSidebar {
+  scroll-padding-top: 100px;
+}
+</style>
 
 <style scoped>
 .sidebar-tools {
