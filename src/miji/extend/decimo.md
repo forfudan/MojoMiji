@@ -552,7 +552,7 @@ The last line finds the fraction closest to pi whose denominator is at most 1000
 
 ### Solve a linear system exactly
 
-In Section [The linamo library](../apply/matrix.md#the-linamo-library) of Chapter [Matrix library in Mojo](../apply/matrix.md), we solved a problem from *The Nine Chapters on the Mathematical Art* with linamo, and the results were off from the exact answer in the last digit. The exact answer is 37/4, 17/4, and 11/4. The small errors come from `Float64`. Let's see this with a simple version of Gaussian elimination, which is how the book solves the problem:
+In Section [The linamo library](../apply/matrix.md#the-linamo-library) of Chapter [Matrix library in Mojo](../apply/matrix.md), we solved a problem from *The Nine Chapters on the Mathematical Art* with linamo, and one of the results was off from the exact answer in the last digit. The exact answer is 37/4, 17/4, and 11/4. The small errors come from `Float64`. Let's see this with a simple version of Gaussian elimination, which is how the book solves the problem:
 
 ::: code-group
 

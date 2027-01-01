@@ -8,13 +8,13 @@ title: "Linear algebra in Mojo with Linamo"
 > 置上禾三秉，中禾二秉，下禾一秉，實三十九斗，於右方。中、左禾列如右方。以右行上禾遍乘中行，而以直除。  
 > -- *Jiu-Zhang Suan-Shu 九章算術 (The Nine Chapters on the Mathematical Art)*
 
-In Chapter [Matrix library in Mojo](../apply/matrix.md), we wrote `matmojo`, a small matrix package with a `Matrix` that owns its elements and a `MatrixView` that looks into them. It was enough to understand how a matrix library works. For real work, however, you need much more: fast kernels, routines such as `solve()` and `det()`, and elements other than `Float64`. In Python, you would use NumPy and its module `numpy.linalg` for this.
+In Chapter [Matrix library in Mojo](../apply/matrix.md), we wrote `matmojo`, a small matrix package with a `Matrix` that owns its elements and a `MatrixView` that looks into them. It was enough to understand how a matrix library works. For real work, however, you need much more: fast code, routines such as `solve()` and `det()`, and elements that are not built-in numbers, e.g., fractions. In Python, you would use NumPy and its module `numpy.linalg` for this.
 
-In this chapter, we will use [linamo](https://github.com/mojomath/linamo), a library of matrices and linear algebra written in pure Mojo. It starts from the same ideas as `matmojo`: a `Matrix` stores its elements in one `List`, and a `MatrixView` has strides and an offset. On top of them, it adds elements of any numeric type, fast kernels with SIMD, routines of linear algebra, and writable views. We will not repeat what you have built yourself, but focus on what a full library does differently, and on where it differs from NumPy.
+In this chapter, we will use [linamo](https://github.com/mojomath/linamo), a library of matrices and linear algebra written in Mojo. As in `matmojo`, a `Matrix` stores its elements in one `List`, and a `MatrixView` has strides and an offset, so you already know how it works inside. We will look at what you can do with it that is not possible with `matmojo`, and where it differs from NumPy.
 
 This chapter covers the following topics:
 
-- How to install linamo, and how to create and print matrices.
+- How to install linamo, how to create and print matrices, and why you cannot divide a matrix of integers with `/`.
 - How views work in linamo, and why they are safer than in NumPy.
 - How the operators and the reductions work, and the most important difference from NumPy.
 - How to solve linear systems and fit a line.
@@ -39,6 +39,8 @@ This chapter is written for linamo v0.5.0 and Mojo v1.3.0. Linamo brings decimo 
 In every program, `import linamo as la` is the only import that you need. Every type and routine is then reached as `la.<name>`, like `np.<name>` in NumPy.
 
 ## Create matrices
+
+### Create and print a matrix
 
 Let's create a few matrices, in Mojo with linamo and in Python with NumPy:
 
@@ -102,9 +104,9 @@ a has 2 rows and 3 columns
 
 The element type is written in square brackets, e.g., `la.matrix[Float64]`, in the same way as `List[Float64]`. The routines `la.zeros()` and `la.eye()` create a matrix of zeros and an identity matrix, like `np.zeros()` and `np.eye()`. When printed, a matrix starts with a line of its type and shape, and then the rows. If you need other ways to create a matrix, e.g., from a range or from random numbers, see the [user manual of linamo](https://linamo.mojo-lang.com).
 
----
+### Matrices of integers
 
-If you leave out the element type, linamo takes it from the elements of the list. This is convenient, but it has a trap:
+If you leave out the element type, linamo takes it from the elements of the list. Be careful when you write them without a decimal point, because you will then get a matrix of integers:
 
 ```mojo norun
 # src/extend/linamo/integer_matrix.mojo
@@ -141,11 +143,11 @@ You may remember from Section [Division of integers](../extend/decimo.md#divisio
 
 :::
 
-For the same reason, the routines that need a division, e.g., `la.solve()`, `la.inv()`, and `la.det()`, do not compile for a matrix of integers:
+For the same reason, the routines that need a division do not compile for a matrix of integers. For example, `la.mean()`, `la.solve()`, `la.inv()`, and `la.det()` all refuse it:
 
 ```mojo norun
 # src/extend/linamo/integer_matrix_solve.mojo
-# This code does not compile
+# This code will not compile
 import linamo as la
 
 
@@ -195,7 +197,7 @@ MatrixView[float64] 2x2, strides (3, 1), offset 1
 
 The header of the view shows the strides `(3, 1)` and the offset `1`, the same numbers as for the view `s` in Section [Slices and the transpose](../apply/matrix.md#slices-and-the-transpose) of Chapter [Matrix library in Mojo](../apply/matrix.md).
 
-There is one big difference from `matmojo`. In `matmojo`, writing one element of the matrix ends every view of it, because `__setitem__()` takes `mut self`. In linamo, writing elements keeps the views valid, so `v` shows the new values after `a[0, 1] = 20.0` and `a += 100.0`. Linamo achieves this by returning a reference from `__getitem__()`, as in the answer of the exercise in Section [Exercises on views](../apply/matrix.md#exercises-on-views) of Chapter [Matrix library in Mojo](../apply/matrix.md), so that a write to one element does not need `mut self`.
+There is one big difference from `matmojo`. In `matmojo`, writing one element of the matrix ends every view of it, because `__setitem__()` takes `mut self`. In linamo, writing elements keeps the views valid, so `v` shows the new values after `a[0, 1] = 20.0` and `a += 100.0`. Linamo achieves this by returning a reference from `__getitem__()`, as in the answer of the exercise in Section [Exercises on views](../apply/matrix.md#exercises-on-views) of Chapter [Matrix library in Mojo](../apply/matrix.md), so that a write to one element does not need `mut self`. In the same way, the in-place operators with a number, e.g., `a += 100.0`, take `ref self` instead of `mut self`.
 
 ### Writable views
 
@@ -224,7 +226,9 @@ MatrixView[float64] 2x2, strides (3, 1), offset 1
  [ 0.0  6.0 ]]
 ```
 
-`a.view_mut(Slice(0, 2), Slice(0, 2))` is a writable view of the first two columns, and `w.set(0.0)` sets all of its elements to zero. A write through a writable view also keeps the other views valid, so the read-only view `v` still works, and it sees the zero in its first column.
+`a.view_mut(Slice(0, 2), Slice(0, 2))` is a writable view of the first two columns, and `w.set(0.0)` sets all of its elements to zero. Here, `Slice(0, 2)` means the same as `0:2`. You can use the short form with the colon only in square brackets, so you have to write `Slice(0, 2)` as an argument of a method.
+
+A write through a writable view also keeps the other views valid, so the read-only view `v` still works, and it sees the zero in its first column.
 
 In NumPy, every slice is a writable view, and nothing in the code tells you so:
 
@@ -252,7 +256,7 @@ Writing `v[0, 0]` changes `a`, which is easy to forget. In linamo, the same line
 
 ::: warning Assign to a slice - linamo vs NumPy
 
-In NumPy, you can assign a number to a slice, e.g., `a[0:2, 0:2] = 9.0`. In linamo, this does not compile, because `a[0:2, 0:2]` is a read-only view. Write `a.set(Slice(0, 2), Slice(0, 2), 9.0)` or `a.view_mut(Slice(0, 2), Slice(0, 2)).set(9.0)` instead.
+In NumPy, you can assign a number to a slice, e.g., `a[0:2, 0:2] = 9.0`. In linamo, this does not compile, because `a[0:2, 0:2]` is a read-only view. Write `a.view_mut(Slice(0, 2), Slice(0, 2)).set(9.0)` instead. The shorter `a.set(Slice(0, 2), Slice(0, 2), 9.0)` also works, but it ends the other views of `a`, as we will see in the next section.
 
 :::
 
@@ -262,7 +266,7 @@ A view must not be used after its matrix gets a new block of memory, e.g., after
 
 ```mojo norun
 # src/extend/linamo/view_invalidated.mojo
-# This code does not compile
+# This code will not compile
 import linamo as la
 
 
@@ -282,12 +286,14 @@ note: origin was invalidated here
                          ^
 ```
 
-This is the same check that we saw in Section [Safety of views](../apply/matrix.md#safety-of-views) of Chapter [Matrix library in Mojo](../apply/matrix.md). To sum up, the rule is as follows:
+This is the same check that we saw in Section [Safety of views](../apply/matrix.md#safety-of-views) of Chapter [Matrix library in Mojo](../apply/matrix.md). Whether a view stays valid depends on what you do with its matrix:
 
 1. Writing elements keeps the views of a matrix valid: `a[i, j] = x`, an in-place operator with a number, e.g., `a += 1.0`, and a write through a writable view.
 1. The operations that take the whole matrix as `mut` end its views: an assignment to `a`, an in-place operator with another matrix, e.g., `a += b`, and the method `a.set()`. If you need a view after such an operation, create it again.
 
-Two more differences from NumPy are worth knowing. First, `a.transpose()` returns a new matrix, not a view. Second, as in our `matmojo`, a negative index, e.g., `a[-1, 0]`, raises an error instead of counting from the end.
+You may wonder why `a += b` ends the views, although it does not move the elements. The reason is that the compiler only looks at the signature. A method with `mut self` could replace the memory of `a`, so the compiler does not take the risk.
+
+There are two more differences from NumPy. First, `a.transpose()` returns a new matrix, not a view. Second, as in our `matmojo`, a negative index, e.g., `a[-1, 0]`, raises an error instead of counting from the end.
 
 ### Exercises on views
 
@@ -295,7 +301,7 @@ Two more differences from NumPy are worth knowing. First, `a.transpose()` return
 
 Create a 5x5 matrix of zeros, and turn it into a checkerboard of zeros and ones, starting with a one in the upper-left corner. Use writable views with a step, and no loops. Print the matrix and the number of ones.
 
-Hint: a slice can have a step, e.g., `Slice(0, 5, 2)` is the rows 0, 2, and 4.
+Hint: a slice can have a step, e.g., `Slice(0, 5, 2)` is the rows 0, 2, and 4. To count the ones, you can use `la.sum(board)`, which adds up all elements of a matrix.
 
 :::
 
@@ -325,8 +331,7 @@ Matrix[float64] 5x5
 Number of ones: 13.0
 ```
 
-The first view contains the elements at even rows and even columns, and the second one those at odd rows and odd columns. Together, they are the black squares of the board. `la.sum()` adds up all elements of a matrix.
-
+The first view contains the elements at even rows and even columns, and the second one those at odd rows and odd columns. Together, they are the black squares of the board.
 :::
 
 ## Operators and reductions
@@ -400,15 +405,17 @@ main()
 
 In linamo, `a * b` is the **matrix multiplication**, the same as `a @ b`. The element-wise multiplication is the method `a.mul(b)`. In NumPy, it is the other way around: `a * b` multiplies element by element.
 
-If you port code from NumPy, this mistake gives a wrong result for square matrices, and no error. To be safe, write `@` for the matrix multiplication, so that your code means the same thing in both libraries.
+If you port code from NumPy, be careful: for square matrices, `a * b` runs without any error, but gives another result. The same is true for `a**2`. In NumPy, it squares every element. In linamo, it is the matrix power `a @ a`, like `np.linalg.matrix_power(a, 2)`.
+
+Thus, when you port code, replace `a * b` by `a.mul(b)` and `a**2` by `a.pow(2.0)`. For the matrix multiplication, write `@`, which means the same in both libraries.
 
 :::
 
-Following the same idea, `a**2` is the matrix power `a @ a`, as `np.linalg.matrix_power()` in NumPy. The element-wise power is the method `a.pow(2.0)`.
+Note that you cannot divide two matrices with `/`. The element-wise division is the method `a.div(b)`.
 
 ### Reductions and masks
 
-A **reduction** combines many elements into fewer, e.g., a sum or a mean. Linamo has the same reductions as NumPy, and the axis is the second argument, e.g., `la.sum(x, 0)`:
+A **reduction** combines many elements into fewer, e.g., a sum or a mean. Linamo has the common reductions of NumPy, e.g., `la.sum()`, `la.prod()`, `la.mean()`, `la.min()`, and `la.max()`. Two of them have longer names: `np.std()` is `la.stddev()`, and `np.var()` is `la.variance()`. There is no median yet. The axis is the second argument, e.g., `la.sum(x, 0)`:
 
 ::: code-group
 
@@ -482,12 +489,9 @@ True False
 
 :::
 
-In this example, we can see the following things:
+Linamo has no 1-D arrays. Thus, the sums of the columns are a 1x3 matrix, i.e., one row, and the means of the rows are a 2x1 matrix, i.e., one column. NumPy gives 1-D arrays of shapes `(3,)` and `(2,)` instead.
 
-1. `la.sum(x)` adds up all elements. `la.sum(x, 0)` adds up along the rows and gives one sum for each column, and `la.mean(x, 1)` gives one mean for each row.
-1. Linamo has no 1-D arrays. A reduction along the rows gives a 1x3 matrix, i.e., one row, and a reduction along the columns gives a 2x1 matrix, i.e., one column. NumPy gives 1-D arrays of shapes `(3,)` and `(2,)` instead.
-1. A comparison with a number, e.g., `x > 4.0`, gives a **mask**, i.e., a matrix of booleans. `la.any()` and `la.all()` tell whether any or all of its elements are true.
-1. The last line subtracts the mean of each column from the column, which is explained in the box below.
+A comparison with a number, e.g., `x > 4.0`, gives a **mask**, i.e., a matrix of booleans. `la.any()` and `la.all()` tell whether any or all of its elements are true.
 
 ::: warning Broadcasting - linamo vs NumPy
 
@@ -537,7 +541,7 @@ Luo Shu is a magic square: True
 After swapping 2 and 4: False
 ```
 
-`la.sum(m, 0) == target` compares each column sum with the number `target` and gives a mask, and `la.all()` checks that all of them are true. The whole function is one expression, because the reductions do the loops for us.
+`la.sum(m, 0) == target` compares each column sum with the number `target` and gives a mask, and `la.all()` checks that all of them are true. We do not write any loop, because `la.sum()` and `la.all()` go through the elements for us.
 
 :::
 
@@ -545,7 +549,9 @@ After swapping 2 and 4: False
 
 ### Solve a linear system
 
-We have met the problem of the three kinds of millet in Section [The linamo library](../apply/matrix.md#the-linamo-library) of Chapter [Matrix library in Mojo](../apply/matrix.md) and in Section [Solve a linear system exactly](../extend/decimo.md#solve-a-linear-system-exactly) of Chapter [Arbitrary-precision numbers](../extend/decimo.md). The epigraph of this chapter is the method that *The Nine Chapters on the Mathematical Art* uses to solve it. The method arranges the numbers in columns, multiplies one column by a number, and subtracts another column from it until the numbers become zero. This is what we now call Gaussian elimination, and it is what `la.solve()` does:
+We have met the problem of the three kinds of millet in Section [The linamo library](../apply/matrix.md#the-linamo-library) of Chapter [Matrix library in Mojo](../apply/matrix.md) and in Section [Solve a linear system exactly](../extend/decimo.md#solve-a-linear-system-exactly) of Chapter [Arbitrary-precision numbers](../extend/decimo.md). Recall that three bundles of top-grade millet, two of middle-grade millet, and one of low-grade millet yield 39 *dou* of grain, and two other combinations yield 34 and 26 *dou*. How much does one bundle of each grade yield?
+
+The epigraph of this chapter is the method that *The Nine Chapters on the Mathematical Art* uses to solve it. The method arranges the numbers in columns, multiplies one column by a number, and subtracts another column from it until the numbers become zero. This is what we now call Gaussian elimination, and it is what `la.solve()` does:
 
 ::: code-group
 
@@ -599,7 +605,7 @@ True
 
 :::
 
-`la.solve(a, b)` returns the matrix `x` such that `a @ x` is `b`. When printed, a cell that is too long ends with `…`. The second print shows that the third element is in fact 2.750000000000001, while NumPy is off at the second and the third elements. Both are off only in the last digit. Thus, compare floating-point results with `la.allclose()` rather than `==`, as you would use `np.allclose()` in NumPy.
+`la.solve(a, b)` returns the matrix `x` such that `a @ x` is `b`. Thus, one bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. When printed, a cell that is too long ends with `…`. The second print shows that the third element is in fact 2.750000000000001, while NumPy is off in the second and the third elements. Both are off only in the last digits, which may be different on your computer. Thus, compare floating-point results with `la.allclose()` rather than `==`, as you would use `np.allclose()` in NumPy.
 
 ::: warning Vectors - linamo vs NumPy
 
@@ -721,7 +727,7 @@ Each chicken has one head and two feet, and each rabbit has one head and four fe
 
 ### Matrices of other element types
 
-A matrix of linamo can hold elements of any numeric type, not only the built-in numeric types such as `Int64` and `Float64`. In particular, it can hold the arbitrary-precision numbers of decimo, which we discussed in Chapter [Arbitrary-precision numbers](../extend/decimo.md). Linamo re-exports them, so `la.BInt`, `la.Decimal`, and `la.Rational` work after `import linamo as la`. The operators and routines have the same names for every element type.
+A matrix of linamo can hold elements of any numeric type, not only the built-in numeric types such as `Int64` and `Float64`. In particular, it can hold the arbitrary-precision numbers of decimo, which we discussed in Chapter [Arbitrary-precision numbers](../extend/decimo.md). Linamo re-exports them, so `la.BInt`, `la.Decimal`, and `la.Rational` work after `import linamo as la`. The basic operators and many routines work in the same way for these types.
 
 For example, the Fibonacci numbers can be computed with the power of a matrix: the upper-right element of `[[1, 1], [1, 0]]**n` is the n-th Fibonacci number. Let's compute the 100th one with 64-bit integers and with big integers:
 
@@ -770,6 +776,8 @@ int:   354224848179261915075
 
 The 100th Fibonacci number does not fit in 64 bits, so `Int64` overflows silently, and NumPy's `int64` gives the same wrong number. The matrix of `BInt` gives the correct number, which is the same as in Section [Compute with BigInt](../extend/decimo.md#compute-with-bigint) of Chapter [Arbitrary-precision numbers](../extend/decimo.md). Only the element type in the brackets is different.
 
+Recall that these numbers keep their digits on the heap, so they are not copied implicitly. If you want to store an element in a variable, write `var e = g[0, 1].copy()`.
+
 ### Exact solutions
 
 In Section [Solve a linear system exactly](../extend/decimo.md#solve-a-linear-system-exactly) of Chapter [Arbitrary-precision numbers](../extend/decimo.md), we solved the problem of the three kinds of millet with fractions, by writing the elimination ourselves. With linamo, we only need to change the element type of the matrices in Section [Solve a linear system](#solve-a-linear-system):
@@ -797,9 +805,9 @@ Decimal:  9.25000000000000000000000000 4.249999999999999999999999999 2.750000000
 Rational: 37/4 17/4 11/4
 ```
 
-Together with the result of `Float64`, they show the thread of Chapter [Arbitrary-precision numbers](../extend/decimo.md) once again. The elimination divides, e.g., by 3, and neither `Float64` nor `Decimal` can hold 1/3 or 2/3 exactly. `Float64` is off in the last of its about 16 digits. `Decimal` rounds each division to 28 significant digits by default, so it is off in the 28th digit. Only `Rational` gives the exact answer, 37/4, 17/4, and 11/4.
+We have now solved the same problem with three element types, but only one of them gives the exact answer. The elimination divides, e.g., by 3, and neither `Float64` nor `Decimal` can hold 1/3 or 2/3 exactly. `Float64` has about 16 digits and is off in the last one. `Decimal` rounds each division to 28 significant digits by default, so it is off in the 28th digit. `Rational` keeps the fractions, so it gives 37/4, 17/4, and 11/4.
 
-The exact types are much slower than `Float64`. Moreover, a few routines do not work for them, e.g., `la.lstsq()` and `la.svd()`, because they are written only for floating-point and complex elements. Thus, use `Float64` by default, and an exact type when you need the exact answer.
+`Decimal` and `Rational` are much slower than `Float64`. Moreover, not everything works for them. The operators `+`, `-`, `*`, and `@`, and routines such as `la.solve()`, `la.inv()`, `la.det()`, and `la.sum()` do. However, comparisons such as `x > 4.0`, and the routines `la.max()`, `la.allclose()`, `la.lstsq()`, `la.qr()`, and `la.svd()` do not compile. Thus, use `Float64` by default, and `Rational` when you need the exact answer.
 
 ### Exercises on element types
 
@@ -841,7 +849,7 @@ The exact element is 2800. `Float64` is correct to only 13 digits for a 4x4 matr
 
 ## Work with NumPy
 
-Linamo can exchange matrices with NumPy, which you can use from Mojo as in Chapter [Use Python in Mojo](../basic/py4mojo.md):
+Linamo can exchange matrices with NumPy, which you can use from Mojo as in Chapter [Use Python in Mojo](../basic/py4mojo.md). NumPy is not installed together with linamo, so add it to your project first, e.g., with `pixi add numpy`:
 
 ```mojo norun
 # src/extend/linamo/numpy_interop.mojo

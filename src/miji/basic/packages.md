@@ -707,9 +707,7 @@ pixi run mojo precompile src/basic/packages/expenses -o expenses.mojoc
 
 Do not upload the `.mojoc` file for other people to download. It only works with the same version of the compiler that produced it, and any other version of Mojo gives an error. Use it to make your own builds faster, and share the source directory with others.
 
-To publish a package properly, put it on a channel that pixi can install from,
-as we do with `decimo` and `argmojo` in Chapter
-[Extend Mojo](../extend/extend.md).
+To publish a package properly, put it on a channel that pixi can install from, as `decimo` and `argmojo` do.
 
 :::
 

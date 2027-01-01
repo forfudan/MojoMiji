@@ -994,11 +994,11 @@ pack = "mojo precompile src/matmojo -o tests/matmojo.mojoc"
 test = { cmd = "mojo run tests/matrix_basics.mojo", depends-on = ["pack"] }
 ```
 
-Now `pixi run test` precompiles the package and runs a test program. Remember that a `.mojoc` file only works with the version of Mojo that created it. To share the package with others, share the source code, or publish it on a channel, as we will discuss in Chapter [Extend Mojo](../extend/extend.md).
+Now `pixi run test` precompiles the package and runs a test program. Remember that a `.mojoc` file only works with the version of Mojo that created it. To share the package with others, share the source code, or publish it on a channel that pixi can install from, as decimo and linamo do.
 
 ## The linamo library
 
-Our `matmojo` has about 240 lines of code. It is enough to understand how a matrix library works, but it is far from a library for real work. [Linamo](https://github.com/mojomath/linamo) is a matrix library in pure Mojo that starts from the same ideas: a `Matrix` that owns a `List` of elements, and a `MatrixView` with strides and an offset. On top of them, it adds elements of any type, fast kernels with SIMD, routines of linear algebra, and writable views. We will use it in Chapter [Linear algebra](../extend/linamo.md), which also shows how to install it.
+Our `matmojo` has about 240 lines of code. It is enough to understand how a matrix library works, but it is far from a library for real work. [Linamo](https://github.com/mojomath/linamo) is a matrix library in Mojo that starts from the same ideas: a `Matrix` that owns a `List` of elements, and a `MatrixView` with strides and an offset. On top of them, it adds elements of any type, fast loops with SIMD, routines of linear algebra, and writable views. We will use it in Chapter [Linear algebra](../extend/linamo.md), which also shows how to install it.
 
 Let's have a first look at it, and solve a problem from *The Nine Chapters on the Mathematical Art*, a Chinese book of mathematics from about two thousand years ago. Three bundles of top-grade millet, two of middle-grade millet, and one of low-grade millet yield 39 *dou* of grain. Two, three, and one bundles yield 34 *dou*, and one, two, and three bundles yield 26 *dou*. How much grain does one bundle of each grade yield? The book solves the problem by arranging the numbers in a table and eliminating them column by column, which is what we now call Gaussian elimination. With linamo, it is one call of `solve()`:
 
