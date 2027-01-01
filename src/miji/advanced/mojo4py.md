@@ -31,7 +31,7 @@ If you mistype a name, Python tries to help you:
 NameError: name 'pritn' is not defined. Did you mean: 'print'?
 ```
 
-Python compares your word with the names that it knows, and suggests the closest one if it is close enough. Let's write a small program that does the same. We say that two words are close if we need only a few edits to turn one into the other. An edit inserts, deletes, or replaces one letter, and the smallest number of edits is called the **edit distance**. For example, the edit distance between "mojo" and "moto" is 1, because we only replace the "j" by a "t".
+Python compares your word with the names that it knows, and suggests the closest one if it is close enough. Let's write a small program that does the same. We say that two words are close if we need only a few edits to turn one into the other. An edit inserts, deletes, or replaces one letter, and the smallest number of edits is called the **edit distance**. For example, the edit distance between "mojo" and "moto" is 1, because we only replace the "j" with a "t".
 
 The function below calculates it with a table. Each cell is the edit distance between the beginnings of the two words. The result is in the last cell:
 
@@ -43,7 +43,7 @@ The function below calculates it with a table. Each cell is the edit distance be
 | **j** | 3   | 2   | 1   | **1** | 2     |
 | **o** | 4   | 3   | 2   | 2     | **1** |
 
-Let's look at the cell in the row "j" and the column "t", i.e., the distance between "moj" and "mot". There are three ways to reach it: from the cell above (1) by deleting a letter, from the cell on the left (1) by inserting a letter, or from the cell above on the left (0) by replacing "j" by "t". Each way costs one edit more, so we take the smallest one, 0 + 1 = 1. If the two letters are the same, the third way costs nothing.
+Let's look at the cell in the row "j" and the column "t", i.e., the distance between "moj" and "mot". There are three ways to reach it: from the cell above (1) by deleting a letter, from the cell on the left (1) by inserting a letter, or from the cell above on the left (0) by replacing "j" with "t". Each way costs one edit more, so we take the smallest one, 0 + 1 = 1. If the two letters are the same, the third way costs nothing.
 
 To fill a row, we only need the row above. Thus, the function keeps two lists, `previous` and `current`:
 
@@ -170,25 +170,7 @@ Do not add a `main()` function to this file. A file with `main()` is a program, 
 
 Python cannot call `edit_distance()` yet, because it does not know what a Mojo `String` or an `Int` is. We need a translator. Python only speaks `PythonObject`, and our function only speaks `String` and `Int`. The translator listens to Python, translates the two words, lets our function do the work, and translates the answer back.
 
-The translator is also a function, `py_edit_distance()`. We add it to the file, together with a second function, `PyInit_fast_words()`. The second one looks frightening, but you write it only once. For your next module, copy it and change the names:
-
-```mojo norun
-# src/advanced/mojo4py/fast_words.mojo
-def py_edit_distance(a: PythonObject, b: PythonObject) raises -> PythonObject:
-    return edit_distance(String(py=a), String(py=b))
-
-
-@export
-def PyInit_fast_words() abi(.c) -> PythonObject:
-    try:
-        var module = PythonModuleBuilder("fast_words")
-        module.def_function[py_edit_distance]("edit_distance")
-        return module.finalize()
-    except e:
-        abort(t"Cannot create the module fast_words: {e}")
-```
-
-At the top of the file, we need three imports:
+First, add three imports at the top of `fast_words.mojo`:
 
 ```mojo norun
 # src/advanced/mojo4py/fast_words.mojo
@@ -197,24 +179,40 @@ from std.python import PythonObject
 from std.python.bindings import PythonModuleBuilder
 ```
 
+The translator is also a function, `py_edit_distance()`. We add it to the end of the file, together with a second function, `PyInit_fast_words()`. The second one looks frightening, but you write it only once. For your next module, copy it and change the names:
+
+```mojo norun
+# src/advanced/mojo4py/fast_words.mojo
+def py_edit_distance(a: PythonObject, b: PythonObject) raises -> PythonObject:
+    return edit_distance(String(py=a), String(py=b))
+
+
+@export
+def PyInit_fast_words() abi(.c) -> PythonObject:  # Name of the file
+    try:
+        var module = PythonModuleBuilder("fast_words")  # Name of the file
+        module.def_function[py_edit_distance]("edit_distance")
+        return module.finalize()
+    except e:
+        abort(t"Cannot create the module fast_words: {e}")
+```
+
 In `py_edit_distance()`, `String(py=a)` works like `str(a)` in Python, and gives us a Mojo `String`. The returned `Int` is converted into a `PythonObject` implicitly.
 
-When Python imports the module, it calls `PyInit_fast_words()`. This function creates a module, puts our translator into it, and gives the module to Python. Such a module is called a Python **extension module**. The Mojo function is in the square brackets, because the compiler has to know it at compile time. The name in the parentheses, `"edit_distance"`, is the name that Python will see. If something goes wrong, `abort()` stops the program with a message. `@export` and `abi(.c)` make sure that Python can find and call the function `PyInit_fast_words()`.
-
-The name after `PyInit_` must be the same as the name of the file. Otherwise, Python does not find the function.
+When Python imports the module, it calls `PyInit_fast_words()`. This function creates a module, puts our translator into it, and gives the module to Python. Such a module is called a Python **extension module**. The Mojo function is in the square brackets, because the compiler has to know it at compile time. The name in the parentheses, `"edit_distance"`, is the name that Python will see. If something goes wrong, `abort()` stops the program with a message. `@export` and `abi(.c)` make sure that Python can find and call the function, whose name must end in the name of the file.
 
 Note that `edit_distance()` itself does not use Python at all. Thus, you can still test it and use it in your Mojo programs. We will separate the core of a program from its interface in the same way in Chapter [Calendar app in Mojo](../apply/calendar.md).
 
 ## Import the module in Python
 
-Copy `did_you_mean.py` to a new file `did_you_mean_mojo.py`. In the new file, we only replace the line `from slow_words import edit_distance` by these two lines:
+Copy `did_you_mean.py` to a new file `did_you_mean_mojo.py`. In the new file, we only replace the line `from slow_words import edit_distance` with these two lines:
 
 ```python nocheck
 import mojo.importer
 from fast_words import edit_distance
 ```
 
-The first line comes with Mojo and allows Python to import files that end in `.mojo`, too. Now run the program with `pixi run python src/advanced/mojo4py/did_you_mean_mojo.py`. Use `pixi run python` and not only `python`, because `mojo.importer` is installed in the environment of your Mojo project:
+The first line comes with Mojo and allows Python to import files that end in `.mojo`, too. Now run the program with `pixi run python src/advanced/mojo4py/did_you_mean_mojo.py`. You need `pixi run`, because `mojo.importer` is installed in the environment of your Mojo project:
 
 ```console
 Did you mean: python
@@ -225,25 +223,25 @@ Congratulations! Python has just called a function that you wrote in Mojo.
 
 You can also try other words. For example, `edit_distance("python", "mojo")` gives 5. So, from Python to Mojo, it is only five edits. This book needs a few more.
 
-The first import takes a moment, because Mojo compiles the file. The result is saved in a folder `__mojocache__`, and the next import is fast. You can add this folder to your `.gitignore`. There are two more things to know:
+The first import takes a moment, because Mojo compiles the file. The result is saved in a folder `__mojocache__`, and the next import is fast. There are two more things to know:
 
 - If you change the Mojo file, start Python again. In a notebook, restart the kernel. `importlib.reload()` still gives you the old version.
-- Put the Mojo file into a folder of its own, because `mojo.importer` reads all Mojo files in this folder and in the folders below it at every import.
+- Put the Mojo file into a folder of its own, because `mojo.importer` reads all Mojo files in this folder and in the folders below it at every import. Do not give it the name of a Python file in this folder, because Python would import that file instead, without a message.
 
 If the import does not work, the message may help you:
 
-| Message                                                            | What to do                                                                              |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `No module named 'mojo'`                                           | Run the program with `pixi run python`                                                  |
-| `Import of Mojo module failed due to compilation error`            | There is a mistake in the Mojo file. Scroll up to find the message of the Mojo compiler |
-| `no matching method in call to 'def_function'` (from the compiler) | Put the translator `py_edit_distance` into the square brackets, and not `edit_distance` |
-| `dynamic module does not define module export function`            | Use the name of the file after `PyInit_`                                                |
+| Message                                                            | What to do                                                                                                      |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `No module named 'mojo'`                                           | Run the program with `pixi run python`. In a notebook, choose the Python of your pixi environment as the kernel |
+| `Import of Mojo module failed due to compilation error`            | There is a mistake in the Mojo file. Scroll up to find the message of the Mojo compiler                         |
+| `no matching method in call to 'def_function'` (from the compiler) | Put the translator `py_edit_distance` into the square brackets, and not `edit_distance`                         |
+| `dynamic module does not define module export function`            | Use the name of the file after `PyInit_`                                                                        |
 
 ## Reserve memory for lists
 
-The Mojo function takes 54 ms, and the Python function takes 117 ms. It is only about twice as fast. Recall that the Fibonacci program in Chapter [Convert Python code into Mojo](../move/examples.md) became about 48 times as fast, although we only translated it. You may ask: what is different here? The answer is: the Fibonacci program only uses a few integers, but our function uses lists, and lists need memory on the heap.
+The Mojo function takes 54 ms, and the Python function takes 117 ms. It is only about twice as fast. Recall that the Fibonacci program in Chapter [Convert Python code into Mojo](../move/examples.md) became about 48 times as fast, although we only translated it. You may ask what is different here. The Fibonacci program only uses a few integers, but our function uses lists, and lists need memory on the heap.
 
-The problem is the list `current`, which starts with room for only one number. When it is full, `append()` has to ask for a larger block of memory and move the numbers there, as we learned in Section [Memory layout of List type](../basic/composite.md#memory-layout-of-list-type). If you print `current.capacity()`, you will see that it grows from 1 to 2, 4, 8, and 16. This happens again for every letter of the first word.
+The problem is the list `current`, which starts with room for only one number. When it is full, `append()` has to ask for a larger block of memory and move the numbers there, as we learned in Section [Memory layout of List type](../basic/composite.md#memory-layout-of-list-type). If you print `current.capacity()` for a second word of 8 letters, you will see that it grows from 1 to 2, 4, 8, and 16. This happens again for every letter of the first word.
 
 We know how many numbers the list will have. So, we can reserve the memory at the beginning:
 
@@ -252,7 +250,7 @@ var current = List[Int](capacity=len(y) + 1)
 current.append(i + 1)
 ```
 
-We can do even better. We create two lists before the loop and use them again and again. After each row, `swap()` exchanges the two lists without copying the numbers. Copy `fast_words.mojo` to a new file `faster_words.mojo`, change `fast_words` to `faster_words` everywhere in it, also in `PyInit_fast_words()`, and replace `edit_distance()` by this version:
+We can do even better. We create two lists before the loop and use them again and again. After each row, `swap()` exchanges the two lists without copying the numbers. Copy `fast_words.mojo` to a new file `faster_words.mojo`, change `fast_words` to `faster_words` everywhere in it, also in `PyInit_fast_words()`, and replace `edit_distance()` with this version:
 
 ```mojo norun
 # src/advanced/mojo4py/faster_words.mojo
@@ -273,17 +271,17 @@ def edit_distance(a: String, b: String) -> Int:
     return previous[len(y)]
 ```
 
-The following table compares the three versions with the Python function. For example, 2 means twice as fast. "Short words" is the measurement above, and "Long texts" compares two texts of about 1,000 letters:
+If you import `edit_distance` from `faster_words` in `did_you_mean_mojo.py`, the program takes about 13 ms. The following table compares the three versions with the Python function. For example, 2 means twice as fast. "Short words" is the measurement above, and "Long texts" compares two texts of about 1,000 letters:
 
-| Version                                  | Short words | Long texts |
-| ---------------------------------------- | ----------- | ---------- |
-| Translated line by line                  | 2           | 36         |
-| One new list for each row, with capacity | 5           | 57         |
-| Two lists and `swap()`                   | 9           | 63         |
+| Version                                      | Short words | Long texts |
+| -------------------------------------------- | ----------- | ---------- |
+| Translated line by line (`fast_words.mojo`)  | 2           | 36         |
+| One new list for each row, with capacity     | 5           | 57         |
+| Two lists and `swap()` (`faster_words.mojo`) | 9           | 63         |
 
-For long texts, already the first version is fast, because a list of 1,000 numbers grows only about ten times. The last version is still slower for short words than for long texts. Here, most of the time goes into the lists of code points, `x` and `y`, which also have to grow.
+For long texts, even the first version is fast, because a list of 1,000 numbers grows only about ten times. However, the last version still gains less for short words than for long texts, because most of the time now goes into the lists of code points, `x` and `y`, which also have to grow.
 
-When you rewrite a function, keep the old one. You can use it to check whether the new one gives the same results:
+When you rewrite a function, keep the old one, so that you can check whether both give the same results:
 
 ```python
 # src/advanced/mojo4py/check_words.py
@@ -307,24 +305,24 @@ All results are the same.
 
 ## Calls and errors
 
-If you call the Mojo function with wrong values, or if there is a mistake in it, other things happen than in Python:
+If you call the Mojo function with wrong values, or if there is a mistake in it, it does not always behave like the Python function:
 
 ::: warning Calls and errors - Mojo vs Python
 
-| You do this                            | Python function             | Mojo function                                         |
-| -------------------------------------- | --------------------------- | ----------------------------------------------------- |
-| Use an index that is out of range      | `IndexError`                | **The whole Python program ends**                     |
-| Pass `None` or a number as a word      | `TypeError`                 | No error. `None` becomes the text "None"              |
-| Calculate a number too large for `Int` | The right number            | No error, but a wrong number                          |
-| Forget an argument                     | `TypeError`                 | `Exception`                                           |
-| Write `raise Error("...")`             | (`raise ValueError("...")`) | `Exception` with your message                         |
-| Call `edit_distance(a="x", b="y")`     | Works                       | `TypeError`, because names of arguments are not known |
+| You do this                                                                  | Python function             | Mojo function                                           |
+| ---------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------- |
+| Use an index that is out of range                                            | `IndexError`                | **The whole Python program ends**                       |
+| Pass `None` or a number as a word                                            | `TypeError`                 | No error. `None` becomes the text "None"                |
+| Calculate a number [too large for `Int`](../basic/types.md#integer-overflow) | The right number            | No error, but a wrong number                            |
+| Forget an argument                                                           | `TypeError`                 | `Exception`                                             |
+| Write `raise Error("...")`                                                   | (`raise ValueError("...")`) | `Exception` with your message                           |
+| Call `edit_distance(a="x", b="y")`                                           | Works                       | `TypeError`, because keyword arguments are not accepted |
 
 :::
 
-The first row is the most dangerous one. As in every Mojo program, a wrong index stops the program, and here this program is Python. This means that neither `except` nor `finally` will help you, and that you lose all your variables in a notebook. Thus, check the lengths of your lists in Mojo before you use an index, and raise an error if they are wrong.
+The first row is the most dangerous one. As in every Mojo program, a wrong index stops the program, and here this program is Python. Neither `except` nor `finally` will help you, and in a notebook you lose all your variables. Thus, check your indices in Mojo before you use them, and raise an error if they are wrong, like the function `check_index()` in Chapter [Matrix library in Mojo](../apply/matrix.md#read-and-write-elements).
 
-The second row comes from our translator, since `String(py=a)` converts everything into text. If your words come from a table with missing values, remove these values first.
+The second row comes from our translator, since `String(py=a)` converts everything into text. A missing value in a pandas column often becomes the word "nan" in the same way, so remove these values first, e.g., with `dropna()`.
 
 ## Share the module with others
 
@@ -336,29 +334,29 @@ pixi run mojo build src/advanced/mojo4py/fast_words.mojo --emit shared-lib -o di
 
 A Python program in the same folder, here `dist`, can import the file `fast_words.so` without `mojo.importer`. Do not put it next to `fast_words.mojo`, because Python would then always take the `.so` file, even if it is older than your code.
 
-However, the file still needs the libraries of Mojo and looks for them in the environment of your project, which means that it does not work on a computer without Mojo. You could copy these libraries into your Python package, but you have to check first whether the license allows it. The box "Why does a compiled Mojo file need extra libraries?" in Chapter [My first Mojo program](../start/hello.md) tells you more about this. For now, the easiest way is to share the source code and to let the others install Mojo with pixi.
+However, the file still needs the libraries of Mojo from the environment of your project, so it does not work on a computer without Mojo. For now, the easiest way is to share the source code and to let the others install Mojo with pixi. The box "Why does a compiled Mojo file need extra libraries?" in Chapter [My first Mojo program](../start/hello.md) tells you more, also about the license of these libraries.
 
-If your Mojo code is a package with several files, you can still use it. The module for Python has to be one file, e.g., `fast_words.mojo`, but this file can import your package with `from my_package import ...`.
+The module for Python has to be one file. However, this file can import a Mojo package with several files, e.g., with `from my_package import ...`.
 
 ## When to use Mojo in Python
 
-Let's compare our function with two other solutions. [Numba](https://numba.pydata.org) compiles Python functions while the program is running. You only write `@njit` above the function. [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) is a library written in C++ that calculates edit distances. The numbers in the table have the same meaning as before, and all functions are called from Python for each word:
+Let's compare our function with two other solutions. [Numba](https://numba.pydata.org) compiles Python functions while the program is running. You only write `@njit` above the function. [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) is a library written in C++ that calculates edit distances. The numbers in the table have the same meaning as before, and all functions are called from Python for each word. The time to compile is not included. For Numba, it is about half a second at every start of the program, unless you use `cache=True`:
 
 | Solution                                         | Short words | Long texts  |
 | ------------------------------------------------ | ----------- | ----------- |
-| Our Mojo function with two lists                 | 9           | 63          |
+| Our Mojo function (`faster_words.mojo`)          | 9           | 63          |
 | Numba, only with `@njit`                         | 2           | 6           |
 | Numba, when the letters are converted to numbers | 7           | 63          |
 | RapidFuzz                                        | 47          | about 2,900 |
 
-RapidFuzz is much faster than our function, because it uses a better algorithm. Moreover, if you only need the closest word, the standard library of Python has `difflib.get_close_matches()`. It measures in another way, so it may find another word, or none at all. With our 20,000 short words, it is about as fast as our Mojo function with two lists, and it is already there.
+RapidFuzz is much faster than our function, because it uses a better algorithm. Moreover, if you only need the closest word, the standard library of Python has `difflib.get_close_matches()`. It measures in another way, so it may find another word, or none at all. With our 20,000 short words, it is about as fast as our Mojo function, and it is already there.
 
-A call from Python also takes some time. If you add two numbers in a loop of one million rounds, this takes 32 ms with a Python function and 45 ms with a Mojo function. Thus, a function should do enough work in each call.
+A call from Python also takes some time. Adding two numbers one million times takes 32 ms with a Python function and 45 ms with a Mojo function.
 
 Before you write a function in Mojo, you can ask the following questions:
 
 1. Is there a library that does this? Then use it.
-1. Does the function do enough work in each call? If not, move the loop into the function, too.
+1. Does the function do enough work in each call, more than adding two numbers? If not, move the loop into the function, too.
 1. Does the function mainly work with numbers and arrays? Then try Numba first, because you only add one line.
 1. Do other people have to install it with `pip`? This is not easy with Mojo yet. You can also write such a module in Rust (with PyO3) or in C++ (with pybind11), which is easier to publish today.
 
@@ -368,9 +366,7 @@ Otherwise, write the function in Mojo as we did in this chapter: translate it li
 
 ::: tip Exercise: count the differences
 
-Write a function `count_differences(a, b)` in `fast_words.mojo`. It returns the number of positions at which two words of the same length differ, e.g., 1 for "mojo" and "moto". If the words have different lengths, it raises an error. Call it from Python. Then write the same function in Python, and measure both of them with words of 8 letters. Which one is faster?
-
-Hint: you need the function, a translator, and one more line in `PyInit_fast_words()`.
+Write a function `count_differences(a, b)` in `fast_words.mojo`. It returns the number of positions at which two words of the same length differ, e.g., 1 for "mojo" and "moto". If the words have different lengths, it raises an error. Call it from Python. Then write the same function in Python, and measure both of them with words of 8 letters. Before you measure, guess which one is faster.
 
 :::
 
@@ -423,12 +419,12 @@ except Exception as e:
 Error: The words have different lengths.
 ```
 
-To measure both of them, write the same loop in Python and call each function 100,000 times. For words of 8 letters, the Python function is about twice as fast as the Mojo function. The loop is so short that most of the time goes into the two lists of code points. For two texts of 1,000 letters, the Mojo function is faster, but only about 1.5 times.
+To measure both of them, write the same loop in Python and call each function 100,000 times, with `time.perf_counter()` as in `did_you_mean.py`. For words of 8 letters, the Python function is about twice as fast as the Mojo function. The loop is so short that most of the time goes into the two lists of code points. For two texts of 1,000 letters, the Mojo function is faster, but only about 1.5 times.
 
 :::
 
 ## Next step
 
-You can also turn a Mojo struct into a Python class, accept arguments by name, or use a NumPy array without copying it. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual.
+You can also turn a Mojo struct into a Python class, accept keyword arguments, or use a NumPy array without copying it. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual.
 
 If you have read all of Part IV, the hardest part of this Miji is behind you. You do not need to remember everything, and you can always come back. In the next part, we will use what we have learned to build something: a [calendar app](../apply/calendar.md).

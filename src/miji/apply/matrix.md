@@ -218,7 +218,7 @@ The second constructor creates a matrix from a list of rows, like `numpy.array()
                 self._data.append(value)
 ```
 
-We copy the rows one by one into the single list `_data`. Since we know the number of elements in advance, we reserve the memory with `capacity=`, so that the list does not have to grow while we append. If the rows have different lengths, the input is not a matrix, and the constructor raises an error. Thus, it is a raising function, and you call it in a `try` block or in a function that raises.
+We copy the rows one by one into the single list `_data`. Since we know the number of elements in advance, we reserve the memory with `capacity=`, so that the list does not have to grow while we append (see Section [Reserve memory for lists](../advanced/mojo4py.md#reserve-memory-for-lists)). If the rows have different lengths, the input is not a matrix, and the constructor raises an error. Thus, it is a raising function, and you call it in a `try` block or in a function that raises.
 
 With this constructor, `Matrix([[1.0, 2.0], [3.0, 4.0]])` works without any type annotation. The elements decide `dtype`, as in NumPy: floating-point literals give a matrix of `Float64`, and `Matrix([[1, 2], [3, 4]])` gives a matrix of integers.
 
