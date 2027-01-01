@@ -447,7 +447,7 @@ src/basic/packages
 We write the following code to use the functions and structs defined in the
 `point` module:
 
-```mojo norun
+```mojo norun nocheck
 # src/basic/packages/point_type/test_point_module.mojo
 import point
 
@@ -499,7 +499,7 @@ comptime Z = "Hello, Mojo!"
 
 Then you can import the module and access these constants in another file:
 
-```mojo norun
+```mojo norun nocheck
 import point
 from point import Z
 

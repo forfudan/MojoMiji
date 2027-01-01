@@ -763,7 +763,7 @@ In the function body, we return the first element of the list if the list is not
 You can also write `return a[0]` without the `ref` keyword, and Mojo will
 automatically infer that it is a reference based on the return type.
 
-```mojo norun
+```mojo norun nocheck
 def main() raises:
     var lst: List[String] = ["Mojo", "is", "interesting"]
     print("The 1st item of the list is '", lst[0], "'", sep="")

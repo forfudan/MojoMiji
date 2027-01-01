@@ -155,12 +155,12 @@ abstract `function_name()` defined above, you can write:
 
 ::: code-group
 
-```mojo norun
+```mojo norun nocheck
 def main():
     var result = function_name(variable1, variable2)
 ```
 
-```python norun
+```python norun nocheck
 def main():
     result = function_name(variable1, variable2)
 ```
@@ -211,7 +211,7 @@ still be helpful for readers to quickly known the type of `c`).
 A function that may raise an error must say so, by putting the keyword `raises`
 between the argument list and the arrow:
 
-```mojo
+```mojo nocheck
 def divide(a: Int, b: Int) raises -> Int:
     if b == 0:
         raise Error("Cannot divide by zero.")
@@ -510,7 +510,7 @@ In Python, `assert` is a **statement**. The message after the comma is built
 only when the condition fails, and the flag `-O` removes the whole line from
 your program:
 
-```python
+```python nocheck
 # The f-string is built only when `index >= size`
 assert index < size, f"index {index} is out of range"
 ```

@@ -405,7 +405,7 @@ struct Pointer[
     T: AnyType,
     origin: Origin[mut=mut],
     *,
-    address_space: AddressSpace = .GENERIC,
+    address_space: AddressSpace = .generic,
 ](Comparable, ImplicitlyCopyable, Intable, Writable, ...):
     ...
 ```
@@ -619,7 +619,7 @@ shorter word (in this case, variable `a`).
 
 ## Lifetimes in returns of functions
 
-In the previous example, we create a pointer `c` in the local scope of the `main()` function that may point to either `a` or `b`. Although it works, it is somewhat tedious to write the same `Pointer[Int, origin = origin_of(a, b)]` in both the declaration and the assignment of `c`. (You cannot leave it out in the assignment: `Pointer(to=a)` has the origin `origin_of(a)`, which the compiler does not convert to `origin_of(a, b)`.)
+In the previous example, we create a pointer `c` in the local scope of the `main()` function that may point to either `a` or `b`. Although it works, it is somewhat tedious to write the type `Pointer[Int, origin = origin_of(a, b)]` by hand. (In the assignments, you can also write just `c = Pointer(to=a)`, because the compiler converts the origin `origin_of(a)` to the wider `origin_of(a, b)`. However, the declaration of `c` still needs both owners.)
 
 Mojo provides an alternative way, yet more concise and elegant, to achieve the same goal: Encapsulate the logic in a function that returns a reference (instead of a pointer) by use of the `ref` keyword.
 

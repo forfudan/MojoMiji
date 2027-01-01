@@ -314,7 +314,7 @@ This means "some type that conforms to the `Animal` trait", and it works in the 
 
 By using generic, we can now easily add new animal types without having to write new functions, as long as the new type conforms to the `Animal` trait. For example, we can add a `Dog` and a `Wolf` as follows:
 
-```mojo norun
+```mojo norun nocheck
 # `Dog` and `Wolf` are defined in the same way as `Cat`, with `(Animal)`
 def main() raises:
     var saku = Cat("Saku", "chicken")

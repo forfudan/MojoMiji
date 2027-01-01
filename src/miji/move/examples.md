@@ -533,7 +533,7 @@ In Mojo, as mentioned above, the types may have different naming conventions.
 Beside using Camel Case (e.g., `list` -> `List`), the floating-point type in
 Mojo is named as `Float64` instead of `float`.
 
-```mojo
+```mojo nocheck
 def bubble_sort(array: List[Float64]):
     ...
 ```
@@ -567,7 +567,7 @@ in the function signature. We will discuss this more in Chapter
 of the argument `array`. By doing this, we tell Mojo that we want to modify the
 variable `array` by using this function.
 
-```mojo
+```mojo nocheck
 def bubble_sort(mut array: List[Float64]):
     ...
 ```
@@ -942,7 +942,7 @@ paradigm. We will discuss more about structs in Chapter
 If we do not use inheritance, structs in Mojo are almost the same as classes in
 Python. So we can simply change the keyword `class` to `struct`:
 
-```mojo
+```mojo nocheck
 struct Triangle:
     ...
 ```
@@ -984,7 +984,7 @@ For now, we just change the docstring to use "Args" instead of "Parameters".
 Moreover, we remove the type of the arguments in the docstring, because we have
 already specified the types in the function signature:
 
-```mojo
+```mojo nocheck
 ...
 """
 Args:
@@ -1016,7 +1016,7 @@ definition. This is done by using the `var` keyword before the attribute name, a
 colon `:` and the type of the attribute. The code after the change looks like
 this:
 
-```mojo
+```mojo nocheck
 struct Triangle:
     """A struct to represent a triangle."""
 

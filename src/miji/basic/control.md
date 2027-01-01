@@ -1543,7 +1543,7 @@ For example, if we write a code to continuously calculate
 $x_i = \frac{x_{i-1} + 1}{2}$ until $x_i$ is sufficiently close to $0$, we may
 have the following code:
 
-```mojo norun
+```mojo norun nocheck
 # src/basic/control/value_not_converging.mojo
 def value_convergence(var value: Float64, tolerance: Float64 = 0.01) -> Float64:
     while value >= tolerance:
@@ -2071,7 +2071,7 @@ Two hints for you:
 
 The code below is a template for you to complete.
 
-```mojo norun
+```mojo norun nocheck
 def main():
     var start: Int = 10**18
     var sqrt_of_start: Int = 10**9
@@ -2137,7 +2137,7 @@ def main():
 #     report.print_full()
 ```
 
-```python
+```python norun nocheck
 # src/basic/control/is_prime_number.py
 def main():
     start: int = 10**18
@@ -2492,6 +2492,7 @@ print the calendar for that year. We want the following features:
     $$
     year - 1 + \left\lfloor \frac{year - 1}{4}\right\rfloor - \left\lfloor \frac{year - 1}{100}\right\rfloor + \left\lfloor \frac{year - 1}{400}\right\rfloor
     $$
+    Then divide the result by 7. The remainder is the weekday.
 1. You can make the calendar prettier by printing the borders and aligning the
    months and days properly.
 

@@ -233,6 +233,11 @@ export default defineConfig({
       // bare compiler and no package manager, so a block that imports `decimo`
       // cannot run there; and it stops a program after about twenty seconds,
       // so a deliberately slow one cannot either.
+      //
+      // Two more markers are only for tools/check_code.py, see there:
+      //   ```mojo fails   -- the code must not run
+      //   ```mojo nocheck -- the script does not run the code
+      const MARKS = ["run", "norun", "fails", "nocheck"]
       const isRunnable = (token: any): boolean => {
         const words = token.info.trim().split(/\s+/)
         const rule = RUNNABLE[words[0]]
@@ -277,7 +282,7 @@ export default defineConfig({
         const runnable = isRunnable(token)
         // Keep the markers out of the fence line, so that the highlighter
         // never sees them.
-        token.info = words.filter((w) => w !== "run" && w !== "norun").join(" ")
+        token.info = words.filter((w) => !MARKS.includes(w)).join(" ")
 
         const html = fence(tokens, idx, opts, env, self)
         if (!runnable) return html

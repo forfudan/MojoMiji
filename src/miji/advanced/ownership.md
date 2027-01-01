@@ -1227,7 +1227,7 @@ Nevertheless, it is only valid for pointers whose origin is tracked, such as `Po
 
 However, if you throw away the origin of a pointer on purpose, e.g., with `unsafe_origin_cast[MutUnsafeUntrackedOrigin]()`, the immediate destruction rule may cause trouble. In the following example, `b` points to data in `a`, but the Mojo compiler no longer knows this. Thus, `a` is destroyed immediately after its last use, and `b` becomes a dangling pointer to already freed memory.
 
-```mojo norun
+```mojo norun nocheck
 # Pseudo code
 def main():
     ...
@@ -1240,7 +1240,7 @@ def main():
 You can manually extend the lifetime of `a` by putting `var _ = a^` at the end
 of the code block.
 
-```mojo norun
+```mojo norun nocheck
 # Pseudo code
 def main():
     ...

@@ -21,6 +21,10 @@ You do not need to be an expert in Python to read this Miji, but you should eith
 
 This Miji Book is expected to be updated continuously over a long period (around five years). Many of the examples and explanations in this Miji may become outdated as Mojo evolves. Thank you in advance for your understanding and patience! If you see any errors or inaccuracies in this Miji, please feel free to open an issue. Your feedback is greatly appreciated.
 
+## Check the code
+
+After a change to a chapter or to an example, run `python3 tools/check_code.py`. It compares the code and the outputs in the book with the example files and with real runs. It needs the example repository next to this one. See the top of the script for more details.
+
 ## License
 
 The following license applies to the book Mojo Miji.

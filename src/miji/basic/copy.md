@@ -19,8 +19,7 @@ This chapter focuses on the following topics:
 ## Explicitly copy values
 
 In Mojo, you can explicitly copy the value of a variable to another variable
-using the `copy()` method. This applies to all types, including primitive types,
-composite types, and user-defined types. The syntax is as follows:
+using the `copy()` method. This applies to all the built-in types that you have met so far, and to your own structs if they conform to the trait `Copyable`. The syntax is as follows:
 
 ```mojo
 var b = a.copy()
@@ -39,12 +38,12 @@ create a new object.
 The following table summarizes the differences between Mojo's `copy()` method
 and Python's copying methods:
 
-| Item                   | Mojo            | Python                                       |
-| ---------------------- | --------------- | -------------------------------------------- |
-| How to copy explicitly | `copy()` method | `copy()` method or `copy` module             |
-| Copy behavior          | Deep copy       | Shallow copy or deep copy                    |
-| Applicable types       | All types       | Composite types only                         |
-| New object created?    | Yes             | Yes for composite types. No for simple types |
+| Item                   | Mojo                      | Python                                       |
+| ---------------------- | ------------------------- | -------------------------------------------- |
+| How to copy explicitly | `copy()` method           | `copy()` method or `copy` module             |
+| Copy behavior          | Deep copy                 | Shallow copy or deep copy                    |
+| Applicable types       | Types that are `Copyable` | Composite types only                         |
+| New object created?    | Yes                       | Yes for composite types. No for simple types |
 
 ::: tip Copy behavior
 
@@ -206,7 +205,7 @@ performance.
 
 Mojo achieves this balance by providing a shortcut, an implicit copy mechanism,
 for types that "cheap" to copy. These types include primitive types (e.g.,
-`Int`, `Float64`, `Bool`), SIMD types (e.g., `SIMD4[Int]`, `SIMD8[Float32]`),
+`Int`, `Float64`, `Bool`), SIMD types (e.g., `SIMD[DType.int, 4]`, `SIMD[DType.float32, 8]`),
 and some composite types (e.g., small structs). They are usually small in size
 and are stored on the stack. Copying these types does not involve heap
 allocation or deep copying, so it is efficient and does not lead to significant
