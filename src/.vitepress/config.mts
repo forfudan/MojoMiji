@@ -626,24 +626,29 @@ export default defineConfig({
     search: {
       provider: "local",
       options: {
-        translations: {
-          button: {
-            buttonAriaLabel: "Search",
-            buttonText: "Search",
+        // Leave out the old NuMojo pages.
+        _render(src, env, md) {
+          const html = md.render(src, env)
+          return env.relativePath.startsWith("numojo/") ? "" : html
+        },
+        // These functions are also sent to the browser, so they cannot use
+        // anything from outside.
+        miniSearch: {
+          options: {
+            // Names like `__init__` and `origin_of` are also kept as a whole.
+            // In a search (see below), only the whole name counts.
+            tokenize: (text) => [
+              ...text.split(/[\n\r\p{Z}\p{P}]+/u),
+              ...(text.match(/\w*_\w*/g) ?? []),
+            ],
           },
-          modal: {
-            displayDetails: "Display details",
-            resetButtonTitle: "Rest keywords",
-            noResultsText: "Found nothing, please use other keywords",
-            backButtonTitle: "Back",
-            footer: {
-              selectText: "Go to the page",
-              navigateText: "browse",
-              navigateDownKeyAriaLabel: "Down",
-              navigateUpKeyAriaLabel: "Up",
-              closeKeyAriaLabel: "Close",
-              closeText: "Quit search",
-            },
+          searchOptions: {
+            tokenize: (text) =>
+              text.split(/\s+/).flatMap((word) =>
+                word.match(/\w*_\w*/g) ?? word.split(/[\p{Z}\p{P}]+/u),
+              ).filter(Boolean),
+            // No typos in short words. Otherwise, `None` finds "one".
+            fuzzy: (term) => (term.length > 4 ? 0.2 : false),
           },
         },
       },
