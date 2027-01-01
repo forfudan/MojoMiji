@@ -57,7 +57,7 @@ lst2 = [-1, 2, 3]
 
 :::
 
-In Python, the program runs, and both lists are changed. In Mojo, the program does not even compile:
+In Python, the program runs, and the change is visible through both names, because there is only one list. In Mojo, the program does not even compile:
 
 ```console
 error: value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'
@@ -69,13 +69,15 @@ note: you can copy it explicitly with '.copy()'
 
 The reason is that, in Mojo, `var lst2 = lst1` would mean a copy of the whole list, which can be expensive. Mojo does not do this silently, but asks you to say what you want. You have three choices:
 
-| What you want                      | What you write           | See Section                                       |
-| ---------------------------------- | ------------------------ | ------------------------------------------------- |
-| Two independent lists              | `var lst2 = lst1.copy()` | [Explicitly copy values](#explicitly-copy-values) |
-| One list, and `lst1` is not needed | `var lst2 = lst1^`       | [Move values](#move-values)                       |
-| One list with two names            | `ref lst2 = lst1`        | [Variables in Mojo](#variables-in-mojo)           |
+| What you want                     | What you write           | See Section                                       |
+| --------------------------------- | ------------------------ | ------------------------------------------------- |
+| Two independent lists             | `var lst2 = lst1.copy()` | [Explicitly copy values](#explicitly-copy-values) |
+| One list, `lst1` no longer needed | `var lst2 = lst1^`       | [Move values](#move-values)                       |
+| One list with two names           | `ref lst2 = lst1`        | [Variables in Mojo](#variables-in-mojo)           |
 
 The third one is the closest to what Python does. Let's now see why the two languages are different.
+
+Note that we write the type `List[Int]` in Mojo. Without it, `[1, 2, 3]` is an `Array`, which has a fixed length. We will discuss this in Chapter [Data types - composite](./composite#arrays).
 
 ### Variables in Python
 
@@ -141,9 +143,8 @@ they are referring to different objects in the memory.
 Mojo, on the other hand, does not have this reference assignment behavior. When
 you do `var lst2 = lst1.copy()`, Mojo will do the following things:
 
-1. Allocate a new memory space with the type `List[Int]` at a new address, and
-   link it with the variable name `lst2`.
-1. Copy the values of `lst1` into the new memory space for `lst2`.
+1. Create a new variable `lst2` of the type `List[Int]` at a new address.
+1. Find a new place in the memory for the elements of `lst2`, and copy all the elements of `lst1` into it.
 
 This means that `lst1` and `lst2` are now referring to completely different
 memory spaces. If you change the value of `lst1`, `lst2` will not be affected,
@@ -215,10 +216,7 @@ p1 -> e1
 p2 -> e2
 ```
 
-To summarize, in Mojo, when you assign a value from one variable to another, it
-always copies the value, not the reference. This means that an
-**isolated status** is created and the two variables are independent of each
-other, changing one will not affect the other.
+To summarize, in Mojo, `=` never makes two variables share one value, as it does in Python. For simple types like `Int`, `var b = a` copies the value. For types like `List`, it does not compile, and you have to write `.copy()` or `^`. After a copy, the two variables are in an **isolated status**: they are independent of each other, and changing one will not affect the other.
 
 If you still want to create a reference to an existing variable, you can use the
 `ref` keyword. This is similar to Python's reference assignment. For example,
@@ -241,6 +239,8 @@ lst1 = [-1, 2, 3]
 lst2 = [-1, 2, 3]
 ```
 
+There is one important difference from Python. In Python, `lst2 = [7, 8]` would put the sticker `lst2` onto a new list, and `lst1` would not change. In Mojo, `lst2` is always another name of `lst1`, so `lst2 = [7, 8]` also replaces the value of `lst1`.
+
 We will discuss more about "copy at assignment" in Chapter
 [Ownership](../advanced/ownership#four-statuses-of-ownership), and we will also
 see how the reference system works in Mojo in Chapter
@@ -260,20 +260,17 @@ as the original object. This means that after copying, the two variables will
 refer to different memory locations (different objects), and changing one will
 not affect the other.
 
-Mojo's `copy()` method is similar to Python's `copy.deepcopy()` function,
-`copy.copy()` function, or the `copy()` method for **composite** types. For
-primitive types like integers, floats, and booleans, Python does not necessarily
-create a new object.
+Mojo's `copy()` method is similar to Python's `copy.deepcopy()` function: it copies every level of the value, which is called a **deep copy**. Be careful that the `copy()` method of a Python list and the function `copy.copy()` make a **shallow copy**: only the outer list is new, and the objects in it are still shared. For example, if `m = [[1, 2], [3, 4]]` and `s = m.copy()`, then `m[0][0] = -1` also changes `s` in Python, but not in Mojo.
 
 The following table summarizes the differences between Mojo's `copy()` method
 and Python's copying methods:
 
-| Item                   | Mojo                      | Python                                       |
-| ---------------------- | ------------------------- | -------------------------------------------- |
-| How to copy explicitly | `copy()` method           | `copy()` method or `copy` module             |
-| Copy behavior          | Deep copy                 | Shallow copy or deep copy                    |
-| Applicable types       | Types that are `Copyable` | Composite types only                         |
-| New object created?    | Yes                       | Yes for composite types. No for simple types |
+| Item                   | Mojo                      | Python                                                                      |
+| ---------------------- | ------------------------- | --------------------------------------------------------------------------- |
+| How to copy explicitly | `copy()` method           | `copy()` method or `copy` module                                            |
+| Copy behavior          | Deep copy                 | Shallow (`copy()`, `copy.copy()`) or deep (`copy.deepcopy()`)               |
+| Applicable types       | Types that are `Copyable` | `copy()` method: lists, dictionaries, sets. `copy` module: nearly all types |
+| New object created?    | Yes                       | Yes for lists, dictionaries, and sets. No for simple types                  |
 
 ::: tip Copy behavior
 
@@ -413,7 +410,7 @@ performance.
 Mojo achieves this balance by providing a shortcut, an implicit copy mechanism,
 for types that are "cheap" to copy. These types include primitive types (e.g.,
 `Int`, `Float64`, `Bool`), SIMD types (e.g., `SIMD[DType.int, 4]`, `SIMD[DType.float32, 8]`),
-and some composite types (e.g., small structs). They are usually small in size
+and some composite types (e.g., small structs that conform to the trait `ImplicitlyCopyable`). They are usually small in size
 and are stored on the stack. Copying these types does not involve heap
 allocation or deep copying, so it is efficient and does not lead to significant
 performance overhead.
@@ -447,43 +444,7 @@ discuss traits in Chapter [Generic and traits](../advanced/generic).
 
 :::
 
-The following code illustrates how to implicitly copy values between variables
-in Mojo.
-
-```mojo
-# src/basic/copy/implicit_copy_between_variables.mojo
-def main():
-    var a = 1
-    var b = a  # Implicitly copy the value of `a` into a new variable `b`
-    # By default, this is the same as `var b = a.copy()`
-    print("a =", a)
-    print("b =", b)
-    print(
-        "a and b has the same address:",
-        Pointer(to=a) == Pointer(to=b),
-    )
-
-    var str1: String = "Hello"
-    var str2 = (
-        str1  # Implicitly copy the value of `str1` into a new variable `str2`
-    )
-    # By default, this is the same as `var str2 = str1.copy()`
-    print("str1 =", str1)
-    print("str2 =", str2)
-    print(
-        "str1 and str2 has the same address:",
-        Pointer(to=str1) == Pointer(to=str2),
-    )
-```
-
-```output mojo
-a = 1
-b = 1
-a and b has the same address: False
-str1 = Hello
-str2 = Hello
-str1 and str2 has the same address: False
-```
+We have seen an example in Section [Assign values between variables](./variables#assign-values-between-variables) of Chapter [Variables](./variables): after `var b = a`, the two variables have the same value, but different addresses.
 
 For composite types like lists, dictionaries, or user-defined structs that are not implicitly copyable, you cannot use the assignment operator `=` to copy their values. You get the error that we have seen at the beginning of this chapter, and you have to call the `copy()` method explicitly.
 
@@ -518,21 +479,13 @@ The following table summarizes the syntax `b = a^`:
 | New memory allocated?  | Yes                              | Not for the elements       |
 | Original variable name | Remains valid                    | Becomes uninitialized      |
 
-::: tip Move behavior
-
-The move behavior is defined in the **move constructor** of the type, written `__init__(*, deinit move: Self)`. If you do not write one, Mojo provides a default one that moves each field. Note that the argument name must be `move` so as to be a legal move constructor.
-
-Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you rarely have to think about this. If you want a type that must *not* be moved, say so with `not Movable` in its definition, e.g., `struct Lock(not Movable):`. Using `^` on such a value is then an error.
-
-:::
-
 ::: warning Using a variable after moving it is an error
 
 After you move a list, a string, or another composite value out of a variable with `^`, the variable has no value. Using it again is an error, and the compiler tells you so. Try to run the following code:
 
 ```mojo fails
 def main():
-    var a = [1,2,3]
+    var a: List[Int] = [1, 2, 3]
     var b = a^   # `a` is moved into `b` and has no value afterwards
     print(a)     # This does not compile
 ```
@@ -548,7 +501,7 @@ copy:
 
 ```mojo
 def main():
-    var a = [1,2,3]
+    var a: List[Int] = [1, 2, 3]
     var b = a.copy()   # `a` is still yours afterwards
     var c = a^         # `a` is gone from here on
     print(b, c)
@@ -651,26 +604,21 @@ element type be movable. So a type of yours that models a unique resource, and
 deliberately cannot be copied, can now live in a `List`. Before, putting a value
 in a container forced that value, and everything inside it, to become copyable.
 
-`String` is somewhat special because it allows both implicit copy and move
-operations. This is because `String` is so common used while can both be
-allocated on the stack (small strings) or on the heap (large strings). Thus, it
-is designed to be both implicitly copyable and movable.
+`String` is somewhat special because it allows both implicit copy and move operations. A long `String` keeps its bytes on the heap, like a `List`, but it is still cheap to copy: the copy shares the bytes with the original, and they are only copied when one of the two is changed.
 
-::: tip SIMD is implicitly copyable
+::: tip Small types are not always implicitly copyable
 
-Small, stack-based data types in Mojo are always implicitly copied, including
-SIMD types. This can make Mojo faster than Rust in some computations
-(Pass-by-ref consumes more than direct copying, as detailed in this article:
-[Should Small Rust Structs be Passed by-copy or by-borrow?](https://www.forrestthewoods.com/blog/should-small-rust-structs-be-passed-by-copy-or-by-borrow/)).
+Being small or being on the stack is not enough to be copied with `=`. The type must conform to the trait `ImplicitlyCopyable`, as `Int`, `Float64`, and the SIMD types do. For example, an `Array` of three integers is on the stack, but you still have to write `.copy()`. This is similar to Rust, where a type must implement the trait `Copy`.
 
-The topic of ownership will be further explained in Chapter
-[Ownership](../advanced/ownership#transfer-a-value).
+The topic of ownership will be further explained in Chapter [Ownership](../advanced/ownership#transfer-a-value).
 
 :::
 
 ---
 
 You may ask: is a list also copied when you pass it to a function? The answer is **no**. By default, a function in Mojo only borrows the value. It can read the list, but it neither copies nor changes it. Thus, you need neither `.copy()` nor `^` to pass a long list to a function. We will discuss this in Chapter [Functions](../basic/functions#keyword-imm).
+
+The same rules apply to an element of a list. If `m` is a `List[List[Int]]`, then `var row = m[0]` is an error. Write `var row = m[0].copy()` to get a row of your own, or `ref row = m[0]` to read and change the row inside `m`.
 
 ## Copy or move value (Rust vs Mojo)
 
@@ -739,10 +687,9 @@ time for move operations.
 
 ## Copy constructor and the `copy()` method
 
-This section is about the copy behavior of your own types. If you have not read Chapter [Structs](./structs) yet, you can skip it and come back later.
+This section is about the copy behavior of your own types. If you have not read Chapter [Structs](./structs) yet, go directly to the [Exercises](#exercises) and come back later.
 
-In the sections above, we see that `var b = a` and `var b = a.copy()`
-always give the same result. You may then think that they are two ways to write
+We have seen that, for types like `Int` and `String`, `var b = a` and `var b = a.copy()` always give the same result. You may then think that they are two ways to write
 the same thing. This is not true. They call two different functions of a type:
 
 - `var b = a` calls the **copy constructor** of the type, which is written as
@@ -750,7 +697,9 @@ the same thing. This is not true. They call two different functions of a type:
 - `var b = a.copy()` calls the **`copy()` method** of the type, which is
   written as `copy(self) -> Self`.
 
-If you do not write these two functions yourself, Mojo will create them for you. The copy constructor copies the value of each field of the object, one by one. The `copy()` method simply calls the copy constructor. This is why the two ways always give the same result for the built-in types. It is also why a copy of a built-in type behaves like a deep copy: each field is copied in the same way, and this repeats for the fields of the fields. Note that a `String` saves some work here: the copy shares the bytes of the original until one of the two is changed.
+If your type conforms to the trait `Copyable`, e.g., `struct Date(Copyable):`, and you do not write these two functions yourself, Mojo will create them for you. The copy constructor copies the value of each field of the object, one by one. The `copy()` method simply calls the copy constructor. This is why the two ways always give the same result for the built-in types.
+
+Whether such a copy is deep depends on the fields. If a field is a `List`, its own copy constructor is called, and it copies the elements to a new place on the heap. If a field is a pointer, only the address is copied, and both objects share the same data.
 
 You can also write these two functions yourself. If you do so, you have to make
 sure that they behave in the same way. Mojo does not check this for you. The
@@ -803,10 +752,10 @@ behaviors for them.
 Which function Mojo actually calls follows a fallback chain. The table below
 summarizes it:
 
-| Syntax             | Mojo first looks for                    | If not defined, fall back to                           | If still not defined                         |
-| ------------------ | --------------------------------------- | ------------------------------------------------------ | -------------------------------------------- |
-| `var b = a`        | `def __init__(out self, *, copy: Self)` | Auto field-by-field deep copy, if `ImplicitlyCopyable` | Compilation error                            |
-| `var b = a.copy()` | `def copy(self) -> Self`                | `def __init__(out self, *, copy: Self)`                | Auto field-by-field deep copy, if `Copyable` |
+| Syntax             | Mojo first looks for                    | If not defined, fall back to                           | If still not defined                    |
+| ------------------ | --------------------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| `var b = a`        | `def __init__(out self, *, copy: Self)` | Auto field-by-field copy, if `ImplicitlyCopyable`      | Compilation error                       |
+| `var b = a.copy()` | `def copy(self) -> Self`                | `def __init__(out self, *, copy: Self)`, if `Copyable` | Auto field-by-field copy, if `Copyable` |
 
 Note that `var b = a` always requires the type to conform to the
 `ImplicitlyCopyable` trait. If a type is only `Copyable`, then `var b = a` does
@@ -916,6 +865,14 @@ let Mojo create the `copy()` method for you. In this way, `var b = a` and
 
 :::
 
+::: tip Move constructor
+
+There is also a **move constructor**, `__init__(out self, *, deinit move: Self)`, which is called by `var b = a^`. Note that the argument name must be `move`. If you do not write one, Mojo provides a default one that moves each field.
+
+Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you rarely have to think about this. If you want a type that must *not* be moved, say so with `not Movable` in its definition, e.g., `struct Lock(not Movable):`. Using `^` on such a value is then an error.
+
+:::
+
 ## Exercises
 
 ::: tip Exercise: a copy and a reference
@@ -967,7 +924,7 @@ def main():
 
 ::: details Answer
 
-The error is in the line `print(name, scores)`. The value of `scores` has been moved into `other_scores`, so `scores` has no value any more. `name` is fine, because a `String` is implicitly copied by `=`. Since we need both lists, we have to copy the list instead of moving it:
+The error is in the line `print(name, scores)`. The value of `scores` has been moved into `other_scores`, so `scores` has no value any more. `name` is fine, because a `String` is implicitly copied by `=`. We want to use both names afterwards, so we copy the list instead of moving it:
 
 ```mojo
 # src/basic/copy/move_exercise.mojo
@@ -984,5 +941,7 @@ def main():
 Ada [90, 85]
 Ada [90, 85]
 ```
+
+`ref other_scores = scores` also works here. However, there is then only one list with two names, so a later change of `scores` also appears in `other_scores`.
 
 :::
