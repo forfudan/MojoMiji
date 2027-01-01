@@ -1238,7 +1238,7 @@ def main():
 
 However, a function that you define outside `main()` cannot see the variables of `main()`. You have to pass them in as arguments. Mojo also has no global variables, but you can define a constant outside all functions with the keyword `comptime`, e.g., `comptime PI = 3.14159` (see Chapter [Modules and packages](../basic/packages)).
 
-Do not confuse the scope of a variable with its **lifetime**. The scope is the region of code where you can use the name. The lifetime is how long the value exists, and it is often shorter, because Mojo destroys a value right after its last use. This is a very important concept in Mojo, and we will discuss it in detail in Chapter [Lifetimes and origins](../advanced/lifetimes).
+Do not confuse the scope of a variable with its **lifetime**. The scope is the region of code where you can use the name. The lifetime is how long the value exists, and it is often shorter, because Mojo destroys a value right after its last use. This is a very important concept in Mojo. We will see it in action in Section [A first look at the life of a value](../advanced/ownership#a-first-look-at-the-life-of-a-value) of Chapter Ownership, and discuss it in detail in Chapter [Lifetimes and origins](../advanced/lifetimes).
 
 ## Re-declaring variables in nested scopes
 

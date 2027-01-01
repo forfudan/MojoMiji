@@ -86,7 +86,7 @@ of a function. The keyword `ref` is used to create a reference in the local
 scope, to return a reference from a function, or to declare an argument whose
 mutability comes from its origin.
 
-In the early days of Mojo, these conventions had other names. If you meet them in older code, the box below tells you where they came from and when they changed.
+As an "archaeologist", I always like to track the history of the changes in the language. In the early days of Mojo, these conventions had other names. If you meet them in older code, the box below tells you where they came from and when they changed.
 
 ::: background How `borrowed` and `inout` became `imm` and `mut`
 
