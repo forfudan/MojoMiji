@@ -23,7 +23,11 @@ This Miji Book is expected to be updated continuously over a long period (around
 
 ## Check the code
 
-After a change to a chapter or to an example, run `python3 tools/check_code.py`. It compares the code and the outputs in the book with the example files and with real runs. It needs the example repository next to this one. See the top of the script for more details.
+You can use the following command to check whether the code and the outputs in the book are still correct. You need to clone the [example repository](https://github.com/forfudan/my-first-mojo-project) into the same parent folder first.
+
+```bash
+python3 tools/check_code.py
+```
 
 ## License
 

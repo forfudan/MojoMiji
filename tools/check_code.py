@@ -1,54 +1,47 @@
 #!/usr/bin/env python3
-"""Check the code blocks of the Miji against reality.
+"""Check the code blocks of the Miji.
 
-The script `verify.sh` of the example repository runs the example FILES. Run it
-first. This script checks what is printed in the BOOK:
+This script runs the Mojo and Python code in the book and compares the results
+with the outputs printed in the book. If a block starts with a path, for example,
+`# src/basic/hello.mojo`, it is also compared with that file in the example
+repository. To test the example files themselves, run `verify.sh` there.
 
-1. A block that names a file in its first line (`# src/...`) must agree with
-   that file in the example repository.
-2. A block is run, and its real output is compared with the output block that
-   follows it in the book. If the block is a part of a file, the file is run.
-3. A block that fails must say so: either the message of the compiler is printed
-   below it or quoted in the text of the section, or the block is marked with
-   `fails`. Both are verified. The same is true for unexpected warnings.
-
-Words after the language mark a block. Readers do not see them:
-
-    ```mojo fails      The code must not run. If it does, this is a problem.
-    ```mojo nocheck    Do not run the code here, e.g., because it never ends.
-
-The marks `run` and `norun` are only for the Run button of the website (see
-src/.vitepress/config.mts). This script ignores them.
-
-A block without `main()` is tried inside of a `main()`. If this does not work,
-e.g., because it uses names from another block, the script looks for the same
-lines in the example files. What is still left is a fragment. Fragments are
-counted and listed with `-v`, so that nobody believes that they were checked.
-
-Usage (from the root of this repository, with Python 3.11 or later):
+Usage (Python 3.11 or later):
 
     python3 tools/check_code.py                    # the whole book
     python3 tools/check_code.py basic/control.md   # one chapter
     python3 tools/check_code.py basic apply        # two parts
-    python3 tools/check_code.py --files-only       # only point 1, needs no Mojo
+    python3 tools/check_code.py --files-only       # only compare with the files
 
-For a new version of Mojo, save a run with the old version, update the example
-repository, and compare. This is important, because a fragment that used to work
-and now fails is not a problem in the report, but it is shown by `--compare`:
-
-    python3 tools/check_code.py --save /tmp/old.json
-    python3 tools/check_code.py --compare /tmp/old.json
-
-The example repository is expected next to this one, in
-`../my-first-mojo-project`. Use `--repo` for another place. The script does not
-change files in either repository. If `mojo` is not on the PATH, the pixi
+The example repository should be next to this one (`../my-first-mojo-project`).
+Otherwise, set the path with `--repo`. If `mojo` is not on the PATH, the pixi
 environment of the example repository is used.
 
-Blocks that differ on purpose are listed in `tools/check_code.toml`, each with
-a reason. An entry that is no longer needed is reported, too.
+If a block does not compile or raises an error, the message should be in the same
+section of the book. Otherwise, mark the block with `fails`. The marks are not
+shown on the website:
 
-Exit code: 0 if the book agrees with reality, 1 if not, 2 if the script cannot
-do its work (e.g., the example repository is missing).
+    ```mojo fails      the code does not run
+    ```mojo nocheck    do not run the code, e.g., because of an infinite loop
+
+The marks `run` and `norun` are for the Run button of the website and have no
+effect here.
+
+A block without `main()` is put into a `main()` before it is run. Some blocks are
+fragments that cannot run on their own. They are counted as "not checked". Use
+`-v` to list them.
+
+To see what changes with a new version of Mojo, save the results before the
+update and compare them afterwards:
+
+    python3 tools/check_code.py --save old.json
+    python3 tools/check_code.py --compare old.json
+
+Some blocks differ from the files on purpose. They are listed in
+`tools/check_code.toml`.
+
+The exit code is 0 if there are no problems, 1 if there are some, and 2 if the
+script cannot run, e.g., because the example repository is missing.
 """
 
 from __future__ import annotations
@@ -78,22 +71,21 @@ KNOWN_FILE = Path(__file__).with_suffix(".toml")
 MARKS = {"fails", "nocheck", "run", "norun"}
 PATH_LINE = re.compile(r"#\s*(src/\S+\.(?:mojo|py))\s*$")
 INTERACTIVE = re.compile(r"\binput\(")
-# Code whose output changes with each run: times, addresses, random numbers.
+# The output of such code changes with each run (time, address, random number).
 VOLATILE = re.compile(
     r"perf_counter|std\.time|import time|benchmark|random|unsafe_|Pointer\(to|\bid\("
 )
-# The part of a message that says what is wrong, without the place in the code.
+# The text of an error or a warning, without the file name and the line number.
 MESSAGE = re.compile(
     r"((?:\berror|\bwarning|constraint failed|Assert Error"
     r"|Unhandled exception caught during execution|\b[A-Z]\w*(?:Error|Exception)): .+)$"
 )
-# These lines come with every program that fails, so they do not say anything.
+# General messages that are printed for every failed program.
 GENERAL = re.compile(
     r"execution (exited with a non-zero result|crashed)|function instantiation failed"
     r"|failed to (parse the provided Mojo source module|run the pass manager)"
 )
-# A short example often does not use its variables. Other warnings matter, e.g.,
-# for something deprecated. Their text can be anything.
+# Unused variables are normal in short examples.
 HARMLESS = re.compile(r"never used|is unused")
 OMITTED = re.compile(r"^(\.\.\.|# Omitting .*)$")
 
@@ -105,7 +97,7 @@ PROBLEMS = {
     "message": "gives another message than the book prints",
     "output": "prints something else than the book",
     "warning": "gives a warning that the book does not print",
-    "slow": "does not finish in time (mark it with `nocheck` if this is normal)",
+    "slow": "does not finish in time (use `nocheck` if this is expected)",
 }
 NOTES = {
     "ok": "run, and the output is the same as in the book",
@@ -113,31 +105,28 @@ NOTES = {
     "fails as shown": "fails with the message that the book prints",
     "fails as marked": "fails, as it is marked with `fails`",
     "runs": "run without an error, but there was no output to compare",
-    "runs, text differs": "run, but the text below it is not (only) its output",
+    "runs, text differs": "run, but the text below it is different from the output",
     "compiled": "only compiled, because it waits for input",
     "same": "the same as the file",
     "part": "a part of the file",
     "excerpt": "a fragment with the same lines as an example file",
     "known": "different on purpose (see check_code.toml)",
-    "fragment": "NOT CHECKED: a fragment that cannot run on its own",
-    "fragment, message": "NOT CHECKED: a fragment, and the book prints a message for it",
-    "nocheck": "NOT CHECKED: marked with `nocheck`",
-    "input": "NOT CHECKED: a Python program that waits for input",
+    "fragment": "not checked: a fragment that cannot run on its own",
+    "fragment, message": "not checked: a fragment, and the book prints a message for it",
+    "nocheck": "not checked: marked with `nocheck`",
+    "input": "not checked: a Python program that waits for input",
 }
 
 
 def stop(message: str) -> NoReturn:
-    """Stops because the script cannot do its work."""
+    """Prints a message and exits with code 2."""
     print(message, file=sys.stderr)
     raise SystemExit(2)
 
 
-# ---------------------------------------------------------------- the book
-
-
 @dataclass
 class Block:
-    """A block of Mojo or Python code, with what the book prints after it."""
+    """A block of Mojo or Python code, and the outputs that follow it."""
 
     chapter: str
     line: int
@@ -166,7 +155,7 @@ def read_blocks(chapter: Path) -> list[Block]:
     while i < len(lines):
         opening = re.match(r"^(\s*)(`{3,})(\w*)(.*)$", lines[i])
         if not opening:
-            # An output belongs to code in the same section.
+            # Outputs belong to the code in the same section.
             if re.match(r"^#{1,6} ", lines[i]):
                 last, latest, prose = {}, None, []
             prose.append(re.sub(r"\s+", " ", lines[i]))
@@ -193,14 +182,11 @@ def read_blocks(chapter: Path) -> list[Block]:
             elif info.strip() in ("", "mojo", "python"):
                 stop(f"{where}: there is no code for this output in the section")
         elif kind in ("console", "txt", "sh"):
-            # After a group with Mojo and Python, it can belong to either.
+            # It can belong to the Mojo code or to the Python code.
             for owner in last.values():
                 owner.consoles.append(code)
         i = end + 1
     return blocks
-
-
-# -------------------------------------------------------- the example files
 
 
 def code_lines(text: str) -> list[str]:
@@ -211,7 +197,7 @@ def code_lines(text: str) -> list[str]:
 
 def is_part(book: list[str], real: list[str]) -> bool:
     """Checks if a file contains these lines, maybe with more indentation."""
-    # The book may put a comment of its own above the part.
+    # Skip the comments at the top, which may only be in the book.
     while book and book[0].startswith("#"):
         book = book[1:]
     if not book:
@@ -250,11 +236,8 @@ def find_in_files(block: Block, files: dict[str, list[str]]) -> str | None:
     return next((f for f, real in files.items() if f.endswith(suffix) and is_part(book, real)), None)
 
 
-# ------------------------------------------------------- outputs and messages
-
-
 def tidy(text: str, hide_numbers: bool = False) -> list[str]:
-    """Returns the lines of an output without differences that do not matter."""
+    """Returns the lines of an output with normalized spaces and addresses."""
     lines = []
     for line in unicodedata.normalize("NFC", text).split("\n"):
         line = re.sub(r"\s+", " ", line).strip()
@@ -277,7 +260,7 @@ def is_warning(message: str) -> bool:
 
 
 def output_agrees(expected: list[str], real: list[str]) -> bool:
-    """Compares two outputs. A line `...` in the book stands for any lines."""
+    """Compares two outputs. `...` in the book matches any lines."""
     for i, line in enumerate(expected):
         if OMITTED.match(line):
             rest = expected[i + 1 :]
@@ -290,9 +273,6 @@ def output_agrees(expected: list[str], real: list[str]) -> bool:
 def show_diff(book: list[str], real: list[str], name: str = "real") -> str:
     diff = list(difflib.unified_diff(book, real, n=0, lineterm=""))[2:]
     return "\n".join([f"(- book, + {name})", *diff])
-
-
-# ------------------------------------------------------------- running code
 
 
 @dataclass
@@ -327,7 +307,7 @@ def run(block: Block, file: Path | None, args) -> Run:
     is_mojo = block.lang == "mojo"
     command = ["mojo", "run"] if is_mojo else [args.python]
     if is_mojo and INTERACTIVE.search(without_comments(block.code)):
-        # Nobody is there to type something, so only compile it.
+        # The program waits for input, so only compile it.
         command = ["mojo", "build", "--emit=object", "-o", os.devnull]
     with tempfile.TemporaryDirectory(prefix="miji-") as folder:
         place = args.repo if file else folder
@@ -354,7 +334,7 @@ def run(block: Block, file: Path | None, args) -> Run:
 
 
 def compare_output(book: str, source: str, result: Run) -> str | None:
-    """Returns the status if the output is right, otherwise `None`."""
+    """Returns the status if the outputs are the same, otherwise `None`."""
     both = result.err + "\n" + result.out  # the book may also show a warning
     for hide, status in ((False, "ok"), (True, "ok, numbers vary")):
         if hide and not VOLATILE.search(without_comments(source)):
@@ -369,14 +349,14 @@ def judge(block: Block, source: str, result: Run) -> tuple[str, str]:
     if result.timed_out:
         return "slow", ""
     real = messages(result.err + "\n" + result.out)
-    # One list for each text with messages, without those of the other language.
+    # The messages in the book, without those of the other language.
     is_python = lambda m: re.match(r"\w+(Error|Exception): ", m) is not None
     shown = []
     for text in block.outputs + block.consoles:
         found = [m for m in messages(text) if is_python(m) == (block.lang == "python")]
         if found:
             shown.append(found)
-    # The text can also quote a message, e.g., "you will get `error: ...`".
+    # Messages can also be quoted in the text.
     prose = " ".join(block.prose)
     quoted = [m for m in real if m.removeprefix("error: ") in prose]
     known = [*quoted, *(m for found in shown for m in found)]
@@ -392,11 +372,11 @@ def judge(block: Block, source: str, result: Run) -> tuple[str, str]:
         return "compiled", ""
 
     wanted_errors = [m for found in shown for m in found if not is_warning(m) and m not in real]
-    # An error in another text belongs to a changed version of the code ("if you
-    # write ..."), once the output or a warning agrees.
+    # If the output is correct, these errors may belong to a modified version of
+    # the code that is discussed in the text. They are only listed with `-v`.
     not_seen = "\n".join(f"not seen: {m}" for m in wanted_errors[:3])
     if block.outputs:
-        # Some programs print in several steps, with one output block for each.
+        # The output of one program can be split into several blocks.
         book = "\n".join(block.outputs)
         if status := compare_output(book, source, result):
             return status, not_seen
@@ -416,14 +396,14 @@ def judge(block: Block, source: str, result: Run) -> tuple[str, str]:
 def judge_failure(
     block: Block, source: str, result: Run, real: list[str], shown: list[list[str]], quoted: list[str]
 ) -> tuple[str, str]:
-    """The part of `judge()` for code that does not run."""
+    """Returns (status, details) for a block that fails."""
     errors = [m for m in real if not is_warning(m)] or tidy(result.err)[-2:]
     matching = [
         found for found in shown if all(m in real for m in found) and set(found) & set(errors)
     ]
     if matching or set(quoted) & set(errors):
         told = {m for found in matching for m in found} | set(quoted)
-        # What the program prints before it fails must be right, too.
+        # Also compare what is printed before the error.
         printed = tidy(result.out)
         for text in block.outputs + block.consoles:
             before = tidy(text)
@@ -440,9 +420,6 @@ def judge_failure(
         details += "\nreal:\n  " + "\n  ".join(errors[:4])
         return ("message" if complete else "fragment, message"), details
     return ("fails" if complete else "fragment"), "\n".join(errors[:3])
-
-
-# ------------------------------------------------------------ the main part
 
 
 def load_known() -> list[dict]:
@@ -495,7 +472,7 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def enter_environment(args) -> None:
-    """Starts the script again inside the pixi environment, if Mojo is not there."""
+    """Restarts the script in the pixi environment if `mojo` is not found."""
     if shutil.which("mojo") or args.files_only:
         return
     if os.environ.get("MIJI_CHECK") or not shutil.which("pixi"):
@@ -589,7 +566,7 @@ def report(results: list[Result], known: list[dict], args) -> int:
 
 
 def to_record(results: list[Result], version: str) -> dict:
-    """Returns the results in the form that is saved and compared."""
+    """Returns the results as a dictionary for `--save` and `--compare`."""
     blocks: dict[str, dict] = {}
     for result in results:
         block = result.block
