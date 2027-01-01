@@ -2,7 +2,7 @@
 description: "Integers, floating-point numbers, and Booleans in Mojo, compared with Python: fixed sizes, integer overflow, and conversion between types."
 ---
 
-# Data types
+# Data types - basic
 
 > If we were to have the same ancestor with horses instead of apes, we would > have been able to invent computers much earlier.  
 > -- Yuhao Zhu, *Gate of Heaven*
@@ -11,7 +11,7 @@ Types of data are the foundation of programming languages. They define how one a
 
 In the following chapters, we will discuss the most common data types in Mojo. They can be categorized into several categories: scalar types (integer, floats), composite types (list, dictionary, set, tuple, SIMD), text types (string), and others types (boolean, literal).
 
-This chapter starts with the scalar types and the boolean type, which are the most basic and simplest data types in Mojo. They represent single values that are stored in the memory with a fixed and relatively small size. The [composite types](../basic/composite), the [dictionaries, sets, and tuples](../basic/collections), the [string type](../basic/string), the [literal types](../basic/literal), and the Mojo-featured [SMID type](../advanced/simd) will be further discussed in separate chapters.
+This chapter starts with the scalar types and the boolean type, which are the most basic and simplest data types in Mojo. They represent single values that are stored in the memory with a fixed and relatively small size. The [composite types](../basic/composite), the [dictionaries, sets, and tuples](../basic/collections), the [string type](../basic/string), the [literal types](../basic/literal), and the Mojo-featured [SIMD type](../advanced/simd) will be further discussed in separate chapters.
 
 The following topics will be covered in this chapter:
 
@@ -97,7 +97,7 @@ Since **Mojo v1.0.0**, `Int` is not a type of its own any more: it is a name for
 
 Python's `int` never overflows, so you may wonder why Mojo did not copy it. The design proposal [Canonicalize APIs around Int](https://github.com/modular/modular/blob/main/Mojo/proposals/canonicalize-int.md) (December 2025) answers with a quote from Chris Lattner: "Mojo is a performance oriented language, we want the defaults to be fast - so long as that doesn't sacrifice our goal to get to eventual memory safety." From this, the proposal concludes that "Mojo's `Int` will not be an arbitrary precision integer, and therefore it is not an equivalent of Python's `int`". It also says that `Int` operations do not check for overflow, because such checks "would be impractical for core numeric types" in code that needs to be fast.
 
-The same proposal also decided that lists should not take negative indices, because `Int` is not Python's `int` and the check would cost time. Mojo removed them in v1.0.0b1 (see the box "Lists did not always check bounds" in Chapter [Composite data types](../basic/composite.md)).
+The same proposal also decided that lists should not take negative indices, because `Int` is not Python's `int` and the check would cost time. Mojo removed them in v1.0.0b1 (see the box "Lists did not always check bounds" in Chapter [Data types - composite](../basic/composite.md)).
 
 How `Int` became an alias of `Scalar[DType.int]` in Mojo v1.0.0, which made some conversions stricter (see Section [Integer conversion](#integer-conversion)), is told in the box "How `Int` joined the SIMD family" in Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd).
 

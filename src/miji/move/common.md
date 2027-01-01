@@ -486,7 +486,7 @@ operations, and more.
 In Python, we have arithmetic operators (`+`, `-`, `*`, `/`, `%`, `**`),
 comparison operators (`==`, `!=`, `<`, `>`, `<=`, `>=`), logical operators
 (`and`, `or`, `not`), bitwise operators (`&`, `|`, `^`, `~`), and assignment
-operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integer variables: if `a` is `7` and `b` is `2`, then `a / b` is `3` in Mojo, not `3.5` (see the box in Chapter [Operators](../basic/operators)). The **operator precedence and associativity**, however, are the same in both languages.
+operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integer variables: if `a` is `7` and `b` is `2`, then `a / b` is `3` in Mojo, not `3.5` (see the box in Chapter [Operators and assignment expressions](../basic/operators)). The **operator precedence and associativity**, however, are the same in both languages.
 
 Another important feature of operators in Python is the **chained comparison**.
 This means that you can chain multiple comparison operators together, such as
@@ -496,7 +496,7 @@ available in Mojo.
 ::: info More on operators
 
 We will discuss operators in more detail in Chapter
-[Operators](../basic/operators.md).
+[Operators and assignment expressions](../basic/operators.md).
 
 :::
 
@@ -560,7 +560,7 @@ import std.math
 from std.collections import Dict as BuiltInDict
 ```
 
-Note the `std.` in front of `math` and `collections`. The modules of the Mojo standard library live in the package `std`, and since Mojo v1.0.0 you have to write this prefix. Note also that `import std.math` gives you the name `std.math`, not `math`. So you write `std.math.sqrt(4.0)`, or you write `from std import math` if you prefer `math.sqrt(4.0)`. See Section [Standard library imports need the `std.` prefix](../basic/packages.md#std-prefix) of Chapter [Modules, packages, and imports](../basic/packages.md).
+Note the `std.` in front of `math` and `collections`. The modules of the Mojo standard library live in the package `std`, and since Mojo v1.0.0 you have to write this prefix. Note also that `import std.math` gives you the name `std.math`, not `math`. So you write `std.math.sqrt(4.0)`, or you write `from std import math` if you prefer `math.sqrt(4.0)`. See Section [Standard library imports need the `std.` prefix](../basic/packages.md#std-prefix) of Chapter [Modules and packages](../basic/packages.md).
 
 ## Next step
 

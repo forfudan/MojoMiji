@@ -8,7 +8,7 @@ title: "Arbitrary-precision numbers in Mojo with Decimo"
 > 可半者半之；不可半者，副置分母、子之數，以少減多，更相減損，求其等也。  
 > -- *Jiu-Zhang Suan-Shu 九章算術 (The Nine Chapters on the Mathematical Art)*
 
-In Python, you rarely think about how big a number can be. The type `int` never overflows, `decimal.Decimal` keeps money exact to the cent, and `fractions.Fraction` keeps one third as one third. Mojo's built-in numbers are different. As we have seen in Chapter [Data types](../basic/types.md), `Int` and `Float64` are fixed-width types of 64 bits. They are fast, but an `Int` silently overflows, and a `Float64` silently rounds.
+In Python, you rarely think about how big a number can be. The type `int` never overflows, `decimal.Decimal` keeps money exact to the cent, and `fractions.Fraction` keeps one third as one third. Mojo's built-in numbers are different. As we have seen in Chapter [Data types - basic](../basic/types.md), `Int` and `Float64` are fixed-width types of 64 bits. They are fast, but an `Int` silently overflows, and a `Float64` silently rounds.
 
 In this chapter, we will use [Decimo](https://decimo.mojo-lang.com), a library of arbitrary-precision numbers written in pure Mojo, to get Python's behavior back when we need it. The chapter follows one thread: a fixed-width integer cannot hold every integer, so we need big integers; a binary number cannot hold 1/10 exactly, so we need decimal numbers; and a decimal number cannot hold 1/3 exactly, so we need fractions. Each step has a counterpart in Python:
 
@@ -51,7 +51,7 @@ You can run the examples with `BigInt` on this page without installing anything.
 
 ### Overflow of integers
 
-Recall from Section [Integer overflow](../basic/types.md#integer-overflow) of Chapter [Data types](../basic/types.md) that an `Int` wraps around when a result is too big for 64 bits. There is no error and no warning. Let's multiply two integers in Mojo and in Python:
+Recall from Section [Integer overflow](../basic/types.md#integer-overflow) of Chapter [Data types - basic](../basic/types.md) that an `Int` wraps around when a result is too big for 64 bits. There is no error and no warning. Let's multiply two integers in Mojo and in Python:
 
 ::: code-group
 
@@ -93,7 +93,7 @@ main()
 
 The first line of the Mojo output is wrong: the product of two positive integers is negative. This is because the true result, 14814814681481481468, is bigger than the maximum of `Int`, 9223372036854775807. The second line converts both numbers into `BigInt` before the multiplication, and it gives the same result as Python.
 
-The third line is a trap: `BigInt(a * b)` computes `a * b` first, as an `Int`, and only then converts the wrong result into a `BigInt`. This is the same mistake as in Section [Exercises on integer types](../basic/types.md#exercises-on-integer-types) of Chapter [Data types](../basic/types.md), where `Int128(x ** 5)` overflows before the conversion. Thus, always convert the numbers **before** the operation.
+The third line is a trap: `BigInt(a * b)` computes `a * b` first, as an `Int`, and only then converts the wrong result into a `BigInt`. This is the same mistake as in Section [Exercises on integer types](../basic/types.md#exercises-on-integer-types) of Chapter [Data types - basic](../basic/types.md), where `Int128(x ** 5)` overflows before the conversion. Thus, always convert the numbers **before** the operation.
 
 ### Compute with BigInt
 
@@ -291,7 +291,7 @@ False
 
 :::
 
-Note that we put the numbers into variables. If you write `print(0.1 + 0.2)` in Mojo, it prints `0.3`, because `0.1 + 0.2` contains only literals, and the compiler computes it at compile time with arbitrary precision, before it converts the result into a `Float64`. We have seen the same effect in the answer in Section [Exercises on integer types](../basic/types.md#exercises-on-integer-types) of Chapter [Data types](../basic/types.md). Python does not do this, so `print(0.1 + 0.2)` in Python prints `0.30000000000000004`.
+Note that we put the numbers into variables. If you write `print(0.1 + 0.2)` in Mojo, it prints `0.3`, because `0.1 + 0.2` contains only literals, and the compiler computes it at compile time with arbitrary precision, before it converts the result into a `Float64`. We have seen the same effect in the answer in Section [Exercises on integer types](../basic/types.md#exercises-on-integer-types) of Chapter [Data types - basic](../basic/types.md). Python does not do this, so `print(0.1 + 0.2)` in Python prints `0.30000000000000004`.
 
 ### The BigDecimal type
 

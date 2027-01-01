@@ -2,7 +2,7 @@
 title: "Lifetimes and origins in Mojo"
 ---
 
-# Lifetimes and origin
+# Lifetimes and origins
 
 > I do not fear death. I fear only you dying after me.  
 > -- Yuhao Zhu, *Gate of Heaven*
@@ -261,7 +261,7 @@ This way, Mojo ensures that the owner variable `a` is always valid when its refe
 
 ## Chained lifetime
 
-We have discussed chained references in Chapter [References](../advanced/references#chained-references). We can extend this chaining rule to lifetime as well.
+We have discussed chained references in Chapter [References and pointers](../advanced/references#chained-references). We can extend this chaining rule to lifetime as well.
 
 In Mojo, the lifetime of a variable can be chained through references. For example, if you have a reference `b` to a variable `a`, and then you create another reference `c` to `b`, then `c` will contain the information on the lifetime (as well as the **mutability**) of the original owner `a`. This means that `c` can only be used as long as `a` is valid.
 
@@ -606,7 +606,7 @@ In the previous example, we create a pointer `c` in the local scope of the `main
 
 Mojo provides an alternative way, yet more concise and elegant, to achieve the same goal: Encapsulate the logic in a function that returns a reference (instead of a pointer) by use of the `ref` keyword.
 
-We have already discussed returning references in the previous chapter [References](../advanced/references). Recall that, when you return a reference from a function, the syntax is as follows:
+We have already discussed returning references in the previous chapter [References and pointers](../advanced/references). Recall that, when you return a reference from a function, the syntax is as follows:
 
 ```mojo
 def function_name(arg: TypeOfArg, ...) -> ref[arg] TypeOfReturn:
@@ -692,7 +692,7 @@ variable its characters belong to, and the compiler uses that origin to make
 sure that the view never outlives its owner.
 
 Most of the time you never write the origin down, because the compiler works it
-out for you. In Chapter [String](../basic/string), every example we wrote simply
+out for you. In Chapter [Data type - string](../basic/string), every example we wrote simply
 said `StringSpan`, and everything compiled. The origin was there all along,
 quietly inferred.
 

@@ -42,7 +42,7 @@ If you know C, `comptime SIZE = 4` may remind you of `#define SIZE 4`. The diffe
 
 ## `comptime` values
 
-The simplest use of `comptime` is to give a name to a value that is known at compile time. You have seen this in Chapter [Modules, packages, and imports](../basic/packages.md), where `comptime CURRENCY = "EUR"` defines a constant. It can also give a new name to a type, which is called a type alias. Let's see a few more examples:
+The simplest use of `comptime` is to give a name to a value that is known at compile time. You have seen this in Chapter [Modules and packages](../basic/packages.md), where `comptime CURRENCY = "EUR"` defines a constant. It can also give a new name to a type, which is called a type alias. Let's see a few more examples:
 
 ```mojo
 # src/advanced/comptime/comptime_values.mojo

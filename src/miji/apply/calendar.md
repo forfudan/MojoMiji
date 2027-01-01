@@ -48,7 +48,7 @@ src/apply/calendar/
 └── main_declarative.mojo  # the same interface, with the declarative API
 ```
 
-The first two files are the core, and they are modules without a `main()` function (see Chapter [Modules, packages, and imports](../basic/packages.md)). The other three files are programs that use them. All the commands in this chapter are run from the root folder of `my-first-mojo-project`.
+The first two files are the core, and they are modules without a `main()` function (see Chapter [Modules and packages](../basic/packages.md)). The other three files are programs that use them. All the commands in this chapter are run from the root folder of `my-first-mojo-project`.
 
 Note that the files import each other by their plain names, e.g., `from month import Month`. This works because Mojo finds a module that sits next to the file you run. The folder is not a package, because it has no `__init__.mojo`.
 

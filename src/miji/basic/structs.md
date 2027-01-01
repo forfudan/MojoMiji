@@ -161,7 +161,7 @@ Similar to Python, we have a special method called `__init__()` that is used to
 initialize the struct instance. This method allows us to use the name of the
 struct as a constructor, for example, `var obj = StructName(arg1, arg2)` as we
 have encountered many times in previous chapters
-([Data types](../basic/types.md)). The one minor addition is the keyword `out`
+([Data types - basic](../basic/types.md)). The one minor addition is the keyword `out`
 is needed before `self` in the `__init__()` method.
 
 Two things are stricter than in Python. First, each field must have a value at the end of the `__init__()` method. For example, if a struct `Point` has the fields `x` and `y`, and you forget `y`, you get the error `'self.y' is uninitialized at the implicit return from this function`. Second, the fields that you declare are all the fields that there will ever be. In Python, you can add an attribute to an object of your own class at any time, e.g., `p.name = "Ada"`. In Mojo, you get the error `'Point' value has no attribute 'name'`. This also protects you from your own typos: in Python, `p.nmae = "Ada"` runs without any complaint.
@@ -389,7 +389,7 @@ special methods with double underscores, such as:
 - `__mul__()` for multiplication (`a * b`)
 - `__truediv__()` for division (`a / b`)
 
-It is identical to Python, and we have partially discussed this in Chapter [Operators](../basic/operators.md). For now, we just use our knowledge of Python to define these methods in the `Complex` struct. Later, we will investigate the mechanism behind definement of operators in Section [Dunder methods and operator overloading](../advanced/generic#dunder-methods-and-operator-overloading) of Chapter Generic and traits.
+It is identical to Python, and we have partially discussed this in Chapter [Operators and assignment expressions](../basic/operators.md). For now, we just use our knowledge of Python to define these methods in the `Complex` struct. Later, we will investigate the mechanism behind definement of operators in Section [Dunder methods and operator overloading](../advanced/generic#dunder-methods-and-operator-overloading) of Chapter Generic and traits.
 
 The formulae for basic arithmetic operations on complex numbers are simple. As a
 Pythonista, you can try to do this yourself before looking at the code below,

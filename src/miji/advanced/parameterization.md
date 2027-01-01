@@ -195,7 +195,7 @@ However, parameterization has a cost: each different value of a parameter makes 
 
 Some data structures (defined by the `struct` keyword) in Mojo can also be parameterized. For example, the `SIMD` type has a fixed length and cannot be resized at runtime. This means that when you declare a `SIMD` instance in Mojo, you have to specify its length. Since arguments are evaluated at runtime, you can only do that via a parameter.
 
-Remember that in the [SIMD chapter](./simd.md), we have seen the following code:
+Remember that in Chapter [Data type - SIMD](./simd.md), we have seen the following code:
 
 ```mojo
 # src/advanced/simd/create_simd.mojo

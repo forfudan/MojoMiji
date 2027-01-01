@@ -570,7 +570,7 @@ Note that `respond()` returns a `String`, so every possible input must lead to a
 
 So far, every pattern has been a fixed value, such as `"hi"` or `"bye"`. A pattern can also contain **names**. Before we use names in a `match` statement, let's look at something that you already know from Python.
 
-Recall from Chapter [Dictionaries, sets, and tuples](../basic/collections#unpack-a-tuple) that a tuple is a fixed group of values in parentheses, such as `(10, 2)`, and that you can unpack it into several variables in one line:
+Recall from Chapter [Data types - dictionary, set, and tuple](../basic/collections#unpack-a-tuple) that a tuple is a fixed group of values in parentheses, such as `(10, 2)`, and that you can unpack it into several variables in one line:
 
 ::: code-group
 
@@ -1993,7 +1993,7 @@ main()
 
 Please be aware that the Fibonacci numbers grow very fast, and the maximum value
 of an `Int` in Mojo is `9223372036854775807` (which is $2^{63} - 1$). If you try
-to print more than 93 Fibonacci numbers, you will get an a wrong value for the
+to print more than 93 Fibonacci numbers, you will get a wrong value for the
 94-th number due to integer overflow (`-6246583658587674878`).
 
 We have discussed the integer overflow issue in Chapter
@@ -2001,33 +2001,7 @@ We have discussed the integer overflow issue in Chapter
 than 93 Fibonacci numbers, you can use the `BigInt` type, which is discussed in
 Section [Compute with BigInt](../extend/decimo#compute-with-bigint) of Chapter [Arbitrary-precision numbers](../extend/decimo).
 
-To properly this issue, you can raise and error or print a warning message if
-the input number is greater than 93. For example, you can modify the
-`print_fibonacci()` function as follows:
-
-::: code-group
-
-```mojo
-def print_fibonacci(n: Int) -> None:
-    """Prints the first n Fibonacci numbers."""
-    if n > 93:
-        print(
-            "Warning: The input number is too large."
-            "The Fibonacci numbers will overflow."
-        )
-        return
-
-    var prev = 0
-    var curr = 1
-    for _ in range(n):
-        print(prev)
-        prev, curr = curr, prev + curr
-```
-
-:::
-
-The `return` statement will exit the function early if the input number is
-greater than 93, so that the users will not get an incorrect result.
+To avoid this issue, you can raise an error or print a warning message if the input number is greater than 93, as in the solution above. The `return` statement exits the function early, so that the users will not get an incorrect result.
 
 Note that this problem will **not** happen in Python, because Python's `int`
 type can handle arbitrarily large integers.
@@ -2036,7 +2010,7 @@ type can handle arbitrarily large integers.
 
 ### Find prime numbers
 
-Let's try determine whether a number is a prime number or not. A prime number is
+Let's try to determine whether a number is a prime number or not. A prime number is
 a natural number that is greater than `1` and has no positive integral divisors
 other than `1` and itself. For example, `100` is not a prime number because it
 can be divided by `2`, `4`, `5`, `10`, `20`, and `25`. However, `97` is a prime
@@ -2108,30 +2082,6 @@ def main():
                 break
         else:
             print(number, "is a prime number")
-
-
-# import std.benchmark as benchmark
-
-
-# def is_prime_number():
-#     var start: Int = 10**18
-#     var sqrt_of_start: Int = 10**9
-#     for number in range(start, start + 100 + 1):
-#         for divisor in range(2, sqrt_of_start + 1):
-#             if number % divisor == 0:
-#                 print(
-#                     number,
-#                     "is not a prime number with smallest divisor",
-#                     divisor,
-#                 )
-#                 break
-#         else:
-#             print(number, "is a prime number")
-
-
-# def main() raises:
-#     var report = benchmark.run(is_prime_number)
-#     report.print_full()
 ```
 
 ```python norun nocheck
@@ -2169,95 +2119,7 @@ Running the above code will give you the output:
 1000000000000000007 is not a prime number with smallest divisor 1370531
 1000000000000000008 is not a prime number with smallest divisor 2
 1000000000000000009 is a prime number
-1000000000000000010 is not a prime number with smallest divisor 2
-1000000000000000011 is not a prime number with smallest divisor 3
-1000000000000000012 is not a prime number with smallest divisor 2
-1000000000000000013 is not a prime number with smallest divisor 7
-1000000000000000014 is not a prime number with smallest divisor 2
-1000000000000000015 is not a prime number with smallest divisor 5
-1000000000000000016 is not a prime number with smallest divisor 2
-1000000000000000017 is not a prime number with smallest divisor 3
-1000000000000000018 is not a prime number with smallest divisor 2
-1000000000000000019 is not a prime number with smallest divisor 17
-1000000000000000020 is not a prime number with smallest divisor 2
-1000000000000000021 is not a prime number with smallest divisor 11
-1000000000000000022 is not a prime number with smallest divisor 2
-1000000000000000023 is not a prime number with smallest divisor 3
-1000000000000000024 is not a prime number with smallest divisor 2
-1000000000000000025 is not a prime number with smallest divisor 5
-1000000000000000026 is not a prime number with smallest divisor 2
-1000000000000000027 is not a prime number with smallest divisor 7
-1000000000000000028 is not a prime number with smallest divisor 2
-1000000000000000029 is not a prime number with smallest divisor 3
-1000000000000000030 is not a prime number with smallest divisor 2
-1000000000000000031 is a prime number
-1000000000000000032 is not a prime number with smallest divisor 2
-1000000000000000033 is not a prime number with smallest divisor 139
-1000000000000000034 is not a prime number with smallest divisor 2
-1000000000000000035 is not a prime number with smallest divisor 3
-1000000000000000036 is not a prime number with smallest divisor 2
-1000000000000000037 is not a prime number with smallest divisor 19
-1000000000000000038 is not a prime number with smallest divisor 2
-1000000000000000039 is not a prime number with smallest divisor 43
-1000000000000000040 is not a prime number with smallest divisor 2
-1000000000000000041 is not a prime number with smallest divisor 3
-1000000000000000042 is not a prime number with smallest divisor 2
-1000000000000000043 is not a prime number with smallest divisor 11
-1000000000000000044 is not a prime number with smallest divisor 2
-1000000000000000045 is not a prime number with smallest divisor 5
-1000000000000000046 is not a prime number with smallest divisor 2
-1000000000000000047 is not a prime number with smallest divisor 3
-1000000000000000048 is not a prime number with smallest divisor 2
-1000000000000000049 is not a prime number with smallest divisor 157
-1000000000000000050 is not a prime number with smallest divisor 2
-1000000000000000051 is not a prime number with smallest divisor 13
-1000000000000000052 is not a prime number with smallest divisor 2
-1000000000000000053 is not a prime number with smallest divisor 3
-1000000000000000054 is not a prime number with smallest divisor 2
-1000000000000000055 is not a prime number with smallest divisor 5
-1000000000000000056 is not a prime number with smallest divisor 2
-1000000000000000057 is not a prime number with smallest divisor 342359
-1000000000000000058 is not a prime number with smallest divisor 2
-1000000000000000059 is not a prime number with smallest divisor 3
-1000000000000000060 is not a prime number with smallest divisor 2
-1000000000000000061 is not a prime number with smallest divisor 2017
-1000000000000000062 is not a prime number with smallest divisor 2
-1000000000000000063 is not a prime number with smallest divisor 3109
-1000000000000000064 is not a prime number with smallest divisor 2
-1000000000000000065 is not a prime number with smallest divisor 3
-1000000000000000066 is not a prime number with smallest divisor 2
-1000000000000000067 is not a prime number with smallest divisor 349
-1000000000000000068 is not a prime number with smallest divisor 2
-1000000000000000069 is not a prime number with smallest divisor 7
-1000000000000000070 is not a prime number with smallest divisor 2
-1000000000000000071 is not a prime number with smallest divisor 3
-1000000000000000072 is not a prime number with smallest divisor 2
-1000000000000000073 is not a prime number with smallest divisor 37
-1000000000000000074 is not a prime number with smallest divisor 2
-1000000000000000075 is not a prime number with smallest divisor 5
-1000000000000000076 is not a prime number with smallest divisor 2
-1000000000000000077 is not a prime number with smallest divisor 3
-1000000000000000078 is not a prime number with smallest divisor 2
-1000000000000000079 is a prime number
-1000000000000000080 is not a prime number with smallest divisor 2
-1000000000000000081 is not a prime number with smallest divisor 61
-1000000000000000082 is not a prime number with smallest divisor 2
-1000000000000000083 is not a prime number with smallest divisor 3
-1000000000000000084 is not a prime number with smallest divisor 2
-1000000000000000085 is not a prime number with smallest divisor 5
-1000000000000000086 is not a prime number with smallest divisor 2
-1000000000000000087 is not a prime number with smallest divisor 11
-1000000000000000088 is not a prime number with smallest divisor 2
-1000000000000000089 is not a prime number with smallest divisor 3
-1000000000000000090 is not a prime number with smallest divisor 2
-1000000000000000091 is not a prime number with smallest divisor 47
-1000000000000000092 is not a prime number with smallest divisor 2
-1000000000000000093 is not a prime number with smallest divisor 79
-1000000000000000094 is not a prime number with smallest divisor 2
-1000000000000000095 is not a prime number with smallest divisor 3
-1000000000000000096 is not a prime number with smallest divisor 2
-1000000000000000097 is not a prime number with smallest divisor 7
-1000000000000000098 is not a prime number with smallest divisor 2
+...
 1000000000000000099 is not a prime number with smallest divisor 1291
 1000000000000000100 is not a prime number with smallest divisor 2
 ```
@@ -2392,72 +2254,7 @@ Mon     Tue     Wed     Thu     Fri     Sat     Sun
 18      19      20      21      22      23      24
 25      26      27      28      29      30      31
 
-
-Apr
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-1       2       3       4       5       6       7
-8       9       10      11      12      13      14
-15      16      17      18      19      20      21
-22      23      24      25      26      27      28
-29      30
-
-May
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-                1       2       3       4       5
-6       7       8       9       10      11      12
-13      14      15      16      17      18      19
-20      21      22      23      24      25      26
-27      28      29      30      31
-
-Jun
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-                                        1       2
-3       4       5       6       7       8       9
-10      11      12      13      14      15      16
-17      18      19      20      21      22      23
-24      25      26      27      28      29      30
-
-
-Jul
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-1       2       3       4       5       6       7
-8       9       10      11      12      13      14
-15      16      17      18      19      20      21
-22      23      24      25      26      27      28
-29      30      31
-
-Aug
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-                        1       2       3       4
-5       6       7       8       9       10      11
-12      13      14      15      16      17      18
-19      20      21      22      23      24      25
-26      27      28      29      30      31
-
-Sep
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-                                                1
-2       3       4       5       6       7       8
-9       10      11      12      13      14      15
-16      17      18      19      20      21      22
-23      24      25      26      27      28      29
-30
-
-Oct
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-        1       2       3       4       5       6
-7       8       9       10      11      12      13
-14      15      16      17      18      19      20
-21      22      23      24      25      26      27
-28      29      30      31
-
-Nov
-Mon     Tue     Wed     Thu     Fri     Sat     Sun
-                                1       2       3
-4       5       6       7       8       9       10
-11      12      13      14      15      16      17
-18      19      20      21      22      23      24
-25      26      27      28      29      30
+...
 
 Dec
 Mon     Tue     Wed     Thu     Fri     Sat     Sun
@@ -2651,79 +2448,7 @@ Enter a year (after 1582) to print its calendar: 2025
 │  17   18   19   20   21   22   23   │
 │  24   25   26   27   28             │
 ├─────────────────────────────────────┤
-│                 Mar                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│                           1    2    │
-│  3    4    5    6    7    8    9    │
-│  10   11   12   13   14   15   16   │
-│  17   18   19   20   21   22   23   │
-│  24   25   26   27   28   29   30   │
-│  31                                 │
-├─────────────────────────────────────┤
-│                 Apr                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│       1    2    3    4    5    6    │
-│  7    8    9    10   11   12   13   │
-│  14   15   16   17   18   19   20   │
-│  21   22   23   24   25   26   27   │
-│  28   29   30                       │
-├─────────────────────────────────────┤
-│                 May                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│                 1    2    3    4    │
-│  5    6    7    8    9    10   11   │
-│  12   13   14   15   16   17   18   │
-│  19   20   21   22   23   24   25   │
-│  26   27   28   29   30   31        │
-├─────────────────────────────────────┤
-│                 Jun                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│                                1    │
-│  2    3    4    5    6    7    8    │
-│  9    10   11   12   13   14   15   │
-│  16   17   18   19   20   21   22   │
-│  23   24   25   26   27   28   29   │
-│  30                                 │
-├─────────────────────────────────────┤
-│                 Jul                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│       1    2    3    4    5    6    │
-│  7    8    9    10   11   12   13   │
-│  14   15   16   17   18   19   20   │
-│  21   22   23   24   25   26   27   │
-│  28   29   30   31                  │
-├─────────────────────────────────────┤
-│                 Aug                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│                      1    2    3    │
-│  4    5    6    7    8    9    10   │
-│  11   12   13   14   15   16   17   │
-│  18   19   20   21   22   23   24   │
-│  25   26   27   28   29   30   31   │
-├─────────────────────────────────────┤
-│                 Sep                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│  1    2    3    4    5    6    7    │
-│  8    9    10   11   12   13   14   │
-│  15   16   17   18   19   20   21   │
-│  22   23   24   25   26   27   28   │
-│  29   30                            │
-├─────────────────────────────────────┤
-│                 Oct                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│            1    2    3    4    5    │
-│  6    7    8    9    10   11   12   │
-│  13   14   15   16   17   18   19   │
-│  20   21   22   23   24   25   26   │
-│  27   28   29   30   31             │
-├─────────────────────────────────────┤
-│                 Nov                 │
-│  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │
-│                           1    2    │
-│  3    4    5    6    7    8    9    │
-│  10   11   12   13   14   15   16   │
-│  17   18   19   20   21   22   23   │
-│  24   25   26   27   28   29   30   │
+│  ...                                │
 ├─────────────────────────────────────┤
 │                 Dec                 │
 │  Mon  Tue  Wed  Thu  Fri  Sat  Sun  │

@@ -915,7 +915,7 @@ def abs[T: Absable](value: T) -> T:
     return value.__abs__()
 ```
 
-Finally, it defines the dunder method `__abs__()` in each type that supports a model of absolute value. For example, `Int` is an alias of `Scalar[DType.int]` (see Chapter [Types](../basic/types.md)), and the `SIMD` type conforms to the `Absable` trait as follows:
+Finally, it defines the dunder method `__abs__()` in each type that supports a model of absolute value. For example, `Int` is an alias of `Scalar[DType.int]` (see Chapter [Data types - basic](../basic/types.md)), and the `SIMD` type conforms to the `Absable` trait as follows:
 
 ```mojo
 # Mojo v1.3.0 standard library

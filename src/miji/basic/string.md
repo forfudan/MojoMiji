@@ -3,7 +3,7 @@ description: "Strings in Mojo, compared with Python's str: String and StringSpan
 title: "Strings in Mojo"
 ---
 
-# Data type - String
+# Data type - string
 
 > There are a thousand string types in a thousand people's eyes.  
 > -- Yuhao Zhu, _Gate of Heaven_
@@ -491,7 +491,7 @@ You do not need to know anything about origins to use `StringSpan` the way we
 used it above, because the compiler works them out for you. We come back to this
 topic in Section
 [Origins of string views](../advanced/lifetimes#origins-of-string-views) of
-Chapter [Lifetimes and origin](../advanced/lifetimes).
+Chapter [Lifetimes and origins](../advanced/lifetimes).
 
 :::
 

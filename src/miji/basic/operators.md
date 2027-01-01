@@ -25,7 +25,7 @@ comparison operators (`==`, `!=`, `<`, `>`, `<=`, `>=`), logical operators
 (`and`, `or`, `not`), bitwise operators (`&`, `|`, `^`, `~`), and assignment
 operators (`=`, `+=`, `-=`, etc.).
 
-Mojo starts from **the same operator system** as Python, and most operators have the same meaning. The difference you are most likely to meet is `/` between two integers, which gives an integer in Mojo, not a float (see below). Integer operators also work on fixed-size integers, so they can overflow (see Section [Integer overflow](../basic/types.md#integer-overflow) of Chapter [Data types](../basic/types.md)), and `**` with a negative exponent is an error for integers. The **operator precedence and associativity** are also the same in both languages.
+Mojo starts from **the same operator system** as Python, and most operators have the same meaning. The difference you are most likely to meet is `/` between two integers, which gives an integer in Mojo, not a float (see below). Integer operators also work on fixed-size integers, so they can overflow (see Section [Integer overflow](../basic/types.md#integer-overflow) of Chapter [Data types - basic](../basic/types.md)), and `**` with a negative exponent is an error for integers. The **operator precedence and associativity** are also the same in both languages.
 
 Moreover, there some additional operators in Mojo that are not available in
 Python. These operators are used to support Mojo's unique features.
@@ -65,7 +65,7 @@ In Python, `/` always gives a `float`, so `-7 / 2` is `-3.5`. In Mojo, `/` betwe
 
 In Python, `7 / 2` is always `3.5`. Mojo once did the same for `Int`: `Int` division returned a `Float64`. However, the other integer types, such as `Int32` or `UInt8`, already returned an integer of their own type. The design proposal [Division Semantics](https://github.com/modular/modular/blob/main/Mojo/proposals/truediv.md) (January 2026) says that this inconsistency "creates problems for generic programming and can lead to subtle bugs".
 
-The proposal gives four reasons to change `Int`. First, `Int` was about to become a `SIMD` type (see Chapter [Data types](../basic/types.md)), so the two had to behave alike. Second, "System programmers and kernel engineers expect integer division to yield an integer." Third, the old `/=` on `Int` did floor division while `/` did float division, which was confusing. Fourth, a strict rule can be relaxed later without breaking anyone's code, so it is the safer choice for 1.0. It also says plainly: "Semantic compatibility with Python numerics is not a goal of Mojo".
+The proposal gives four reasons to change `Int`. First, `Int` was about to become a `SIMD` type (see Chapter [Data types - basic](../basic/types.md)), so the two had to behave alike. Second, "System programmers and kernel engineers expect integer division to yield an integer." Third, the old `/=` on `Int` did floor division while `/` did float division, which was confusing. Fourth, a strict rule can be relaxed later without breaking anyone's code, so it is the safer choice for 1.0. It also says plainly: "Semantic compatibility with Python numerics is not a goal of Mojo".
 
 Mojo v0.26.2 (2026-03-19) made the change. The [release notes](https://mojolang.org/releases/v0.26.2/) say that `Int.__truediv__()` "now performs truncating integer division, returning `Int`". Truncating means rounding toward zero, as in C and Rust. The proposal left the literal types out on purpose, because they "generally won't be used in generic algorithms", which is why `-7 / 2` written with literals still gives `-3.5`. For more examples, see Section [Division of integers](../extend/decimo.md#division-of-integers) of Chapter [Arbitrary-precision numbers](../extend/decimo.md).
 
@@ -74,7 +74,7 @@ Mojo v0.26.2 (2026-03-19) made the change. The [release notes](https://mojolang.
 Similar to Python, Mojo also supports **operator overloading**. You can define
 custom behavior for operators by implementing the corresponding dunder methods
 in your structs. We will cover this topic in more detail in Chapter
-[Structs](../basic/structs) and Chapter [Generic](../advanced/generic.md).
+[Structs](../basic/structs) and Chapter [Generic and traits](../advanced/generic.md).
 
 ## Chained comparison
 
@@ -160,7 +160,7 @@ used to transfer ownership of the value from `y` to `x`. This operator is not
 available in Python, but it is very useful in Mojo especially when we want to
 avoid excessive copying of large data structures. This is an advanced feature
 and you do not need to use it in most cases. We have briefly discussed it in
-Chapter [Copy vs Move](../basic/copy) earlier and will cover this topic in more
+Chapter [Copy and move](../basic/copy) earlier and will cover this topic in more
 detail in Section
 [Copy constructor vs move constructor](../advanced/ownership#copy-constructor-vs-move-constructor) of
 Chapter [Ownership](../advanced/ownership.md).

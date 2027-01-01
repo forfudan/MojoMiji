@@ -3,13 +3,13 @@ description: "Dictionaries, sets, and tuples in Mojo, compared with Python: crea
 title: "Dictionaries, sets, and tuples in Mojo"
 ---
 
-# Dictionaries, sets, and tuples
+# Data types - dictionary, set, and tuple
 
 > If one seeks me in forms, if one seeks me in sounds, he practices a deviant way, and cannot see the Tathagata.  
 > 若以色見我，以音聲求我，是人行邪道，不能見如來。  
 > -- *Jin-Gang Jing 金剛經 (The Diamond Sutra)*, translated by the Buddhist Text Translation Society
 
-In Chapter [Composite data types](../basic/composite), we met lists and arrays, which keep their elements in a row and number them from `0`. This is not always what we need. Sometimes we want to look up a value by a name instead of a number, to know whether we have already seen something, or to keep a few values of different types together. Python has `dict`, `set`, and `tuple` for these jobs, and Mojo has `Dict`, `Set`, and `Tuple`. If you use them in Python every day, you will soon feel at home in this chapter.
+In Chapter [Data types - composite](../basic/composite), we met lists and arrays, which keep their elements in a row and number them from `0`. This is not always what we need. Sometimes we want to look up a value by a name instead of a number, to know whether we have already seen something, or to keep a few values of different types together. Python has `dict`, `set`, and `tuple` for these jobs, and Mojo has `Dict`, `Set`, and `Tuple`. If you use them in Python every day, you will soon feel at home in this chapter.
 
 The following table helps you to choose:
 
@@ -229,7 +229,7 @@ def main():
 {the: 2, cat: 1, and: 1, dog: 1}
 ```
 
-If you forget `String(part)` and use `part` as the key, you get a long error message that says that the value `cannot be converted`. We will come back to these views in Chapter [String](../basic/string).
+If you forget `String(part)` and use `part` as the key, you get a long error message that says that the value `cannot be converted`. We will come back to these views in Chapter [Data type - string](../basic/string).
 
 Mojo also has the type `Counter`, which you may know from Python. After `from std.collections import Counter`, `Counter(words)` counts all words of a list at once, and it gives `0` for a word that is not there.
 
@@ -286,7 +286,7 @@ main()
 
 In this example:
 
-1. We use the length of a word as the key. In Mojo, `len(word)` does not compile for a string, because you have to say what you want to count. `byte_length()` counts bytes, and each of these letters takes one byte (see Chapter [String](../basic/string)).
+1. We use the length of a word as the key. In Mojo, `len(word)` does not compile for a string, because you have to say what you want to count. `byte_length()` counts bytes, and each of these letters takes one byte (see Chapter [Data type - string](../basic/string)).
 1. `groups.setdefault(key, [])` returns the list of this key. If the key is not there yet, it first adds the key with the second argument, here an empty list. Then, `append()` adds the word to this list.
 1. `groups[3]` refers to the list **in** the dictionary, so `groups[3].append("bee")` changes this list. If you want to take the list out and store it in a variable, you have to write `.copy()`, because lists are not copied by `=`.
 1. If you copy the whole dictionary with `groups.copy()`, Mojo also copies the lists in it. In Python, `groups.copy()` is a shallow copy, so both dictionaries share the same lists.

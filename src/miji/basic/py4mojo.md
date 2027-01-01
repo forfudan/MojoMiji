@@ -34,7 +34,7 @@ floating-point numbers (`float`), strings (`str`), lists (`list`), dictionaries
 
 ### Integers
 
-As dicussed in the previous Chapter [Data Types](./types.md), the Mojo's `Int`
+As dicussed in the previous Chapter [Data types - basic](./types.md), the Mojo's `Int`
 type is very different from Python's `int` type: Mojo's `Int` is a fixed-size
 integer type with a specific value range, while Python's `int` is an
 arbitrary-precision integer type that can grow as much as needed to accommodate
@@ -499,7 +499,7 @@ Byte index     | 0 | 1 | | 14 | 15 | 16 | | 26 | 27 | 28
 ```
 
 For more details about how strings are represented in Python and Mojo, please
-refer to the Chapter [String](./string.md#utf-8-encoding).
+refer to the Chapter [Data type - string](./string.md#utf-8-encoding).
 
 :::
 

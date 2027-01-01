@@ -872,7 +872,7 @@ def main():
 
 :::
 
-In an exercise in Chapter [Types](../basic/types#exercises-on-integer-types), we
+In an exercise in Chapter [Data types - basic](../basic/types#exercises-on-integer-types), we
 will see that absence of type annotations can sometimes lead to unintended
 behaviors.
 
@@ -1066,7 +1066,7 @@ between Python and Mojo variables, and always remember that
 You may wonder why I did not mention lists in the above example. This is because
 lists are not implicitly copyable in Mojo. If you want to copy a list, you have
 to use the `copy()` method explicitly, like `list_b = list_a.copy()`. We will
-discuss this in detail in Chapter [Copy, implicit copy, and move](../basic/copy)
+discuss this in detail in Chapter [Copy and move](../basic/copy)
 later.
 
 :::

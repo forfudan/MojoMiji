@@ -557,7 +557,7 @@ The mutability of the arguments is defined by several keywords, namely, `imm`,
 `mut`, and `var`. I will also call them "mutability modifiers" in this Miji.
 Let's discuss them here one by one. Later, after we have introduced the concept
 of ownership, **we will revisit these keywords** and discuss more about the
-references system of Mojo in Chapter [Reference](../advanced/references.md).
+references system of Mojo in Chapter [References and pointers](../advanced/references.md).
 
 Let's start with something that you do every day in Python: a function that changes a list. The following function adds one to each number:
 
@@ -794,7 +794,7 @@ Mojo v1.0.0 made `imm` the preferred spelling, and v1.1.0 removed `read`. Old co
 error: 'read' was removed; use 'imm'
 ```
 
-For the history of these keywords and the reasons behind each rename, see the collapsed box "How `borrowed` and `inout` became `imm` and `mut`" in Section [Conventions of references](../advanced/references.md#conventions-of-references) of Chapter [Reference system and pointers](../advanced/references.md).
+For the history of these keywords and the reasons behind each rename, see the collapsed box "How `borrowed` and `inout` became `imm` and `mut`" in Section [Conventions of references](../advanced/references.md#conventions-of-references) of Chapter [References and pointers](../advanced/references.md).
 
 :::
 
@@ -948,7 +948,7 @@ use `mut` keyword. It is similar to Rust's mutable reference, e.g.,
 `fn foo(a: &mut i8)`. But keep in mind that the reference in Mojo is more an
 alias than a safe pointer, which means a de-referencing is not needed. We will
 cover this topic in detail in Chapter [Ownership](../advanced/ownership) and
-[Reference system](../advanced/references).
+[References and pointers](../advanced/references).
 
 Let's re-write the previous example in Rust for comparison.
 
@@ -1271,7 +1271,7 @@ def bump[o: Origin[mut=True]](ref [o] x: Int):
 
 This is much more verbose than simply writing `mut x: Int`, and it is why `ref`
 is rarely used for arguments. We will come back to `ref` in Chapter
-[Reference system](../advanced/references.md) and to origins in Chapter
+[References and pointers](../advanced/references.md) and to origins in Chapter
 [Lifetimes and origins](../advanced/lifetimes.md).
 
 :::
@@ -1312,7 +1312,7 @@ mutable) reference of the variable being passed into the function. When
 accessing the value of the argument, you do not need to de-reference it.
 
 We will discuss more about the references system in Mojo in the later chapter
-[Reference system](../advanced/references.md).
+[References and pointers](../advanced/references.md).
 
 :::
 

@@ -506,7 +506,7 @@ In this example,
 1. `parse_age()` returns a `Parsed[Int]`. The return type is known, so `return .ok(age)` and `return .error(...)` use the short form.
 1. The caller decides how to handle the two cases. It can match them one by one, or call `value_or()` to fall back to a default.
 
-In Python, you would usually raise an exception instead, and the caller would catch it. In Mojo, you can use either way (see Chapter [Error handling](../basic/errors)). A union is handy when a failure is a normal result, e.g., a wrong input from the user, and you want the caller to deal with it on the spot.
+In Python, you would usually raise an exception instead, and the caller would catch it. In Mojo, you can use either way (see Chapter [Error handling and raises](../basic/errors)). A union is handy when a failure is a normal result, e.g., a wrong input from the user, and you want the caller to deal with it on the spot.
 
 ::: warning The parameter of a generic union must be `Deinitable`
 

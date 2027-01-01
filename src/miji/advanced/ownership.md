@@ -303,7 +303,7 @@ following reasons:
 The ownership model and semantics implemented by Mojo are (significantly)
 different from Rust's references and lifetimes (See
 [this article](https://gist.github.com/lattner/da647146ea573902782525f3446829ff)
-by Chris Lattner). You can also refer to [References](../advanced/references.md)
+by Chris Lattner). You can also refer to [References and pointers](../advanced/references.md)
 for more details.
 
 :::
@@ -449,7 +449,7 @@ Address (hex)    | 17ca81f8 {#a} | 17ca81f9 | 17ca81fa | ... | 17ca8200 to 17ca8
 b -> a via below : the value of `b` is this address
 ```
 
-Notably, the type of `b` is `Pointer[UInt8, origin_of(a)]`, which means that `b` is a pointer to an 8-bit unsigned integer **type** (`UInt8`) and that `b` is associated with the variable `a`. The second piece of information is called the **origin** of the pointer. It is the compiler's label for which variable owns the value: `origin_of(a)` means "owned by `a`", so `b` is only valid within the lifetime of `a`. We will discuss origins in more detail in Chapter [Lifetimes](../advanced/lifetimes). These two pieces of information are very important because:
+Notably, the type of `b` is `Pointer[UInt8, origin_of(a)]`, which means that `b` is a pointer to an 8-bit unsigned integer **type** (`UInt8`) and that `b` is associated with the variable `a`. The second piece of information is called the **origin** of the pointer. It is the compiler's label for which variable owns the value: `origin_of(a)` means "owned by `a`", so `b` is only valid within the lifetime of `a`. We will discuss origins in more detail in Chapter [Lifetimes and origins](../advanced/lifetimes). These two pieces of information are very important because:
 
 1. By indicating the type of the value that `b` points to, the Mojo compiler can ensure that the value at the address `0x17ca81f8` will be dereferenced correctly. In this case, Mojo will read 8 bits from the address `0x17ca81f8` when you dereference `b`. (In another scenario, if `b` is a pointer to a `UInt16`, then de-referencing will read 16 bits from the address `0x17ca81f8`.)
 1. By indicating `origin_of(a)` in the type of the variable `b`, the Mojo compiler knows that **the variable `a` is the ultimate and the only owner** of the value. It will check the rules of ownership at compile time to ensure memory safety. As long as you still use `b[]`, Mojo keeps `a` alive. If this is not possible, e.g., because you have transferred the value away with `a^`, the Mojo compiler will raise an error. We will discuss this later.
@@ -943,7 +943,7 @@ After the last use of `shelf`, the list is destroyed, and the two notebooks in i
 
 ### Values with references and safe pointers
 
-You have seen that a notebook stays as long as a reference to it is used. The same is true for safe pointers. In other words, **the lifetime of a variable is extended if there are still safe pointers or references to the value it owns**, unless you explicitly make it invalid by using the `^` operator. We will discuss this in more detail in Chapter [Lifetimes](../advanced/lifetimes).
+You have seen that a notebook stays as long as a reference to it is used. The same is true for safe pointers. In other words, **the lifetime of a variable is extended if there are still safe pointers or references to the value it owns**, unless you explicitly make it invalid by using the `^` operator. We will discuss this in more detail in Chapter [Lifetimes and origins](../advanced/lifetimes).
 
 ## Lifetime of owner longer than reference
 
@@ -1029,8 +1029,8 @@ is used by the Mojo compiler to check the ownership rules and ensure memory
 safety.
 
 We will discuss in more detail how these features are implemented in the following
-chapters [Reference system](../advanced/references) and
-[Lifetime system](../advanced/lifetimes).
+chapters [References and pointers](../advanced/references) and
+[Lifetimes and origins](../advanced/lifetimes).
 
 ### When the compiler stops you
 
@@ -1052,7 +1052,7 @@ Do not worry if you see these messages often. It is easier to correct the code n
 
 This section is for you if you write your own structs. If not, you can skip it for now.
 
-We have discussed the assignment expressions in Chapter [Copy and move](../basic/copy.md) and Chapter [Operators](../basic/operators.md). You may remember that each assignment expression is implemented as a constructor call. A struct has two special constructors for this: a **copy constructor**, which copies the value, and a **move constructor**, which transfers the ownership of the value. Both of them are written as overloads of `__init__()`, distinguished by a keyword-only argument:
+We have discussed the assignment expressions in Chapter [Copy and move](../basic/copy.md) and Chapter [Operators and assignment expressions](../basic/operators.md). You may remember that each assignment expression is implemented as a constructor call. A struct has two special constructors for this: a **copy constructor**, which copies the value, and a **move constructor**, which transfers the ownership of the value. Both of them are written as overloads of `__init__()`, distinguished by a keyword-only argument:
 
 ```mojo
 struct MyType(ImplicitlyCopyable):

@@ -59,7 +59,7 @@ the `int` type in Python.
 ::: info More on integers
 
 We will discuss integral types in more detail in Section
-[Integer](../basic/types#integers) of Chapter [Data Types](../basic/types.md).
+[Integer](../basic/types#integers) of Chapter [Data types - basic](../basic/types.md).
 
 :::
 
@@ -76,7 +76,7 @@ appropriate type based on your needs (desired precision and range).
 
 We will discuss floating-point types in more detail in Section
 [Floating-point number](../basic/types#floating-point-numbers) of Chapter
-[Data Types](../basic/types.md).
+[Data types - basic](../basic/types.md).
 
 :::
 
@@ -85,7 +85,7 @@ We will discuss floating-point types in more detail in Section
 ::: info More on string
 
 We will discuss the string type in more detail in Chapter
-[String](../basic/string).
+[Data type - string](../basic/string).
 
 :::
 
@@ -173,7 +173,7 @@ exist in Mojo at all; you choose between `s.byte_length()`,
 These three words will keep coming back. Sections
 [Unicode and code points](../basic/string#unicode-and-code-points) and
 [Grapheme clusters](../basic/string#grapheme-clusters) of Chapter
-[String](../basic/string) explain them with figures. Sections
+[Data type - string](../basic/string) explain them with figures. Sections
 [Which unit are you iterating over?](../basic/string#which-unit-are-you-iterating-over),
 [String length](../basic/string#string-length), and
 [String indexing and slicing](../basic/string#string-indexing-and-slicing) then
@@ -224,7 +224,7 @@ def main():
 
 Since Mojo v1.0.0, a bare list literal gives you an `Array`, which lives on the stack and cannot grow. To get a `List`, annotate the variable. See Section [Arrays](../basic/composite#arrays) for the difference. Since Mojo v1.2.0, an `Array` can also be sliced, e.g., `an_array[1:3]`, which gives you a `Span` (a view into the array).
 
-We will discuss the list type in more detail in Chapter [Composite data types](../basic/composite#lists), where Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type) also compares the memory layouts of a list in Python and Mojo.
+We will discuss the list type in more detail in Chapter [Data types - composite](../basic/composite#lists), where Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type) also compares the memory layouts of a list in Python and Mojo.
 
 ## Other difference
 

@@ -207,7 +207,7 @@ No error message is raised, but you may notice something intriguing:
 - You may notice that the variable `d` is printed as if it is of a `Float32`
   type.
 - You may notice that the fields in `DType` are very similar to the numeric data
-  types we discussed in the previous Chapter [Data types](../basic/types.md),
+  types we discussed in the previous Chapter [Data types - basic](../basic/types.md),
   but they are all in lowercase.
 
 If you do, then you can find out the answer by continuing reading this chapter.
@@ -432,7 +432,7 @@ The most common data types are:
 *"I am sure that I saw this table in the previous chapter!"*
 
 Yes, you are right! We have seen this table in the previous Chapter
-[Data types](../basic/types) under the sections for integer and floats.
+[Data types - basic](../basic/types) under the sections for integer and floats.
 
 *"Then what is the difference?"* you may ask.
 
@@ -468,7 +468,7 @@ you try to use `Bool` in a SIMD context.
 
 `Int` and `UInt` were not always SIMD types. Both used to be separate structs. Mojo v0.26.1 (January 2026) replaced the `UInt` struct with an alias of `Scalar[DType.uint]`, and v1.0.0 (August 2026) did the same for `Int`, which became `Scalar[DType.int]`.
 
-The release notes of v0.26.1 give a short reason: the change to `UInt` enables "more powerful generic programming over unsigned SIMD data types". The notes of v1.0.0 only say that "Duplicated *types* are consolidated too". A design proposal from December 2025, [Canonicalize APIs around `Int`](https://github.com/modular/modular/blob/main/Mojo/proposals/canonicalize-int.md), shows what kind of type `Int` was meant to be: an integer with a fixed width that is fast by default, and not an equivalent of Python's `int`. You can read more about this in the box "Why `Int` is not Python's `int`" in Chapter [Data types](../basic/types.md#integers).
+The release notes of v0.26.1 give a short reason: the change to `UInt` enables "more powerful generic programming over unsigned SIMD data types". The notes of v1.0.0 only say that "Duplicated *types* are consolidated too". A design proposal from December 2025, [Canonicalize APIs around `Int`](https://github.com/modular/modular/blob/main/Mojo/proposals/canonicalize-int.md), shows what kind of type `Int` was meant to be: an integer with a fixed width that is fast by default, and not an equivalent of Python's `int`. You can read more about this in the box "Why `Int` is not Python's `int`" in Chapter [Data types - basic](../basic/types.md#integers).
 
 The proposal also mentions a longer-term project, "SIMD unification", which "aims to remove the dedicated `Int`, `UInt` and `Bool` types in favor of aliases to corresponding flavors of `Scalar`." `Int` and `UInt` have made the move. `Bool` has not, so it is still the exception in the warning above. The proposal gives no date for the rest.
 

@@ -160,7 +160,7 @@ def edit_distance(a, b):
 The Mojo version differs in the following points:
 
 - The arguments and the returned value have types, and a new variable needs `var`.
-- You cannot write `a[i]` for a `String` in Mojo, as we learned in Chapter [String](../basic/string.md). Thus, we first put the code points of the two words into lists.
+- You cannot write `a[i]` for a `String` in Mojo, as we learned in Chapter [Data type - string](../basic/string.md). Thus, we first put the code points of the two words into lists.
 - `[i + 1]` alone would create an `Array`, which has no `append()`. With `List[Int]`, we get a list.
 - `previous = current` would need a copy of the list. With `^`, we transfer the list instead.
 

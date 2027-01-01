@@ -65,7 +65,7 @@ You have to ensure, on your own, that the address is still inside a live block o
 
 First of all, a pointer is a type, more precisely, a struct in the Mojo standard library. A `Pointer[T, origin]` carries two things: the address of a value of type `T`, and the [origin](../advanced/lifetimes.md) that the value belongs to.
 
-The origin is what makes a pointer safe. As we saw in Chapter [References](../advanced/references.md), it is how the compiler knows that a pointer does not outlive the value it points at. As long as you build a pointer with `Pointer(to=x)` and read it back with `p[]`, you are in the safe world, and the lifetime checker will stop you from doing anything silly:
+The origin is what makes a pointer safe. As we saw in Chapter [References and pointers](../advanced/references.md), it is how the compiler knows that a pointer does not outlive the value it points at. As long as you build a pointer with `Pointer(to=x)` and read it back with `p[]`, you are in the safe world, and the lifetime checker will stop you from doing anything silly:
 
 ```mojo
 var a = 42
@@ -145,7 +145,7 @@ Once you use these operations, the mistakes that the previous chapters protected
 
 1. **Reading past the end.** We have seen this in the example above: a `List` knows its own length, but a pointer into its buffer from `unsafe_ptr()` does not.
 1. **Reading after the owner is gone.** In Chapter [Ownership](../advanced/ownership.md), we saw that a value is destroyed when its owner dies. A safe pointer's origin keeps the owner alive. Even `lst.unsafe_ptr()` carries the origin of `lst`: if you transfer `lst` away with `^` and then use the pointer, the compiler reports `use of uninitialized value 'lst'`. However, an unsafe pointer has no such link to the owner, so it may point at memory that has been freed. Mojo destroys the owner, e.g., `a`, after its own last use, even if you still need the pointer. To keep the owner alive, use it once more after the last use of the pointer, e.g., by writing `_ = a^` at the end.
-1. **Reading across a reallocation.** When the list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer from `lst.unsafe_ptr()` that you took before the `append()` still points at the old block, and even a plain `ptr[]` reads garbage. Before v1.3.0, the compiler let this pass, and in my test, it printed `0` instead of `1`. Since v1.3.0, the pointer carries an interior origin of the buffer, like the references in Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you) of Chapter [References](../advanced/references.md), so Mojo catches this trap at compile time:
+1. **Reading across a reallocation.** When the list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer from `lst.unsafe_ptr()` that you took before the `append()` still points at the old block, and even a plain `ptr[]` reads garbage. Before v1.3.0, the compiler let this pass, and in my test, it printed `0` instead of `1`. Since v1.3.0, the pointer carries an interior origin of the buffer, like the references in Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you) of Chapter [References and pointers](../advanced/references.md), so Mojo catches this trap at compile time:
 
    ```console
    error: use of invalidated interior reference 'lst["element"]'

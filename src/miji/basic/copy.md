@@ -197,7 +197,7 @@ There is one important difference from Python. In Python, `lst2 = [7, 8]` would 
 We will discuss more about "copy at assignment" in Chapter
 [Ownership](../advanced/ownership#four-statuses-of-ownership), and we will also
 see how the reference system works in Mojo in Chapter
-[References](../advanced/references).
+[References and pointers](../advanced/references).
 
 ## Explicitly copy values
 

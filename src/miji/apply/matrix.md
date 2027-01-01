@@ -37,7 +37,7 @@ The most natural way to represent it is a list of lists, one list for each row. 
 A = [[1.12, 2.3, -0.12], [2.1, -0.2, 1.45]]
 ```
 
-This is easy to write, but it is not efficient. Recall the figure in Section [Copy and move a list](../basic/composite.md#copy-and-move-a-list) of Chapter [Composite data types](../basic/composite.md): each inner list has its own block of memory on the heap, so the rows of the matrix are scattered in memory. To visit all the elements, the program has to jump from one block to another. Moreover, nothing stops two rows from having different lengths.
+This is easy to write, but it is not efficient. Recall the figure in Section [Copy and move a list](../basic/composite.md#copy-and-move-a-list) of Chapter [Data types - composite](../basic/composite.md): each inner list has its own block of memory on the heap, so the rows of the matrix are scattered in memory. To visit all the elements, the program has to jump from one block to another. Moreover, nothing stops two rows from having different lengths.
 
 A more efficient way is to store all the elements in **one** list, row after row:
 
@@ -124,7 +124,7 @@ The other `.mojo` files are programs that use the package. We run them from the 
 pixi run mojo run src/apply/matrix/matrix_basics.mojo
 ```
 
-Mojo looks for imported packages in the folder of the program that you run, so the programs find `matmojo` next to them. See Chapter [Modules, packages, and imports](../basic/packages.md) if you want to review how packages work.
+Mojo looks for imported packages in the folder of the program that you run, so the programs find `matmojo` next to them. See Chapter [Modules and packages](../basic/packages.md) if you want to review how packages work.
 
 ## The Matrix type
 
@@ -271,7 +271,7 @@ def check_index(i: Int, j: Int, nrows: Int, ncols: Int) raises:
 
 Why do we need this check? The list checks its own index, but it does not know the shape of the matrix. For example, in a 2x3 matrix, `a[0, 5]` gives the offset `0 * 3 + 5 = 5`, which is a valid position in the list. Without the check, `a[0, 5]` would silently return `a[1, 2]`. The condition `0 <= i < nrows` is a chained comparison, as in Python. The view will use the same function, so that both types report a wrong index in the same way.
 
-Note that negative indices are not allowed, as for `List` since Mojo v1.0.0, which we discussed in Section [Index or slice a list](../basic/composite.md#index-or-slice-a-list) of Chapter [Composite data types](../basic/composite.md).
+Note that negative indices are not allowed, as for `List` since Mojo v1.0.0, which we discussed in Section [Index or slice a list](../basic/composite.md#index-or-slice-a-list) of Chapter [Data types - composite](../basic/composite.md).
 
 Let's try these methods:
 
@@ -617,7 +617,7 @@ The simplest view shows the whole matrix. It has the same shape and the strides 
         )
 ```
 
-The return type deserves a closer look, because the other two views have the same one. `MatrixView[Self.dtype, origin_of(self._data[0])]` says that the view looks into the elements of `self._data`. Recall the rule from Section [Reference as returned value: `ref`](../advanced/references.md#reference-as-returned-value-ref) of Chapter [References](../advanced/references.md): if you return a part of a value, name that part with `origin_of()`. For example, the elements of a list `lst` are named by `origin_of(lst[0])`. Here, the part is the elements of `self._data`. Note that `Span(self._data)` carries the same origin, so the types agree. We will see why this matters in Section [Safety of views](#safety-of-views).
+The return type deserves a closer look, because the other two views have the same one. `MatrixView[Self.dtype, origin_of(self._data[0])]` says that the view looks into the elements of `self._data`. Recall the rule from Section [Reference as returned value: `ref`](../advanced/references.md#reference-as-returned-value-ref) of Chapter [References and pointers](../advanced/references.md): if you return a part of a value, name that part with `origin_of()`. For example, the elements of a list `lst` are named by `origin_of(lst[0])`. Here, the part is the elements of `self._data`. Note that `Span(self._data)` carries the same origin, so the types agree. We will see why this matters in Section [Safety of views](#safety-of-views).
 
 Now you can also understand `write_to()` of the matrix: it creates a view of the whole matrix and lets the view print the elements. This way, we write the printing loop only once, in the view, and every view can be printed.
 
@@ -733,7 +733,7 @@ note: origin was invalidated here
      ^
 ```
 
-This is the same error that we saw in Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you) of Chapter [References](../advanced/references.md). The view `t` carries the origin of the elements of `a._data`, written `a._data["element"]` in the message. The call `a.__setitem__(0, 1, 9.0)` takes `mut self`, so it may change or even move these elements. After that, the compiler considers every reference into them invalid, and it refuses to let you use `t`.
+This is the same error that we saw in Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you) of Chapter [References and pointers](../advanced/references.md). The view `t` carries the origin of the elements of `a._data`, written `a._data["element"]` in the message. The call `a.__setitem__(0, 1, 9.0)` takes `mut self`, so it may change or even move these elements. After that, the compiler considers every reference into them invalid, and it refuses to let you use `t`.
 
 Note that the order matters. If you print `t` before you change `a`, the code compiles, because the view is no longer used. In other words, between the creation of a view and its last use, you cannot change its matrix. If you need both, finish with the view first, or copy it into a matrix of its own.
 
@@ -986,7 +986,7 @@ matmojo
     └── matrix_view.mojo
 ```
 
-The programs in `tests` no longer find the package next to them. You can tell Mojo where to look with the option `-I` (see Section [Test your packages](../basic/packages.md#test-your-packages)), or precompile the package into a `.mojoc` file in the folder `tests`, as in Section [Precompile your packages](../basic/packages.md#precompile-your-packages) of Chapter [Modules, packages, and imports](../basic/packages.md). The two pixi tasks below do the second:
+The programs in `tests` no longer find the package next to them. You can tell Mojo where to look with the option `-I` (see Section [Test your packages](../basic/packages.md#test-your-packages)), or precompile the package into a `.mojoc` file in the folder `tests`, as in Section [Precompile your packages](../basic/packages.md#precompile-your-packages) of Chapter [Modules and packages](../basic/packages.md). The two pixi tasks below do the second:
 
 ```toml
 [tasks]
@@ -1026,4 +1026,4 @@ Matrix[float64] 3x1
  [ 2.75000000… ]]
 ```
 
-One bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. The dots `…` mean that a result has more digits than linamo prints, which here means that it is off from the exact answer in the last digit. This is the usual rounding error of floating-point numbers, which we discussed in Section [Floating-point numbers](../basic/types.md#floating-point-numbers) of Chapter [Data types](../basic/types.md). We will see how to get the exact answer in Chapter [Arbitrary-precision numbers](../extend/decimo.md) and Chapter [Linear algebra](../extend/linamo.md).
+One bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. The dots `…` mean that a result has more digits than linamo prints, which here means that it is off from the exact answer in the last digit. This is the usual rounding error of floating-point numbers, which we discussed in Section [Floating-point numbers](../basic/types.md#floating-point-numbers) of Chapter [Data types - basic](../basic/types.md). We will see how to get the exact answer in Chapter [Arbitrary-precision numbers](../extend/decimo.md) and Chapter [Linear algebra](../extend/linamo.md).

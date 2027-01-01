@@ -1,4 +1,4 @@
-# Useful resources and links for Mojo
+# Useful resources and links
 
 ## Official and community resources
 

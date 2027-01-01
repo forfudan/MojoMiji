@@ -2,7 +2,7 @@
 title: "Wishes for the Mojo language"
 ---
 
-# Wishes
+# Wishes for the Mojo language
 
 Here are some features that I wish Mojo could have in the future. These are not
 necessarily bugs or issues, but rather enhancements that could improve the user

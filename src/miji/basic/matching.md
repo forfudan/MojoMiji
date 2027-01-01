@@ -113,7 +113,7 @@ The Mojo code and the Python code are almost the same. Let's go through the patt
 1. `[]` matches an empty list, i.e., the user typed nothing.
 1. `["hi" | "hello" as greeting]` matches a list of exactly one word, which is either `"hi"` or `"hello"`. The keyword `as` gives the whole `"hi" | "hello"` part a name, so `greeting` holds the word that the user actually typed.
 1. `["greet", name]` matches a list of exactly two words, where the first word is `"greet"`. The second word can be anything, and it is bound to the name `name`.
-1. `["add", a, b]` matches a list of exactly three words, where the first word is `"add"`. The function `Int()` converts a word into an integer. Since it raises an error if the word is not a number, `respond()` is marked with `raises` (see Chapter [Error handling](../basic/errors)).
+1. `["add", a, b]` matches a list of exactly three words, where the first word is `"add"`. The function `Int()` converts a word into an integer. Since it raises an error if the word is not a number, `respond()` is marked with `raises` (see Chapter [Error handling and raises](../basic/errors)).
 1. `_` matches anything else. For example, `add 1 2 3` has four words, so it does not match `["add", a, b]`, and it ends up here.
 
 Note that the pattern `["add", a, b]` looks exactly like the code that builds a list of three items. But here, it is used to take a list of three items apart.

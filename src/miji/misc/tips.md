@@ -2,7 +2,7 @@
 title: "Mojo tips and warnings"
 ---
 
-# Information, tips, and warnings
+# Tips and warnings
 
 This chapter summarizes the information, tips, and warnings that are scattered
 throughout the Miji. It is intended to help you quickly find the information you

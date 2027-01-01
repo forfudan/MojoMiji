@@ -3,7 +3,7 @@ description: "Install Pixi, the package manager for Mojo, on macOS or Linux, and
 title: "Install Mojo with Pixi"
 ---
 
-# Install package manager for Mojo
+# Install pixi and extension
 
 Mojo can be installed and run on MacOS and Linux. Currently, the support of
 Windows is not available. If you are using Windows, please use Windows Subsystem

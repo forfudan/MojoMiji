@@ -23,16 +23,16 @@ The following chapters are enough to write your first useful programs:
 1. [Install pixi](./start/pixi), [initiate a project](./start/project), and run [your first Mojo program](./start/hello).
 1. [Convert Python code into Mojo](./move/examples), to see what changes in four small programs.
 1. [Things that are different](./move/different), to avoid the most common surprises.
-1. [Variables](./basic/variables), [Copy and move](./basic/copy), [Data types - composite](./basic/composite), [Dictionaries, sets, and tuples](./basic/collections), and [Functions](./basic/functions). You can skip the sections on the memory layout.
+1. [Variables](./basic/variables), [Copy and move](./basic/copy), [Data types - composite](./basic/composite), [Data types - dictionary, set, and tuple](./basic/collections), and [Functions](./basic/functions). You can skip the sections on the memory layout.
 1. [Structs](./basic/structs), which take the place of Python classes.
 1. [Use Python in Mojo](./basic/py4mojo), so that you can continue to use your Python libraries.
-1. [Use Mojo in Python](./advanced/mojo4py), to replace one slow function in a Python program. Before this, read [String](./basic/string) and [Error handling](./basic/errors), too.
+1. [Use Mojo in Python](./advanced/mojo4py), to replace one slow function in a Python program. Before this, read [Data type - string](./basic/string) and [Error handling and raises](./basic/errors), too.
 
 You can come back to the other chapters of Part III later, for example, when you want to know more about [strings](./basic/string) or [error handling](./basic/errors), or when your program needs [more than one file](./basic/packages) or has to [read and write files](./basic/files).
 
 ## You know Rust, C++, or another compiled language
 
-First, install Mojo as described in [Part I](./start/start). If you also know Python, read [Things that are different](./move/different). Otherwise, skip Part II. Then, read [Copy and move](./basic/copy), [Functions](./basic/functions), [Structs](./basic/structs), and [Error handling](./basic/errors), because these may work differently from what you expect. After that, read [Part IV](./advanced/advanced) in order.
+First, install Mojo as described in [Part I](./start/start). If you also know Python, read [Things that are different](./move/different). Otherwise, skip Part II. Then, read [Copy and move](./basic/copy), [Functions](./basic/functions), [Structs](./basic/structs), and [Error handling and raises](./basic/errors), because these may work differently from what you expect. After that, read [Part IV](./advanced/advanced) in order.
 
 If you know Rust, the sections [Copy or move value (Rust vs Mojo)](./basic/copy#copy-or-move-value-rust-vs-mojo) and [Lifetime annotation: Mojo vs Rust](./advanced/lifetimes#lifetime-annotation-mojo-vs-rust) compare the two languages directly.
 

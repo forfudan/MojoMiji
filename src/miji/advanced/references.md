@@ -2,7 +2,7 @@
 title: "References and pointers in Mojo"
 ---
 
-# Reference system and pointers
+# References and pointers
 
 In Chapter [Ownership](../advanced/ownership), we introduced the ownership
 system of Mojo, as well as four statuses of ownership: **isolated**,
@@ -544,7 +544,7 @@ Here:
 - Use `[arg]` only when you return `arg` itself, as in the example in Section [Chained references](#chained-references). If you return a part of `arg`, e.g., an element of a list, name that part with `origin_of()`, e.g., `[origin_of(arg[0])]`.
 
 We will discuss lifetimes and origins in more detail in the chapter
-[Lifetimes and Origins](../advanced/lifetimes).
+[Lifetimes and origins](../advanced/lifetimes).
 
 ### What interior origins buy you
 

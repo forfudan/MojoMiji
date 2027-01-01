@@ -1,4 +1,4 @@
-# Literal types and type inference
+# Literals and type inference
 
 In this section, we will learn about **literal types** and **type inference** in
 Mojo. Literals are values that you write in the source code, and type inference
@@ -201,7 +201,7 @@ In November 2024, a user reported in [issue #3820](https://github.com/modular/mo
 
 The design proposal [Fixing Simple Literals in Mojo](https://github.com/modular/modular/blob/main/Mojo/proposals/fixing-simple-literals.md) (March 2025) worked this out for integer, float and string literals. It keeps the value of a literal as a parameter of its type, not as a field, and that is why the `StringLiteral` struct above has no fields. The proposal also admits that `StringLiteral` "doesn't materialize to `String` for historical reasons", and calls the failure on basic string literals "pretty embarrassing".
 
-Mojo v25.5 made the change. Its [release notes](https://mojolang.org/releases/v0.25.5/) say that a `StringLiteral` "now automatically materializes to a `String` when used at runtime". Such a `String` "initially points to static constant memory, and does not perform any allocation until the first mutation", so the new default costs nothing until you change the string. We explain how this works in Section [String literals and String](../basic/string#string-literals-and-string) of Chapter [String](../basic/string).
+Mojo v25.5 made the change. Its [release notes](https://mojolang.org/releases/v0.25.5/) say that a `StringLiteral` "now automatically materializes to a `String` when used at runtime". Such a `String` "initially points to static constant memory, and does not perform any allocation until the first mutation", so the new default costs nothing until you change the string. We explain how this works in Section [String literals and String](../basic/string#string-literals-and-string) of Chapter [Data type - string](../basic/string).
 
 :::
 
@@ -263,7 +263,7 @@ default one, the type you get when you write no annotation at all.
 does not own the characters, it just remembers where they sit inside your
 compiled program. We compare the two in Section
 [String, StringSpan, and StaticString](../basic/string#string-stringspan-and-staticstring)
-of Chapter [String](../basic/string).
+of Chapter [Data type - string](../basic/string).
 
 If your type annotation is **incompatible** with the type of the literal, things
 will be different: you will get an error message. For example, you try to assign

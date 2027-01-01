@@ -236,7 +236,7 @@ day,category,amount
 
 Please save these lines as `expenses.csv` in the folder `src/basic/packages`.
 
-The following program uses the package `expenses` from Chapter [Modules, packages, and imports](../basic/packages), so we save the program in the same folder, next to the package. It reads the file, adds up the amounts, and writes the totals into a new file:
+The following program uses the package `expenses` from Chapter [Modules and packages](../basic/packages), so we save the program in the same folder, next to the package. It reads the file, adds up the amounts, and writes the totals into a new file:
 
 ```mojo norun
 # src/basic/packages/report_from_file.mojo
