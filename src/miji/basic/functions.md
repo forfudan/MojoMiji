@@ -500,9 +500,9 @@ def greet(greeting: String = "Hello", name: String):
                                       ^     ~~~~~~
 ```
 
-In Mojo, the default value is computed by the compiler, and not when the function is called. Thus, it has to be something that the compiler can compute. Numbers, strings, and empty lists are fine. However, the current time is not known to the compiler, so `time: Float64 = perf_counter()` does not compile.
+The default value is not computed again in every call. Python computes it once, when it reaches the line with `def`. In Mojo, the compiler computes it, before the program runs. Thus, it has to be something that the compiler can compute. Numbers, strings, and lists of them are fine. However, the current time is not known to the compiler, so `time: Float64 = perf_counter()` does not compile.
 
-In Python, a list as a default value is a well-known source of bugs, because all calls share the same list. In Mojo, this cannot happen. We will see why in Section [Keyword `var`](#keyword-var), after we have discussed the mutability of arguments.
+For this reason, a list as a default value is a well-known source of bugs in Python: all calls share the same list. In Mojo, this cannot happen. We will see why in Section [A list as a default value](#a-list-as-a-default-value), after we have discussed the mutability of arguments.
 
 ### Variadic arguments
 
@@ -1096,7 +1096,7 @@ Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb
 name    | | | `x`
 ```
 
-#### A list as a default value - Mojo vs Python
+#### A list as a default value
 
 The keyword `var` is also useful if you want to use a list as a default value. What does the following program print in the two languages? Try to answer it before you look at the output.
 
@@ -1462,7 +1462,7 @@ With such a lambda, you can also sort a list of tuples by any of their elements.
 # src/basic/functions/sort_pairs.mojo
 def main():
     var people: List[Tuple[String, Int]] = [("Ada", 36), ("Bob", 41), ("Cyd", 29)]
-    sort[stable=True](people, lambda (a, b): a[1] > b[1])
+    sort(people, lambda (a, b): a[1] > b[1])
     for name, age in people:
         print(name, age)
 ```
@@ -1493,7 +1493,7 @@ Cyd 29
 
 :::
 
-Here, `a` and `b` are two tuples of the list, and `a[1] > b[1]` compares their ages. The parameter `stable=True` means that people of the same age stay in the order in which they were before. Python's `sort()` always does this, while Mojo's `sort()` does not promise it if you leave the parameter out.
+Here, `a` and `b` are two tuples of the list, and `a[1] > b[1]` compares their ages. Note that Python keeps the order of people who have the same age, while Mojo may change it. If this order is important, write `sort[stable=True](...)`.
 
 ---
 

@@ -211,7 +211,7 @@ If you want an independent list, you can convert the view into a new list with `
 
 ### Unpacking a list
 
-A list pattern can also be used outside a `match` statement, in the same way as the tuple unpacking in Chapter Control flows. Python users know this as "extended unpacking". For example,
+A list pattern can also be used outside a `match` statement, in the same way as [tuple unpacking](../basic/collections#unpack-a-tuple). Python users know this as "extended unpacking". For example,
 
 ::: code-group
 

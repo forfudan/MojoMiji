@@ -473,7 +473,7 @@ The following table summarizes these data structures.
 | ----------- | ---------------------- | ---------------------------------- | ----------------- |
 | `list`      | `List`                 | Dynamic allocated array of objects | Partially similar |
 | `tuple`     | `Tuple`                | Fixed group of values              | Mostly similar    |
-| `set`       | `std.collections.Set`  | Unordered collection of objects    | Partially similar |
+| `set`       | `std.collections.Set`  | Collection of unique values        | Partially similar |
 | `dict`      | `std.collections.Dict` | Key-value pairs                    | Partially similar |
 
 ## Operators
