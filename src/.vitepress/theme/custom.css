@@ -2,6 +2,49 @@ th {
   white-space: nowrap;
 }
 
+/* Tables on phones: smaller, and long code may break, so that most of them fit */
+@media (max-width: 640px) {
+  .vp-doc th,
+  .vp-doc td {
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .vp-doc th {
+    white-space: normal;
+  }
+
+  .vp-doc th code,
+  .vp-doc td code {
+    padding: 1px 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A table or a memory diagram that is too wide fades out on the right, until it
+   is scrolled to the end. Older browsers do not show this. */
+@property --fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fade-right {
+  0%, 90% { --fade: 40px; }
+  100% { --fade: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .memory-scroll,
+  .vp-doc table {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+    animation: fade-right linear;
+    animation-timeline: scroll(self inline);
+  }
+}
+
 /* Theme of quotation */
 
 .vp-doc blockquote {

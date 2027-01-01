@@ -565,6 +565,15 @@ function type(editor: HTMLTextAreaElement, text: string): void {
   }
 }
 
+/** Phones turn the quotes that you type into curly ones, which break the code. */
+function straightQuotes(event: InputEvent): void {
+  if (event.isComposing || !/[“”‘’]/.test(event.data ?? "")) return
+  if (!matchMedia("(pointer: coarse)").matches) return
+  event.preventDefault()
+  const text = event.data!.replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+  type(event.target as HTMLTextAreaElement, text)
+}
+
 /** Where in the program did the reader click? -1 if we cannot tell. */
 function clickOffset(pre: HTMLElement, event: MouseEvent): number {
   const doc = document as Document & {
@@ -604,6 +613,9 @@ function startEditing(block: HTMLElement, offset: number): void {
   const editor = document.createElement("textarea")
   editor.className = "mojo-editor"
   editor.spellcheck = false
+  editor.setAttribute("autocapitalize", "off")
+  editor.setAttribute("autocorrect", "off")
+  editor.setAttribute("autocomplete", "off")
   editor.value = text
   editor.setAttribute("aria-label", `${langOf(block)} program, editable`)
 
@@ -633,6 +645,7 @@ function startEditing(block: HTMLElement, offset: number): void {
     fit(editor)
   })
   editor.addEventListener("keydown", (event) => onKey(block, editor, event))
+  editor.addEventListener("beforeinput", straightQuotes)
 
   fit(editor)
   editor.focus()
