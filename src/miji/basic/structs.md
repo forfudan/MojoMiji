@@ -1102,7 +1102,7 @@ Great, our library is open! You have written two structs that work together, jus
 1. `add()` keeps the book, so it has to own it. That is why we write `var book: Book`, and we hand the book over to the list with `book^`.
 1. In `lend()`, we write `for ref book in self.books`. With `ref`, we go to the shelf and write into the book itself, so the book in the list changes. If you forget `ref`, `book` is read-only, and you get the same error with "rvalue" as above.
 1. `lend()` of the library calls `lend()` of the book, which may raise an error, so it also needs `raises`. Moreover, it changes a book in its own list, which means that it also needs `mut self`.
-1. `Book` is `Copyable`, because a `for` loop over a list only compiles if its elements are `Copyable`. This is just a rule of the list. No book is copied when you write `ref`. You could put the books into a list without this trait, and `library.books[0].lend()` would also work.
+1. `Book` is `Copyable`, because a `for` loop over a list only compiles if its elements are `Copyable`. This is just a rule of the list. The loop does not copy any book, with or without `ref`. You could put the books into a list without this trait, and `library.books[0].lend()` would also work.
 
 There is one difference from Python that you should remember. If the book is already in a variable, `library.add(book)` does not compile. You can either give the book away with `library.add(book^)`, or keep your own copy with `library.add(book.copy())`. In the second case, there are **two books**. If you call `book.lend()` afterwards, the book in the library does not change. In Python, there is only one book with two names.
 
