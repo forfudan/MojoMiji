@@ -389,7 +389,7 @@ Thus, if you want to add or remove keys, loop over `List(prices.keys())`. Changi
 
 ### Hashes and keys
 
-How does a dictionary find a key so fast? Let's go back to the library that we visited in Chapter [Composite data types](../basic/composite#iterate-over-a-list). Imagine that you look for a certain book there. Of course, you do not walk along all the shelves. You look up the number of the book, and this number tells you the right shelf. A dictionary does something similar: it calculates a number from the key, which is called the **hash** of the key, and this number tells the dictionary where to look. Thus, it takes about the same time to find a key among ten keys as among a million keys. In a list, however, `in` has to compare the elements one by one, just like a visitor who starts at the first shelf and walks.
+How does a dictionary find a key so fast? When I was in high school, I was a librarian in the school library. Literature was downstairs, and the more serious books, such as history and popular science, were upstairs. I had touched almost every book up there at least once, so I knew where to find it. If you have not spent your youth in this way, you look up the number of the book, and this number tells you the right shelf. A dictionary does something similar: it calculates a number from the key, which is called the **hash** of the key, and this number tells the dictionary where to look. Thus, it takes about the same time to find a key among ten keys as among a million keys. In a list, however, `in` has to compare the elements one by one, just like a visitor who starts at the first shelf and walks.
 
 Therefore, a key must be of a type that Mojo can calculate a hash from. Integers, strings, and tuples of them are fine. A [struct](../basic/structs) of your own can also be a key if you declare that it is `Hashable` and `Equatable` (see Section [Built-in traits in Mojo](../advanced/generic#built-in-traits-in-mojo) of Chapter Generic and traits).
 
@@ -397,7 +397,7 @@ You may know that a list cannot be a key in Python, because you could change the
 
 ::: danger Never change a key in a loop with `ref`
 
-In a loop such as `for ref entry in prices.items()`, you can change `entry.value`. Mojo also allows you to change `entry.key`, but you should never do it. The dictionary still has the hash of the old key, so it will not find the entry any more, neither by the old key nor by the new one. To rename a key, remove it with `pop()` and add the value with the new key.
+In a loop such as `for ref entry in prices.items()`, you can change `entry.value`. Mojo also allows you to change `entry.key`, but you should never do it. In our school library, some books had no clear home. I remember an annotated edition of the Chinese classics which stood sometimes under the classics, sometimes under literature, and sometimes under popular novels. If you went to the wrong shelf, you did not find it, although it was in the library all the time. The same happens in a dictionary if you change a key: the new key sends you to the novels, while the entry still stands among the classics. The old key sends you to the right shelf, but the title on the book is now a different one. Thus, the dictionary will not find the entry any more, neither by the old key nor by the new one. To rename a key, remove it with `pop()` and add the value with the new key.
 
 :::
 
