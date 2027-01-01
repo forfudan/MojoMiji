@@ -4,6 +4,10 @@ description: "Use your own structs in for loops and with statements in Mojo, com
 
 # Your own structs in `for` and `with`
 
+> The first is water; the second is fire; the third, wood; the fourth, metal; and the fifth, earth.  
+> 一曰水，二曰火，三曰木，四曰金，五曰土。  
+> -- *Shang-Shu 尚書 (Book of Documents)*, translated by James Legge
+
 In the last chapter, we opened a library. To print all its books, we wrote `for book in library.books`. It would be nicer to write `for book in library`, as we do with a list. Let's try it:
 
 ```mojo nocheck
