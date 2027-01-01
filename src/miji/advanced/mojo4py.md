@@ -239,7 +239,7 @@ If the import does not work, the message may help you:
 
 ## Reserve memory for lists
 
-The Mojo function takes 54 ms, and the Python function takes 117 ms. It is only about twice as fast. Recall that the Fibonacci program in Chapter [Convert Python code into Mojo](../move/examples.md) became about 48 times as fast, although we only translated it. You may ask what is different here. The Fibonacci program only uses a few integers, but our function uses lists, and lists need memory on the heap.
+The Mojo function takes 54 ms, and the Python function takes 117 ms. It is only about twice as fast. Recall that the Fibonacci program in Chapter [Convert Python code into Mojo](../move/examples.md) became about 48 times as fast, although we only translated it. You may ask: what is different here? The answer is that the Fibonacci program only uses a few integers, but our function uses lists, and lists need memory on the heap.
 
 The problem is the list `current`, which starts with room for only one number. When it is full, `append()` has to ask for a larger block of memory and move the numbers there, as we learned in Section [Memory layout of List type](../basic/composite.md#memory-layout-of-list-type). If you print `current.capacity()` for a second word of 8 letters, you will see that it grows from 1 to 2, 4, 8, and 16. This happens again for every letter of the first word.
 
@@ -271,7 +271,7 @@ def edit_distance(a: String, b: String) -> Int:
     return previous[len(y)]
 ```
 
-If you import `edit_distance` from `faster_words` in `did_you_mean_mojo.py`, the program takes about 13 ms. The following table compares the three versions with the Python function. For example, 2 means twice as fast. "Short words" is the measurement above, and "Long texts" compares two texts of about 1,000 letters:
+If you import `edit_distance` from `faster_words` in `did_you_mean_mojo.py`, the program prints a time of about 13 ms. The following table compares the three versions with the Python function. For example, 2 means twice as fast. "Short words" is the measurement above, and "Long texts" compares two texts of about 1,000 letters:
 
 | Version                                      | Short words | Long texts |
 | -------------------------------------------- | ----------- | ---------- |
@@ -279,7 +279,7 @@ If you import `edit_distance` from `faster_words` in `did_you_mean_mojo.py`, the
 | One new list for each row, with capacity     | 5           | 57         |
 | Two lists and `swap()` (`faster_words.mojo`) | 9           | 63         |
 
-For long texts, even the first version is fast, because a list of 1,000 numbers grows only about ten times. However, the last version still gains less for short words than for long texts, because most of the time now goes into the lists of code points, `x` and `y`, which also have to grow.
+For long texts, even the first version is fast, because a list of 1,000 numbers grows only about ten times. However, the last version still gains less for short words than for long texts. For short words, most of the time now goes into the lists of code points, `x` and `y`, which also have to grow.
 
 When you rewrite a function, keep the old one, so that you can check whether both give the same results:
 
@@ -340,7 +340,7 @@ The module for Python has to be one file. However, this file can import a Mojo p
 
 ## When to use Mojo in Python
 
-Let's compare our function with two other solutions. [Numba](https://numba.pydata.org) compiles Python functions while the program is running. You only write `@njit` above the function. [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) is a library written in C++ that calculates edit distances. The numbers in the table have the same meaning as before, and all functions are called from Python for each word. The time to compile is not included. For Numba, it is about half a second at every start of the program, unless you use `cache=True`:
+Let's compare our function with two other solutions. [Numba](https://numba.pydata.org) compiles Python functions while the program is running. You only write `@njit` above the function. [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) is a library written in C++ that calculates edit distances. All functions are called from Python for each word. The time to compile is not included. For Numba, it is about half a second at every start of the program, unless you use `cache=True`. The numbers in the table have the same meaning as before:
 
 | Solution                                         | Short words | Long texts  |
 | ------------------------------------------------ | ----------- | ----------- |
