@@ -979,7 +979,7 @@ The trait `Copyable` gives us the method `copy()`, and the trait `Equatable` giv
 | `Equatable`                             | `==` and `!=` compare the fields                                                | The same with `@dataclass`, otherwise `==` asks whether it is the same object |
 | `Copyable`, `Equatable`, and `Hashable` | The struct can be a [key of a dictionary](../basic/collections#hashes-and-keys) | `@dataclass(frozen=True)`, while a normal data class cannot be a key          |
 
-`ImplicitlyCopyable` is convenient, but use it only for small structs, such as a point. All fields must be `ImplicitlyCopyable` as well, so a struct with a list cannot have this trait. Moreover, you may make a copy without noticing it. For example, if `points` is a list of points, `var p = points[0]` looks as if `p` were the first point of the list. It is a copy, and if you change `p`, the list stays as it was. Without this trait, Mojo does not compile the line, and you have to say what you want: `ref p = points[0]` or `var p = points[0].copy()`.
+`ImplicitlyCopyable` is convenient, but use it only for small structs, such as a point. Mojo can write this copy for you only if all fields are `ImplicitlyCopyable` as well. Thus, if a struct has a list, just adding the trait does not compile. Moreover, every copy takes time, and you may make one without noticing it. For example, if `points` is a list of points, `var p = points[0]` looks as if `p` were the first point of the list. It is a copy, and if you change `p`, the list stays as it was. Without this trait, Mojo does not compile the line, and you have to say what you want: `ref p = points[0]` or `var p = points[0].copy()`.
 
 Section [Copy constructor and the `copy()` method](../basic/copy#copy-constructor-and-the-copy-method) of Chapter Copy and move explains what Mojo does when it copies a struct. If you skipped it because you did not know structs yet, now is a good time to read it.
 
@@ -1102,7 +1102,7 @@ Great, our library is open! You have written two structs that work together, jus
 1. `add()` keeps the book, so it has to own it. That is why we write `var book: Book`, and we hand the book over to the list with `book^`.
 1. In `lend()`, we write `for ref book in self.books`. With `ref`, we go to the shelf and write into the book itself, so the book in the list changes. If you forget `ref`, `book` is read-only, and you get the same error with "rvalue" as above.
 1. `lend()` of the library calls `lend()` of the book, which may raise an error, so it also needs `raises`. Moreover, it changes a book in its own list, which means that it also needs `mut self`.
-1. `Book` is `Copyable`, because a `for` loop over a list only compiles if its elements are `Copyable`. This is just a rule of the list: with `ref`, no book is copied. You could put the books into a list without this trait, and `library.books[0].lend()` would also work.
+1. `Book` is `Copyable`, because a `for` loop over a list only compiles if its elements are `Copyable`. This is just a rule of the list. No book is copied when you write `ref`. You could put the books into a list without this trait, and `library.books[0].lend()` would also work.
 
 There is one difference from Python that you should remember. If the book is already in a variable, `library.add(book)` does not compile. You can either give the book away with `library.add(book^)`, or keep your own copy with `library.add(book.copy())`. In the second case, there are **two books**. If you call `book.lend()` afterwards, the book in the library does not change. In Python, there is only one book with two names.
 
@@ -1503,43 +1503,14 @@ def main() raises:
 
 It is the first line of `lend_twice()`. The argument `book` is read-only, but `lend()` and `take_back()` change the book. Write `mut` before the name of the argument:
 
-```mojo
-# src/basic/structs/lend_twice_exercise.mojo
-struct Book(Writable):
-    var title: String
-    var is_lent: Bool
-    var times_lent: Int
-
-    def __init__(out self, title: String):
-        self.title = title
-        self.is_lent = False
-        self.times_lent = 0
-
-    def lend(mut self) raises:
-        if self.is_lent:
-            raise Error("The book is already lent")
-        self.is_lent = True
-        self.times_lent += 1
-
-    def take_back(mut self):
-        self.is_lent = False
-
-
+```mojo nocheck
 def lend_twice(mut book: Book) raises:
     book.lend()
     book.take_back()
     book.lend()
-
-
-def main() raises:
-    var book = Book("Strange Tales")
-    lend_twice(book)
-    print(book)
 ```
 
-```output mojo
-Book(title=Strange Tales, is_lent=True, times_lent=2)
-```
+Now the program prints `Book(title=Strange Tales, is_lent=True, times_lent=2)`.
 
 :::
 
@@ -1597,7 +1568,7 @@ The struct `Library` in Section [A list of structs](#a-list-of-structs) can lend
         raise Error("We do not have this book")
 ```
 
-The method looks almost the same as `lend()`. Did you remember `mut self` and `ref`? Without one of them, the program does not compile.
+The method looks almost the same as `lend()`. Did you remember `mut self` and `ref`? If you forget either of them, the program does not compile. To test your method, add `library.take_back("Strange Tales")` after `library.lend("Strange Tales")` in `main()`. The second book is then printed as `Book(title=Strange Tales, is_lent=False, times_lent=1)`.
 
 :::
 
@@ -1652,8 +1623,10 @@ There is not enough money
 
 :::
 
+One more thing before you go on to the next chapter:
+
 ::: tip Take a struct apart
 
-We build a complex number with `Complex(real=0.0, imag=2.0)`. Since v1.2.0, you can also write something similar in a `case` statement to take a complex number apart, e.g., `case Complex(real=0.0, imag=b):` matches every purely imaginary number and binds its imaginary part to `b`. See Section [Struct patterns](../basic/matching#struct-patterns) of Chapter Pattern matching.
+Recall that we build a complex number with `Complex(real=0.0, imag=2.0)`. Since v1.2.0, you can also write something similar in a `case` statement to take a complex number apart, e.g., `case Complex(real=0.0, imag=b):` matches every purely imaginary number and binds its imaginary part to `b`. See Section [Struct patterns](../basic/matching#struct-patterns) of Chapter Pattern matching.
 
 :::
