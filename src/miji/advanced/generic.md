@@ -1,3 +1,7 @@
+---
+title: "Generics and traits in Mojo"
+---
+
 # Generic and traits
 
 [Parameterization](../advanced/parameterization.md) is about setting the value of a certain type to be fixed at compile time. We can also extend this idea to set a **type with certain features** to be fixed at compile time. This is about **generic**. **Generic** is a model that allows you to write code that can operate on different types, improving maintainability, readability, and extensibility of your code. This is particularly useful when you want to write functions or data structures that can work with any type that meets certain requirements, rather than being limited to a specific type.

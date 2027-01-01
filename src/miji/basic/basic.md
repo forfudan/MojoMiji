@@ -1,3 +1,7 @@
+---
+title: "Basic Mojo for Python users"
+---
+
 # Basic features of Mojo
 
 This part of the Miji focuses on the basic features of Mojo, e.g., variables,

@@ -1,3 +1,7 @@
+---
+description: "Enums and unions in Mojo, compared with Python's Enum: how to define and match them, use them as error types, and how they lie in memory."
+---
+
 # Enums and unions
 
 > If names are not correct, words do not follow; if words do not follow, nothing can be done.  

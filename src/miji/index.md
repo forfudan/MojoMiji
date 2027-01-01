@@ -1,11 +1,20 @@
 ---
+description: "A free online book that teaches Mojo to Python users, from the first program to ownership, compile-time programming, and small projects."
+title: "Mojo Miji: learn Mojo as a Python user (free online book)"
+titleTemplate: false
 layout: doc
 nav: false
 ---
 
 # Mojo Miji - A Guide to Mojo Programming Language from A Pythonista's Perspective
 
-by ***Yuhao Zhu (朱宇浩)***
+by [***Yuhao Zhu (朱宇浩)***](https://zhuyuhao.com)
+
+This Miji is a free online book that teaches Mojo to Python users. It compares the two languages side by side: what you can carry over from Python, what is different, and what is new, from your first program to ownership, compile-time programming, and small projects of your own. Most examples have a **Run** button, so you can change the code and run it on the page.
+
+If you are new to Mojo, start with the [Introduction](./intro) or go straight to [installing Mojo](./start/pixi). If you already know some Mojo, pick a chapter from the list below.
+
+Mojo Miji is an independent book. It is not affiliated with or endorsed by Modular, the company that develops Mojo. The official website of the language is [mojolang.org](https://mojolang.org).
 
 ::: warning Notes
 
@@ -16,66 +25,62 @@ For the example programs featured in this Miji, you can find them in the
 
 :::
 
+## Table of contents
+
 - [INTRODUCTION](./intro)
 - [PART I: START WITH MOJO](./start/start)
-  - [1 Install pixi and extension](./start/pixi) (Package manager and VS Code
-    extension)
+  - [1 Install pixi and extension](./start/pixi)
   - [2 Initiate Mojo project](./start/project) (Install Mojo compiler)
   - [3 My first Mojo program](./start/hello) (Hello, world!)
 - [PART II: MOVE INTO MOJO](./move/move)
-  - [4 Convert Python code into Mojo](./move/examples) (Four examples, Python
-    becomes Mojo)
-  - [5 Things that are in common](./move/common) (Similarities between Python
-    and Mojo)
-  - [6 Things that are different](./move/different) (Differences between Python
-    and Mojo)
+  - [4 Convert Python code into Mojo](./move/examples) (Four examples)
+  - [5 Things that are in common](./move/common)
+  - [6 Things that are different](./move/different)
 - [PART III: BASIC MOJO](./basic/basic)
   - [7 Variables](./basic/variables)
   - [8 Copy and move](./basic/copy)
   - [9 Data types - basic](./basic/types) (Int, float, bool, etc.)
-  - [10 Data types - composite](./basic/composite) (List et al.)
-  - [11 Data type - string](./basic/string) (similar to `str` in Python)
+  - [10 Data types - composite](./basic/composite) (List, array, and dict)
+  - [11 Data type - string](./basic/string) (Similar to `str` in Python)
   - [12 Literals and type inference](./basic/literal)
   - [13 Functions](./basic/functions)
   - [14 Operators and assignment expressions](./basic/operators)
   - [15 Control flows](./basic/control) (Loops and conditionals)
-  - [16 Error handling and raises](./basic/errors) (Exceptions)
+  - [16 Error handling and raises](./basic/errors) (Exceptions in Python)
   - [17 Structs](./basic/structs) (Similar to classes in Python)
   - [18 Pattern matching](./basic/matching) (`match` and `case`)
-  - [19 Enums and unions](./basic/enums) (`enum` and `union`)
-  - [20 Modules and packages](./basic/packages) (Modular programming)
+  - [19 Enums and unions](./basic/enums)
+  - [20 Modules and packages](./basic/packages)
   <!-- [21 Docstrings](./basic/docstrings) (Documenting your code) -->
-  - [21 Use Python in Mojo](./basic/py4mojo) (Your Python code can still be
-    used!)
+  - [21 Use Python in Mojo](./basic/py4mojo)
 - [PART IV: ADVANCED MOJO](./advanced/advanced)
-  - [22 Data type - SIMD](./advanced/simd) (The first-class `SIMD` type)
+  - [22 Data type - SIMD](./advanced/simd)
   - [23 Parameterization](./advanced/parameterization)
   <!-- - [Closures and higher-order functions](./advanced/closure) -->
   - [24 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
   - [25 Generic and traits](./advanced/generic)
-  - [26 Ownership](./advanced/ownership) (The ownership system)
-  - [27 References and pointers](./advanced/references) (The borrowing system)
-  - [28 Lifetimes and origins](./advanced/lifetimes) (The lifetime system)
+  - [26 Ownership](./advanced/ownership)
+  - [27 References and pointers](./advanced/references)
+  - [28 Lifetimes and origins](./advanced/lifetimes)
   <!-- - [Unsafe Mojo](./advanced/unsafe) -->
   <!-- - [GPU programming](./advanced/gpu) -->
-- [PART V: APPLY MOJO](./apply/apply.md) (Let's use Mojo to program something
-  useful)
-  - [29 Calendar app in Mojo](./apply/calendar.md) (A command-line calendar app)
-  - [30 Matrix library in Mojo](./apply/matrix.md) (A simple matrix library)
+- [PART V: APPLY MOJO](./apply/apply.md)
+  - [29 Calendar app in Mojo](./apply/calendar.md)
+  - [30 Matrix library in Mojo](./apply/matrix.md)
 - [PART VI: EXTEND MOJO](./extend/extend)
-  - [31 Arbitrary-precision numbers](./extend/decimo) (A library for
-    arbitrary-precision integers and decimals)
-  - [32 Multi-dimensional arrays](./extend/numojo) (A library for numerical
-    computing and NDArray)
+  - [31 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
+  - [32 Multi-dimensional arrays](./extend/numojo) (With the library NuMojo)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [Use Mojo in Python](./interop/Mojo4python) -->
   <!-- - [C interoperability](./interop/cinterop) -->
   <!-- - [MLIR interoperability](./interop/mlir) -->
 - [PART VII: MISCELLANEOUS](./misc/misc)
-  - [Glossary of Mojo terms](./misc/glossary) (Find explanations of key terms
-    and concepts)
-  - [Tips and warnings](./misc/tips) (Do not fall into the pits I fell into)
-  - [Useful resources and links](./misc/resources) (Online resources and links
-    related to Mojo)
-  - [About the author](./misc/author) (A brief introduction of the author)
+  - [Glossary of Mojo terms](./misc/glossary)
+  - [Tips and warnings](./misc/tips)
+  - [Useful resources and links](./misc/resources)
+  - [About the author](./misc/author)
   <!-- - [Further readings] -->
+
+## Related projects
+
+The author also writes these Mojo libraries: [Decimo](https://decimo.mojo-lang.com) (arbitrary-precision numbers), [ArgMojo](https://argmojo.mojo-lang.com) (command-line arguments), and [Linamo](https://linamo.mojo-lang.com) (matrices and linear algebra). For more libraries and links, see [Useful resources and links](./misc/resources).

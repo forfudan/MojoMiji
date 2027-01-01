@@ -1,3 +1,7 @@
+---
+title: "Glossary of Mojo terms"
+---
+
 # Glossary
 
 This glossary lists the core Mojo terms with short definitions.

@@ -1,3 +1,7 @@
+---
+description: "Why a list is not copied by = in Mojo: explicit and implicit copies, the copy() method, moving values with ^, and how this differs from references in Python."
+---
+
 # Copy and move
 
 We have briefly touched the topic of value assignment between variables in

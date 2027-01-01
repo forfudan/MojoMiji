@@ -1,3 +1,7 @@
+---
+title: "Wishes for the Mojo language"
+---
+
 # Wishes
 
 Here are some features that I wish Mojo could have in the future. These are not

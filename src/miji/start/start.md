@@ -1,3 +1,7 @@
+---
+title: "Start with Mojo"
+---
+
 # Start
 
 This part of the Miji helps you get started with Mojo. It covers the

@@ -1,3 +1,7 @@
+---
+description: "Pattern matching with match and case in Mojo, compared with Python: list and struct patterns, Optional values, if case, guard, and exhaustive matches."
+---
+
 # Pattern matching
 
 > Things are grouped by kind, and creatures are divided by herd.  

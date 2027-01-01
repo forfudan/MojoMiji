@@ -6,13 +6,29 @@ import tailwind from "tailwindcss"
 import autoprefixer from "autoprefixer"
 import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-icons'
 import memoryPlugin from "./theme/memory/markdown-it-memory.js"
+import { SITE, hasHistory, sitemapItems, transformHead, transformPageData } from "./seo"
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: "Mojo Miji",
-  description: "From Pythonic to Magician",
+  description: "A free online book that teaches Mojo to Python users, from the first program to ownership, compile-time programming, and small projects.",
   lang: "en",
+  // Titles, descriptions, canonical addresses, and structured data: see seo.ts.
+  transformPageData,
+  transformHead,
+  lastUpdated: hasHistory,
+  // Links without `.html`, as Cloudflare serves them. With `.html`, every link
+  // inside the book went through a redirect.
+  cleanUrls: true,
+  sitemap: {
+    hostname: SITE,
+    transformItems: sitemapItems(path.resolve(__dirname, "..")),
+  },
   outDir: "../dist",
+  // The book is served at the root of the site: src/miji/basic/copy.md becomes
+  // /basic/copy. Old links that start with /miji/ still work, because
+  // src/public/_redirects sends them to the new address.
+  rewrites: { "miji/:rest*": ":rest*" },
   markdown: {
     math: true,
     theme: {
@@ -337,7 +353,9 @@ export default defineConfig({
     }
   },
   head: [
-    ['link', { rel: 'icon', href: '/icon.png', type: 'image/png' }]
+    ['link', { rel: 'icon', href: '/icon.png', type: 'image/png' }],
+    // Proves to Bing Webmaster Tools who owns the site. Keep it.
+    ['meta', { name: 'msvalidate.01', content: 'E5E12256443FEFD4838B93E4F3D896A5' }],
   ],
   vite: {
     build: {
@@ -385,155 +403,155 @@ export default defineConfig({
       { text: 'Repo of example programs in this Miji', link: 'https://github.com/forfudan/my-first-mojo-project' },
     ],
     logoLink: {
-      link: 'https://mojo-lang.com/miji',
+      link: '/',
       target: '_self',
     },
     sidebar: {
-      '/miji': [
+      '/': [
         {
           text: 'Table of Content',
-          link: '/miji/'
+          link: '/'
         },
         {
           text: 'Introduction',
-          link: '/miji/intro'
+          link: '/intro'
         },
         {
           text: 'PART I: START WITH MOJO',
-          link: '/miji/start/start',
+          link: '/start/start',
           items: [
             // {
-            //   text: 'Install magic (being deprecated)', link: '/miji/start/magic'
+            //   text: 'Install magic (being deprecated)', link: '/start/magic'
             // },
             {
-              text: '1 Install pixi and extension', link: '/miji/start/pixi'
+              text: '1 Install pixi and extension', link: '/start/pixi'
             },
             {
-              text: '2 Initiate Mojo project', link: '/miji/start/project'
+              text: '2 Initiate Mojo project', link: '/start/project'
             },
             {
-              text: '3 My first Mojo program', link: '/miji/start/hello'
+              text: '3 My first Mojo program', link: '/start/hello'
             }
           ],
         },
         {
           text: 'PART II: MOVE INTO MOJO',
-          link: '/miji/move/move',
+          link: '/move/move',
           items: [
             {
-              text: '4 Convert Python code into Mojo', link: '/miji/move/examples'
+              text: '4 Convert Python code into Mojo', link: '/move/examples'
             },
             {
-              text: '5 Things that are in common', link: '/miji/move/common'
+              text: '5 Things that are in common', link: '/move/common'
             },
             {
-              text: '6 Things that are different', link: '/miji/move/different'
+              text: '6 Things that are different', link: '/move/different'
             },
           ],
         },
         {
           text: 'PART III: BASIC MOJO',
-          link: '/miji/basic/basic',
+          link: '/basic/basic',
           items: [
             {
-              text: '7 Variables', link: '/miji/basic/variables',
+              text: '7 Variables', link: '/basic/variables',
             },
             {
-              text: '8 Copy and move', link: '/miji/basic/copy',
+              text: '8 Copy and move', link: '/basic/copy',
             },
             {
-              text: '9 Data types - basic', link: '/miji/basic/types',
+              text: '9 Data types - basic', link: '/basic/types',
             },
             {
-              text: '10 Data types - composite', link: '/miji/basic/composite',
+              text: '10 Data types - composite', link: '/basic/composite',
             },
             {
-              text: '11 Data type - string', link: '/miji/basic/string',
+              text: '11 Data type - string', link: '/basic/string',
             },
             {
-              text: '12 Literals and type inference', link: '/miji/basic/literal',
+              text: '12 Literals and type inference', link: '/basic/literal',
             },
             {
-              text: '13 Functions', link: '/miji/basic/functions',
+              text: '13 Functions', link: '/basic/functions',
             },
             {
-              text: '14 Operators and assignment', link: '/miji/basic/operators',
+              text: '14 Operators and assignment', link: '/basic/operators',
             },
             {
-              text: '15 Control flows', link: '/miji/basic/control',
+              text: '15 Control flows', link: '/basic/control',
             },
             {
-              text: "16 Error handling and raises", link: '/miji/basic/errors',
+              text: "16 Error handling and raises", link: '/basic/errors',
             },
             {
-              text: '17 Structs', link: '/miji/basic/structs',
+              text: '17 Structs', link: '/basic/structs',
             },
             {
-              text: '18 Pattern matching', link: '/miji/basic/matching',
+              text: '18 Pattern matching', link: '/basic/matching',
             },
             {
-              text: '19 Enums and unions', link: '/miji/basic/enums',
+              text: '19 Enums and unions', link: '/basic/enums',
             },
             {
-              text: "20 Modules and packages", link: '/miji/basic/packages',
+              text: "20 Modules and packages", link: '/basic/packages',
             },
             {
-              text: '21 Use Python in Mojo', link: '/miji/basic/py4mojo',
+              text: '21 Use Python in Mojo', link: '/basic/py4mojo',
             }
           ],
         },
         {
-          text: 'PART IV: ADVANCED MOJO', link: '/miji/advanced/advanced',
+          text: 'PART IV: ADVANCED MOJO', link: '/advanced/advanced',
           items: [
             {
-              text: '22 Data type - SIMD', link: '/miji/advanced/simd',
+              text: '22 Data type - SIMD', link: '/advanced/simd',
             },
             {
-              text: '23 Parameterization', link: '/miji/advanced/parameterization',
+              text: '23 Parameterization', link: '/advanced/parameterization',
             },
             {
-              text: '24 Compile-time programming', link: '/miji/advanced/comptime',
+              text: '24 Compile-time programming', link: '/advanced/comptime',
             },
             {
-              text: '25 Generic and traits', link: '/miji/advanced/generic',
+              text: '25 Generic and traits', link: '/advanced/generic',
             },
             {
               text: '26 Ownership',
-              link: '/miji/advanced/ownership'
+              link: '/advanced/ownership'
             },
             {
               text: '27 References and pointers',
-              link: '/miji/advanced/references'
+              link: '/advanced/references'
             },
             {
               text: '28 Lifetimes and origins',
-              link: '/miji/advanced/lifetimes'
+              link: '/advanced/lifetimes'
             }
           ]
         },
         {
-          text: 'PART V: APPLY MOJO', link: '/miji/apply/apply',
+          text: 'PART V: APPLY MOJO', link: '/apply/apply',
           items: [
             {
               text: '29 Calendar app in Mojo',
-              link: '/miji/apply/calendar'
+              link: '/apply/calendar'
             },
             {
               text: '30 Matrix library in Mojo',
-              link: '/miji/apply/matrix'
+              link: '/apply/matrix'
             },
           ]
         },
         {
-          text: 'PART VI: EXTEND MOJO', link: '/miji/extend/extend',
+          text: 'PART VI: EXTEND MOJO', link: '/extend/extend',
           items: [
             {
               text: '31 Arbitrary-precision numbers',
-              link: '/miji/extend/decimo'
+              link: '/extend/decimo'
             },
             {
               text: '32 Multi-dimensional arrays',
-              link: '/miji/extend/numojo'
+              link: '/extend/numojo'
             },
           ]
         },
@@ -542,19 +560,19 @@ export default defineConfig({
           items: [
             {
               text: 'Glossary of Mojo terms',
-              link: '/miji/misc/glossary'
+              link: '/misc/glossary'
             },
             {
               text: 'Tips and warnings',
-              link: '/miji/misc/tips'
+              link: '/misc/tips'
             },
             {
               text: 'Useful resources and links',
-              link: '/miji/misc/resources'
+              link: '/misc/resources'
             },
             {
               text: 'About the author',
-              link: '/miji/misc/author'
+              link: '/misc/author'
             }
           ]
         },

@@ -1,3 +1,7 @@
+---
+title: "What Mojo and Python have in common"
+---
+
 # Things that are in common
 
 In this chapter, I will discuss the things that are in common between Mojo and

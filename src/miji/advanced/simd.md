@@ -1,3 +1,8 @@
+---
+description: "SIMD in Mojo, explained for Python users: what SIMD is, the SIMD type, its size and element type, its operations, and how to measure its performance."
+title: "SIMD in Mojo"
+---
+
 # Data type - SIMD
 
 > Just do what I have ordered, all of you, together!  

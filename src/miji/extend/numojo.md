@@ -1,3 +1,7 @@
+---
+title: "NuMojo: multi-dimensional arrays in Mojo"
+---
+
 # NuMojo
 
 NuMojo is a library for numerical computing in Mojo, similar to NumPy and SciPy in Python. [Link to the repo](https://github.com/Mojo-Numerics-and-Algorithms-group/NuMojo).

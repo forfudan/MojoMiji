@@ -1,3 +1,7 @@
+---
+description: "Ownership in Mojo, explained for Python users with an everyday story: one owner for each value, references, transfer and copy, and when a value is destroyed."
+---
+
 # Ownership
 
 Perhaps Rust is the programming languages that we should thank the most for

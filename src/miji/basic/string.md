@@ -1,3 +1,8 @@
+---
+description: "Strings in Mojo, compared with Python's str: String and StringSpan, printing and t-strings, iteration, length, indexing and slicing, Unicode and UTF-8."
+title: "Strings in Mojo"
+---
+
 # Data type - String
 
 > There are a thousand string types in a thousand people's eyes.  

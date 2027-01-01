@@ -1,3 +1,7 @@
+---
+title: "Mojo tips and warnings"
+---
+
 # Information, tips, and warnings
 
 This chapter summarizes the information, tips, and warnings that are scattered

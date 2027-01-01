@@ -1,3 +1,7 @@
+---
+title: "Lifetimes and origins in Mojo"
+---
+
 # Lifetimes and origin
 
 > I do not fear death. I fear only you dying after me.  

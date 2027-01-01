@@ -1,3 +1,7 @@
+---
+description: "Structs in Mojo, compared with Python classes: how to define fields and methods, overload operators, and how a struct lies in memory, with complex numbers as the example."
+---
+
 # Structs
 
 > You exist as a free spirit until you join a group, whereupon you are

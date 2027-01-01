@@ -1,3 +1,7 @@
+---
+title: "Introduction to Mojo for Python users"
+---
+
 # Introduction
 
 > Everything is about programming except for programming itself. Programming is
@@ -71,7 +75,8 @@ Mojo from a Pythonista's perspective, e.g.,
 [quaternary system of variable](./basic/variables#conceptual-model-of-mojo-variables),
 [four statuses of ownership](./advanced/ownership#four-statuses-of-ownership),
 etc. You can read this Miji as a **complementary** resource to the
-[official Mojo manual](https://mojolang.org/docs/manual/).
+[official Mojo manual](https://mojolang.org/docs/manual/). It is an
+independent book, not affiliated with or endorsed by Modular.
 
 In that sense, throughout this Miji, I will focus on providing concrete examples
 and exercises in both Python and Mojo, allowing you to easily compare the two

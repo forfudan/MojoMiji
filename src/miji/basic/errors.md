@@ -1,3 +1,7 @@
+---
+description: "Error handling in Mojo, compared with Python exceptions: raise, try and except, the raises keyword in a function signature, and different types of errors."
+---
+
 # Error handling and raises
 
 > No gold is perfectly pure, and no white jade is without a flaw.  

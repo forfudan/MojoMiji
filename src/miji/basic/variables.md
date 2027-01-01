@@ -1,3 +1,7 @@
+---
+description: "How variables work in Mojo, compared with Python: names and values, the var keyword, type annotations and type inference, re-assignment, and scope."
+---
+
 # Variables
 
 > Taiji (☯) generates two Yi's (⚊ ⚋); the two Yi's generate four Xiang's (⚌

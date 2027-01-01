@@ -1,3 +1,7 @@
+---
+description: "Yuhao Zhu (朱宇浩), the author of Mojo Miji and of the Mojo libraries Decimo, ArgMojo, and Linamo."
+---
+
 # About the author
 
 Yuhao Zhu (朱宇浩) is a quantitative credit risk model validator at ABN AMRO Bank. He previously obtained his PhD in Finance from the Erasmus University Rotterdam. He is a Pythonista and has been programming in Python for over 10 years for his research, work, and hobbies.

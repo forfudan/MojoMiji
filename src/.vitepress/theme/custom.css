@@ -164,3 +164,8 @@ p code {
 .vp-doc .custom-block li > code {
   color: var(--miji-accent) !important;
 }
+
+/* The dates of the last changes are for the sitemap, not for the page. */
+.VPDocFooter .edit-info {
+    display: none;
+}

@@ -1,3 +1,7 @@
+---
+title: "References and pointers in Mojo"
+---
+
 # Reference system and pointers
 
 In Chapter [Ownership](../advanced/ownership), we introduced the ownership

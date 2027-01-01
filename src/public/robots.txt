@@ -1,0 +1,14 @@
+# Search engines and assistants that look things up for a reader are welcome.
+User-agent: *
+Allow: /
+
+# Crawlers that collect text to train AI models are not.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: meta-externalagent
+User-agent: Bytespider
+Disallow: /
+
+Sitemap: https://mojo-lang.com/sitemap.xml

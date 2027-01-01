@@ -1,3 +1,7 @@
+---
+description: "How to import modules in Mojo and write your own modules and packages, compared with Python: import rules, namespaces, and precompiled packages."
+---
+
 # Modules, packages, and imports
 
 > Keep things in order!  

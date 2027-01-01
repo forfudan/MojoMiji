@@ -1,3 +1,8 @@
+---
+description: "Where Mojo behaves differently from Python: integers, floating-point numbers, strings, lists, and a table of other differences in syntax and built-in features."
+title: "How Mojo differs from Python"
+---
+
 # Things that are different
 
 The last chapter of the Miji showed you how much Mojo is similar to Python. In

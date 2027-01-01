@@ -1,3 +1,7 @@
+---
+description: "Four Python programs converted into Mojo step by step: a multiplication table, the Fibonacci sequence, sorting numbers, and a triangle class that becomes a struct."
+---
+
 # Convert Python code into Mojo
 
 In this chapter, we will look at some simple examples of Python and Mojo code. It covers the basic syntax, data types, functions, structs, control flows, error handling, and some common idioms in both languages. The goal is to help you have an image of what Mojo looks like and how it is similar to or different from Python.

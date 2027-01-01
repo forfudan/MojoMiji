@@ -1,3 +1,7 @@
+---
+title: "Arbitrary-precision numbers in Mojo with Decimo"
+---
+
 # Arbitrary-precision numbers
 
 > If both can be halved, halve them. If not, set down the numbers of the denominator and the numerator, subtract the smaller from the larger, and keep subtracting one from the other, to find their equal number.  

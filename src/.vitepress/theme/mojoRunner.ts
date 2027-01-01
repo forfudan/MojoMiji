@@ -16,7 +16,7 @@
  * flags, and whether the program needs a nudge to start.
  */
 
-import { inBrowser, useRouter } from "vitepress"
+import { getScrollOffset, inBrowser, useRouter } from "vitepress"
 import { nextTick, onMounted, watch } from "vue"
 
 interface Runner {
@@ -735,7 +735,27 @@ export function useMojoRunner(): void {
   // itself. A panel inserted while that is going on puts Vue one node out of
   // step, and it drops one node off the end of the page for every panel. Nine
   // panels on a chapter, nine paragraphs gone from the bottom.
-  const fill = () => nextTick(() => prefill())
+  const fill = () =>
+    nextTick(() => {
+      prefill()
+      // Two frames, so that VitePress has done its own scrolling by then.
+      requestAnimationFrame(() => requestAnimationFrame(settle))
+    })
+
+  // A link may point to a section. Placing the panels changes the height of
+  // the page after VitePress has scrolled to that section, so go there again.
+  // Not when the reader goes back, though: VitePress then restores the place
+  // where the reader was.
+  const settle = () => {
+    if (!location.hash || history.state?.scrollPosition) return
+    const heading = document.getElementById(
+      decodeURIComponent(location.hash.slice(1)),
+    )
+    if (!heading) return
+    const padding = parseInt(getComputedStyle(heading).paddingTop, 10) || 0
+    const top = heading.getBoundingClientRect().top + padding - getScrollOffset()
+    window.scrollTo(0, window.scrollY + top)
+  }
   onMounted(fill)
   watch(() => router.route.path, fill)
 

@@ -1,3 +1,7 @@
+---
+description: "Functions in Mojo, compared with Python: def, positional, keyword, and variadic arguments, the keywords imm, mut, and var, overloading, and lambda expressions."
+---
+
 # Functions
 
 > laziness brings creativity.  

@@ -1,3 +1,8 @@
+---
+description: "Install Pixi, the package manager for Mojo, on macOS or Linux, and add the Mojo extension to VS Code. For Python users who set up Mojo for the first time."
+title: "Install Mojo with Pixi"
+---
+
 # Install package manager for Mojo
 
 Mojo can be installed and run on MacOS and Linux. Currently, the support of

@@ -1,3 +1,7 @@
+---
+title: "Create a Mojo project with Pixi"
+---
+
 # Initiate Mojo project
 
 Now we have installed the pixi CLI. In this chapter, we will create a Mojo project and install the Mojo compiler. This chapter covers the following topics:

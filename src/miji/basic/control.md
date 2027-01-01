@@ -1,3 +1,7 @@
+---
+description: "Conditionals and loops in Mojo, compared with Python: if, match, for, while, break, continue, and else, the range() function, and iterators, with exercises."
+---
+
 # Control flows
 
 > I shouldn't need to remind you of the same task every day.  

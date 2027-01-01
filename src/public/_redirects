@@ -1,3 +1,10 @@
+/miji/apply/work             /apply/matrix          301
+/miji/advanced/lifetime      /advanced/lifetimes    301
+/miji/advanced/lifetime.html /advanced/lifetimes    301
+/apply/work                  /apply/matrix          301
+/advanced/lifetime           /advanced/lifetimes    301
+/miji       /                              301
+/miji/*     /:splat                        301
 /decimo     https://decimo.mojo-lang.com/  301
 /decimo/    https://decimo.mojo-lang.com/  301
 /decimo/*   https://decimo.mojo-lang.com/  301

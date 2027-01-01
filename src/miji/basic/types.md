@@ -1,3 +1,7 @@
+---
+description: "Integers, floating-point numbers, and Booleans in Mojo, compared with Python: fixed sizes, integer overflow, and conversion between types."
+---
+
 # Data types
 
 > If we were to have the same ancestor with horses instead of apes, we would > have been able to invent computers much earlier.  

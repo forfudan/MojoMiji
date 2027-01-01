@@ -1,3 +1,8 @@
+---
+description: "Lists, arrays, and dictionaries in Mojo, compared with Python: how to construct, index, slice, extend, copy, and print them, and how they lie in memory."
+title: "Lists, arrays, and dictionaries in Mojo"
+---
+
 # Composite data types
 
 > Human beings are merely containers of atoms.  
