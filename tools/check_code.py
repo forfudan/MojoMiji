@@ -1,47 +1,25 @@
 #!/usr/bin/env python3
 """Check the code blocks of the Miji.
 
-This script runs the Mojo and Python code in the book and compares the results
-with the outputs printed in the book. If a block starts with a path, for example,
-`# src/basic/hello.mojo`, it is also compared with that file in the example
-repository. To test the example files themselves, run `verify.sh` there.
-
-Usage (Python 3.11 or later):
+The code in the book is run and compared with the outputs in the book and with the
+files in the example repository, which should be next to this one.
 
     python3 tools/check_code.py                    # the whole book
     python3 tools/check_code.py basic/control.md   # one chapter
-    python3 tools/check_code.py basic apply        # two parts
     python3 tools/check_code.py --files-only       # only compare with the files
 
-The example repository should be next to this one (`../my-first-mojo-project`).
-Otherwise, set the path with `--repo`. If `mojo` is not on the PATH, the pixi
-environment of the example repository is used.
-
-If a block does not compile or raises an error, the message should be in the same
-section of the book. Otherwise, mark the block with `fails`. The marks are not
-shown on the website:
-
-    ```mojo fails      the code does not run
-    ```mojo nocheck    do not run the code, e.g., because of an infinite loop
-
-The marks `run` and `norun` are for the Run button of the website and have no
-effect here.
-
-A block without `main()` is put into a `main()` before it is run. Some blocks are
-fragments that cannot run on their own. They are counted as "not checked". Use
-`-v` to list them.
-
-To see what changes with a new version of Mojo, save the results before the
-update and compare them afterwards:
+For a new version of Mojo, save the results before the update and compare them
+afterwards:
 
     python3 tools/check_code.py --save old.json
     python3 tools/check_code.py --compare old.json
 
-Some blocks differ from the files on purpose. They are listed in
-`tools/check_code.toml`.
+Two marks can follow the language of a block. They are not shown on the website:
 
-The exit code is 0 if there are no problems, 1 if there are some, and 2 if the
-script cannot run, e.g., because the example repository is missing.
+    ```mojo fails      the code does not run, and the book shows no message
+    ```mojo nocheck    do not run the code, e.g., because of an infinite loop
+
+Blocks that differ from the files on purpose are listed in check_code.toml.
 """
 
 from __future__ import annotations
