@@ -440,6 +440,10 @@ export default defineConfig({
           link: '/intro'
         },
         {
+          text: 'How to read this Miji',
+          link: '/guide'
+        },
+        {
           text: 'PART I: START WITH MOJO',
           link: '/start/start',
           collapsed: false,

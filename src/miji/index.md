@@ -12,13 +12,14 @@ by [***Yuhao Zhu (朱宇浩)***](https://zhuyuhao.com)
 
 This Miji is a free online book and tutorial that teaches Mojo to Python users, from your first program to ownership, compile-time programming, and small projects. It has many examples and comparisons with Python, and you can edit and run most of the Mojo code on the page. It also has diagrams of the memory layout and some comparisons with Rust.
 
-If you are new to Mojo, start with the [Introduction](./intro) or go straight to [installing Mojo](./start/pixi). If you first want to see what Mojo looks like, read [Convert Python code into Mojo](./move/examples). If you already know some Mojo, pick a chapter from the list below.
+If you are new to Mojo, start with the [Introduction](./intro) or go straight to [installing Mojo](./start/pixi). If you first want to see what Mojo looks like, run [the example below](#a-first-look-at-mojo). If you do not want to read everything, see [How to read this Miji](./guide).
 
 This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are in the [GitHub repository](https://github.com/forfudan/my-first-mojo-project).
 
 ## Table of contents
 
 - [INTRODUCTION](./intro)
+- [HOW TO READ THIS MIJI](./guide)
 - [PART I: START WITH MOJO](./start/start)
   - [1 Install pixi and extension](./start/pixi)
   - [2 Initiate Mojo project](./start/project) (Install Mojo compiler)
@@ -72,6 +73,81 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [Wishes for the Mojo language](./misc/wishes)
   - [About the author](./misc/author)
   <!-- - [Further readings] -->
+
+## A first look at Mojo
+
+The following program counts the prime numbers below 300000 and measures the time. The Python code is almost the same as the Mojo code. Click **Run** to try them on this page. You can also click on the code and change it first.
+
+::: code-group
+
+```mojo
+# src/start/count_primes.mojo
+from std.time import perf_counter
+
+
+def count_primes(limit: Int) -> Int:
+    var count = 0
+    for n in range(2, limit):
+        var is_prime = True
+        for d in range(2, n):
+            if d * d > n:
+                break
+            if n % d == 0:
+                is_prime = False
+                break
+        if is_prime:
+            count += 1
+    return count
+
+
+def main():
+    var start = perf_counter()
+    print(count_primes(300_000), "primes below 300000")
+    print(perf_counter() - start, "seconds")
+```
+
+```output mojo
+25997 primes below 300000
+0.007231000025058165 seconds
+```
+
+```python
+# src/start/count_primes.py
+from time import perf_counter
+
+
+def count_primes(limit: int) -> int:
+    count = 0
+    for n in range(2, limit):
+        is_prime = True
+        for d in range(2, n):
+            if d * d > n:
+                break
+            if n % d == 0:
+                is_prime = False
+                break
+        if is_prime:
+            count += 1
+    return count
+
+
+def main():
+    start = perf_counter()
+    print(count_primes(300_000), "primes below 300000")
+    print(perf_counter() - start, "seconds")
+
+
+main()
+```
+
+```output python
+25997 primes below 300000
+0.3625199999951292 seconds
+```
+
+:::
+
+On my computer, the Mojo program is about 50 times faster. On this page, the times will be different, and you have to wait some seconds for the output, because the Mojo code is compiled first. For more examples of this kind, read [Convert Python code into Mojo](./move/examples).
 
 ## Related projects
 
