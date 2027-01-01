@@ -81,62 +81,15 @@ Note that we write the type `List[Int]` in Mojo. Without it, `[1, 2, 3]` is an `
 
 ### Variables in Python
 
-As discussed in Chapter [Variables](./variables), Python variables are
-**references to objects** but not directly linked with a space in the memory.
-When you create a variable, e.g., `a = 10.0`, Python actually does the following
-things:
+Recall from Chapter [Variables](./variables#conceptual-model-of-python-variables) that Python variables are **references to objects**: a variable is a sticker with a name on an object. Let's see what Python does when you run the code above:
 
-1. Create a new object in the memory with the value `10.0`, the type `float`,
-   and a unique ID.
-1. Put a sticker with the name `a` onto the object.
+1. `lst1 = [1, 2, 3]`: Create a new list object in the memory with the value `[1, 2, 3]` and the type `list`. Put a sticker with the name `lst1` onto the object.
+1. `lst2 = lst1`: Find the object with the name `lst1` in the memory. Put another sticker with the name `lst2` onto the same object.
+1. `lst1[0] = -1`: Find the object with the name `lst1` in the memory. Modify the first element of the object to `-1`.
 
-When you do `a = 20.0`, Python does the following things:
+Note that in the third step, Python does not create a new object. Instead, it modifies the existing object. Because `lst2` is a sticker on the same object, it is also affected by the change.
 
-1. Create a new object in the memory with the value `20.0`, the type `float`,
-   and a unique ID.
-1. Remove the sticker with the name `a` from the old object.
-1. Put a sticker with the name `a` onto the new object.
-
-When you do `b = a`, Python does the following things:
-
-1. Find the object with the name `a` in the memory.
-1. Put another sticker with the name `b` onto the same object.
-
-This means that, for simple or immutable data types, changing the value of a
-variable always **creates a new object**. Thus, if you change the value of `a`
-after `b = a`, `b` will not be affected because `b` is still pointing to the old
-object.
-
-However, for some complex data types like lists, dictionaries, or custom
-classes, if you try to change the element, this can lead to some unexpected
-behaviors. In the example at the beginning of this section, `lst2` is also changed when we change the first element of `lst1`.
-This is because both `lst1` and `lst2` are referring to the same list object in
-the memory. Let's see what Python does when you run the code above:
-
-1. `lst1 = [1, 2, 3]`: Create a new list object in the memory with the value
-   `[1, 2, 3]` and type `list`. Put a sticker with the name `lst1` onto the
-   object.
-1. `lst2 = lst1`: Find the object with the name `lst1` in the memory. Put
-   another sticker with the name `lst2` onto the same object.
-1. `lst1[0] = -1`: Find the object with the name `lst1` in the memory. Modify
-   the first element of the object to `-1`.
-
-Note that in the third step, Python does not create a new object. Instead, it
-just modifies the existing object that `lst1` is referring to, since the list
-type is mutable. Because `lst2` is also referring to the same object, it is also
-affected by the change.
-
-The behavior introduced above is called **reference assignment**. It has
-advantages and disadvantages. The advantage is that it saves memory space, as
-you do not need to create a new object every time you change the value of a
-variable. The disadvantage is that it can lead to unexpected behaviors, as shown
-in the example above.
-
-If you want to copy the values of the list instead of the reference, you can use
-the `copy()` method, e.g., `lst3 = lst1.copy()`. This will create a new list
-object with the same values as `lst1` and put a sticker with the name `lst3`
-onto the new object. Now, if you change `lst1`, `lst3` will not be affected, as
-they are referring to different objects in the memory.
+This behavior is called **reference assignment**. The advantage is that it saves memory, as no list is copied. The disadvantage is that it can lead to unexpected behaviors, as shown in the example above. If you want two independent lists in Python, you can use the `copy()` method, e.g., `lst2 = lst1.copy()`. This creates a new list object and puts the sticker `lst2` onto it.
 
 ### Variables in Mojo
 
