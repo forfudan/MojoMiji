@@ -500,9 +500,9 @@ def greet(greeting: String = "Hello", name: String):
                                       ^     ~~~~~~
 ```
 
-The default value is not computed again in every call. Python computes it once, when it reaches the line with `def`. In Mojo, the compiler computes it, before the program runs. Thus, it has to be something that the compiler can compute. Numbers, strings, and lists of them are fine. However, the current time is not known to the compiler, so `time: Float64 = perf_counter()` does not compile.
+Note that the default value is not computed again for every call. Python computes it once, when it reaches the line with `def`, while the Mojo compiler computes it before the program runs. Thus, in Mojo, it has to be something that the compiler can compute, for example, a number, a string, or a list of them. However, the current time is not known to the compiler, so `time: Float64 = perf_counter()` does not compile.
 
-For this reason, a list as a default value is a well-known source of bugs in Python: all calls share the same list. In Mojo, this cannot happen. We will see why in Section [A list as a default value](#a-list-as-a-default-value), after we have discussed the mutability of arguments.
+Because Python computes the default value only once, a list as a default value is a well-known source of bugs in Python: all calls share the same list. The good news is that this cannot happen in Mojo. We will see why in Section [A list as a default value](#a-list-as-a-default-value), after we have discussed the mutability of arguments.
 
 ### Variadic arguments
 
@@ -1141,7 +1141,7 @@ main()
 
 :::
 
-In Python, the default list is created only once, and all calls share it. The second call gets the list that already contains `1`. Python programmers therefore write `items=None` and create a new list in the function.
+If the last line of the Python output surprises you, you are not alone. In Python, the default list is created only once, and all calls share it. The second call gets the list that already contains `1`. Python programmers therefore write `items=None` and create a new list in the function.
 
 In Mojo, each call gets its own list, because `var items` means that the function owns the value of this argument. The other two kinds of arguments do not have this problem either:
 
@@ -1190,7 +1190,7 @@ type. If the user only passes in one variable, `b` will be `None` and the value
 of `a` will be returned. If the user passes in two values, then the bigger
 number will be returned.
 
-In Mojo, an `Int` can never be `None`. The same trick works if you use the type `Optional[Int]` and write `b: Optional[Int] = None`. However, you then have to take the number out of the `Optional` before you can compare it (see Section [Optional values](../basic/matching#optional-values) of Chapter Pattern matching). Luckily, Mojo allows function overloading. This feature allows you to define functions with the same name multiple times as long as they are with different arguments. See the following example:
+In Mojo, an `Int` can never be `None`. The same trick works if you use the type `Optional[Int]` and write `b: Optional[Int] = None`. However, you then have to take the number out of the `Optional` before you can compare it (see Section [Optional values](../basic/matching#optional-values) of Chapter Pattern matching). Luckily, Mojo allows function overloading. This feature allows you to define several functions with the same name, as long as their arguments are different. See the following example:
 
 ::: code-group
 

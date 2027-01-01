@@ -5,7 +5,7 @@ title: "Dictionaries, sets, and tuples in Mojo"
 
 # Dictionaries, sets, and tuples
 
-In Chapter [Composite data types](../basic/composite), we have met lists and arrays, which keep their elements in a row and number them from `0`. This is not always what we need. Sometimes we want to look up a value by a name instead of a number, to know whether we have already seen something, or to keep a few values of different types together. Python has `dict`, `set`, and `tuple` for these jobs, and Mojo has `Dict`, `Set`, and `Tuple`.
+In Chapter [Composite data types](../basic/composite), we met lists and arrays, which keep their elements in a row and number them from `0`. This is not always what we need. Sometimes we want to look up a value by a name instead of a number, to know whether we have already seen something, or to keep a few values of different types together. Python has `dict`, `set`, and `tuple` for these jobs, and Mojo has `Dict`, `Set`, and `Tuple`. If you use them in Python every day, you will soon feel at home in this chapter.
 
 The following table helps you to choose:
 
@@ -35,7 +35,7 @@ A `Dict` (dictionary) is a mutable, variable-length composite data type that is 
 
 Mojo's `Dict` type is similar to Python's `dict` type, Rust's `HashMap` type, C#'s `Dictionary` type, or C++'s `std::unordered_map` type. Compared to Python's `dict`, all keys in a Mojo `Dict` must be **of the same type**, and so must all values. As in Python, a dictionary remembers the order in which the keys were added.
 
-Most things work as in Python. The following table lists the differences:
+The good news is that most things work as in Python. The following table lists the differences that you should know:
 
 | Functionality                                    | Mojo `Dict`                                                  | Python `dict`                          |
 | ------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------- |
@@ -99,7 +99,7 @@ In this example:
 
 1. The type `Dict[String, Int]` says that the keys are strings and the values are integers. If the dictionary is not empty, you can leave the type out: `var prices = {"apple": 3, "banana": 2}` is also a `Dict[String, Int]`. For an empty dictionary, Mojo cannot guess the type, so you have to write it, e.g., `var prices: Dict[String, Int] = {}`.
 1. `prices["cherry"] = 10` adds a new key, and `prices["apple"] = 4` changes the value of a key that already exists.
-1. To add all pairs of another dictionary, write `prices.update(other)`. If a key is in both, the value of `other` is used, just as in Python.
+1. To add all pairs of another dictionary, write `prices.update(other)`. As in Python, the value of `other` is used if a key is in both.
 1. `len()` gives the number of keys, and `in` tells you whether a key is there.
 1. The function `main()` is marked with `raises`, because reading `prices["apple"]` can raise an error. We will look at this in Section [A missing key](#a-missing-key).
 
@@ -109,11 +109,11 @@ In Python, a dictionary is often used as a small record, for example, `{"name": 
 
 :::
 
-As with lists, a dictionary is not copied by `=`. In Python, `other = prices` gives the same dictionary a second name. In Mojo, `var other = prices` does not compile. Write `prices.copy()` if you want an independent copy, or `prices^` if you want to hand the dictionary over. The reasons are the same as for lists, see Chapter [Copy and move](../basic/copy).
+As with lists, a dictionary is not copied by `=`. In Python, `other = prices` gives the same dictionary a second name, while `var other = prices` does not compile in Mojo. Write `prices.copy()` if you want an independent copy, or `prices^` if you want to hand the dictionary over. The reasons are the same as for lists (see Chapter [Copy and move](../basic/copy)).
 
 ### A missing key
 
-What happens if you ask for the price of a durian, but the shop does not sell any? Python raises a `KeyError` when the line runs. Mojo raises an error, too, and the compiler wants you to be prepared for it. Recall that a function that may raise an error has to say so with the keyword `raises`. If it does not, you get an error message, **even if you have just checked that the key is there**:
+What happens if you ask for the price of a durian, but the shop does not sell any, perhaps out of consideration for the neighbors? Python raises a `KeyError` when the line runs. Mojo raises an error, too, and the compiler wants you to be prepared for it. Recall that a function that may raise an error has to say so with the keyword `raises`. If it does not, you get an error message, **even if you have just checked that the key is there**:
 
 ```mojo fails
 # src/basic/collections/dict_missing_key_errors.mojo
@@ -132,7 +132,7 @@ error: cannot call function that may raise in a context that cannot raise
 
 The compiler does not conclude from `if "apple" in prices:` that the next line is safe. The same is true for `prices["apple"] += 1`, because it first has to read the old value. Writing a value with `prices["apple"] = 4` never raises an error.
 
-You can solve it in three ways:
+This may look a little overcautious, but there are three easy ways to satisfy the compiler:
 
 1. Use `get()` with a second argument, the value that you want to get if the key is missing. It never raises an error.
 1. Put the code into a `try` block.
@@ -159,7 +159,7 @@ def main():
 We do not sell durians.
 ```
 
-In many cases, `get()` with a second argument is the simplest one. We will discuss `try` and `raises` in Chapter [Error handling and raises](../basic/errors).
+In many cases, `get()` with a second argument is the simplest way. We will discuss `try` and `raises` in Chapter [Error handling and raises](../basic/errors).
 
 ::: info `get()` with only one argument
 
@@ -206,9 +206,9 @@ main()
 
 :::
 
-For each word, `counts.get(word, 0)` gives the number so far, or `0` if the word is new. Then we add `1` and store the result. Note that `main()` does not need `raises`, because `get()` with a second argument never raises an error.
+As a Pythonista, you may find this program very familiar. Actually, the loop is **completely identical** in the two languages. For each word, `counts.get(word, 0)` gives the number so far, or `0` if the word is new. Then we add `1` and store the result. Note that `main()` does not need `raises`, because `get()` with a second argument never raises an error.
 
-If the words come from a text, you will probably use `text.split()`. Here is one difference to Python. `split()` does not create new strings. It gives you **views** into the text. Recall that a slice of a list is also a [view](../basic/composite#index-or-slice-a-list): it looks into the same memory and copies nothing. Such a view is not a `String`. Our keys are of the type `String`, so we create a `String` from each part:
+If the words come from a text, you will probably use `text.split()`. However, there is one difference from Python: `split()` gives you **views** into the text instead of new strings. Recall that a slice of a list is also a [view](../basic/composite#index-or-slice-a-list), which looks into the same memory and copies nothing. Such a view is not a `String`, while our keys are of the type `String`. Thus, we create a `String` from each part:
 
 ```mojo
 # src/basic/collections/count_words_of_text.mojo
@@ -225,7 +225,7 @@ def main():
 {the: 2, cat: 1, and: 1, dog: 1}
 ```
 
-If you forget it, you get a long error message that says that the value `cannot be converted`. We will come back to these views in Chapter [String](../basic/string).
+If you forget `String(part)` and use `part` as the key, you get a long error message that says that the value `cannot be converted`. We will come back to these views in Chapter [String](../basic/string).
 
 Mojo also has the type `Counter`, which you may know from Python. After `from std.collections import Counter`, `Counter(words)` counts all words of a list at once, and it gives `0` for a word that is not there.
 
@@ -346,7 +346,7 @@ banana costs 2
 
 :::
 
-The two languages differ in what `items()` gives you. In Python, each item is a tuple, so you can write `for name, price in prices.items()`. In Mojo, each item is an **entry** with two fields, `entry.key` and `entry.value`. If you write `for name, price in prices.items()` in Mojo, you will get the error `cannot unpack value ... into 2 values`.
+The two languages differ in what `items()` gives you. Python gives you tuples, so you can write `for name, price in prices.items()`. Mojo gives you **entries**, and each entry has two fields, `entry.key` and `entry.value`. If you write `for name, price in prices.items()` in Mojo, you will get the error `cannot unpack value ... into 2 values`.
 
 If you want to change the values in the loop, write `ref` before the name, as in the last loop. Recall that without `ref`, the loop variable of a `for` loop is read-only.
 
@@ -356,7 +356,7 @@ You can also build a new dictionary in one line, which is called **dictionary co
 
 ### Remove a key
 
-Mojo has no `del` statement for dictionaries. Use `pop()`, which removes the key and returns its value. If you do not need the value, assign it to `_`. If the key is missing, `pop(key)` raises an error, and `pop(key, default)` returns the default value.
+Mojo has no `del` statement for dictionaries. Instead, you can use `pop()`, which removes the key and returns its value. If you do not need the value, you can assign it to `_`, for example, `_ = prices.pop("apple")`. Note that `pop(key)` raises an error if the key is missing, while `pop(key, default)` returns the default value.
 
 The next program removes everything that costs less than `5`:
 
@@ -374,7 +374,7 @@ def main() raises:
 {cherry: 10}
 ```
 
-Note that the loop does not go over `prices`, but over `List(prices.keys())`, which is a separate list of the keys. The reason is explained in the following box.
+Note that the loop goes over `List(prices.keys())`, which is a separate list of the keys, and not over `prices` itself. We will see the reason in the following box.
 
 ::: danger Do not add or remove keys in a loop over the same dictionary - Mojo vs Python
 
@@ -389,11 +389,11 @@ Thus, if you want to add or remove keys, loop over `List(prices.keys())`. Changi
 
 ### Hashes and keys
 
-How does a dictionary find a key so fast? It calculates a number from the key, which is called the **hash** of the key. This number tells the dictionary where to look. Thus, it takes about the same time to find a key among ten keys as among a million keys. In a list, `in` has to compare the elements one by one.
+How does a dictionary find a key so fast? Let's go back to the library that we visited in Chapter [Composite data types](../basic/composite#iterate-over-a-list). Imagine that you look for a certain book there. Of course, you do not walk along all the shelves. You look up the number of the book, and this number tells you the right shelf. A dictionary does something similar: it calculates a number from the key, which is called the **hash** of the key, and this number tells the dictionary where to look. Thus, it takes about the same time to find a key among ten keys as among a million keys. In a list, however, `in` has to compare the elements one by one, just like a visitor who starts at the first shelf and walks.
 
 Therefore, a key must be of a type that Mojo can calculate a hash from. Integers, strings, and tuples of them are fine. A [struct](../basic/structs) of your own can also be a key if you declare that it is `Hashable` and `Equatable` (see Section [Built-in traits in Mojo](../advanced/generic#built-in-traits-in-mojo) of Chapter Generic and traits).
 
-In Python, a list cannot be a key, because you could change the list afterwards. In Mojo, a list can be a key, because the dictionary owns its keys. You give it a copy of your list with `d[lst.copy()] = 1`, or the list itself with `d[lst^] = 1`. If you change your own list later, the key stays the same.
+You may know that a list cannot be a key in Python, because you could change the list afterwards. Mojo allows it, because the dictionary owns its keys. You give it a copy of your list with `d[lst.copy()] = 1`, or the list itself with `d[lst^] = 1`. If you change your own list later, the key stays the same.
 
 ::: danger Never change a key in a loop with `ref`
 
@@ -403,7 +403,7 @@ In a loop such as `for ref entry in prices.items()`, you can change `entry.value
 
 ## Sets
 
-A `Set` is a dictionary with only the words and no definitions. It keeps every value only once, and it can quickly tell you whether a value is there. Unlike `Dict`, you have to import it if you write its name `Set` in your program:
+A `Set` is a dictionary with only the words and no definitions. It keeps every value only once, and it can quickly tell you whether a value is there. Unlike `Dict`, it has to be imported if you write the name `Set` in your program:
 
 ::: code-group
 
@@ -469,13 +469,13 @@ In this example:
 
 For an empty set, write `Set[String]()`. You can build a set from a list with `Set(lst)`, and you can also use a comprehension. For example, `{String(part) for part in text.split()}` is the set of all words in a text.
 
-::: warning A set of a literal list
+::: warning A bare literal gives you a set of one array
 
 If you want to build a set from a list in a variable, write the type of the list, e.g., `var lst: List[Int] = [3, 3, 1]`. Then `Set(lst)` is `{3, 1}`, as you expect. Without the type, `lst` is an [array](../basic/composite#arrays), and `Set(lst)` is a set with only one element, the array itself: `{[3, 3, 1]}`. Mojo does not warn you about it.
 
 :::
 
-Sets are useful to remember what you have already seen. The next program keeps only the first occurrence of each word, and the order does not change:
+Sets are useful for remembering what you have already seen. Let's write a program that keeps only the first occurrence of each word and does not change the order:
 
 ```mojo
 # src/basic/collections/unique_words.mojo
@@ -567,13 +567,13 @@ There are some differences between tuples in Mojo and in Python:
 
 :::
 
-The elements lie next to each other in the tuple itself. If one of them is a list, the elements of that list are still on the heap. A tuple is copied by `=` only if all its elements are. Thus, `var b = a` works for a `Tuple[String, Int]`, but not for a `Tuple[String, List[Int]]`.
+The elements lie next to each other in the tuple itself. However, if one of them is a list, the elements of that list are still on the heap. As for copying, a tuple is copied by `=` only if all its elements can be copied by `=`. For example, `var b = a` works for a `Tuple[String, Int]`, but not for a `Tuple[String, List[Int]]`.
 
 ### Unpack a tuple
 
-In the last example, `var name, age = person` creates two variables from one tuple. This is called **tuple unpacking**. You can also put parentheses around the names, `var (name, age) = person`. The number of names must be equal to the number of elements. If one of the elements is a list, you have to hand over the whole tuple with `^`, e.g., `var name, numbers = row^`, because unpacking copies the elements otherwise.
+In the last example, `var name, age = person` creates two variables from one tuple. This is called **tuple unpacking**. You can also put parentheses around the names, `var (name, age) = person`. The number of names must be equal to the number of elements. If one of the elements is a list, you have to hand over the whole tuple with `^`, e.g., `var name, numbers = row^`. Otherwise, unpacking would have to copy the list, and the program does not compile.
 
-With unpacking, you can also swap two integers in one line, just as in Python: `a, b = b, a`. For lists and other types that are not copied by `=`, you have to hand over the values with `a, b = b^, a^`, or you can use the function `swap(a, b)`.
+With unpacking, you can also swap two integers in one line, a trick that you may know from Python: `a, b = b, a`. For lists and other types that are not copied by `=`, you have to hand over the values with `a, b = b^, a^`, or you can use the function `swap(a, b)`.
 
 ### Return several values from a function
 
@@ -658,7 +658,7 @@ Ada lives in London
 Bob lives in Paris
 ```
 
-Write the type `List[Tuple[String, Int]]`. Without it, `people` is an array and has no `append()`.
+Note that you have to write the type `List[Tuple[String, Int]]` here. Without it, `people` is an array, which has no `append()`.
 
 ### Sort a dictionary by its values
 
@@ -706,9 +706,11 @@ main()
 
 :::
 
-`sort()` puts the smallest count first, so we reverse the list afterwards. If you do not want to change the order of the elements in the tuples, you can tell `sort()` how to compare them, see Section [Type inference of lambda expressions](../basic/functions#type-inference-of-lambda-expressions) of Chapter Functions.
+It works, and the winner is `the`! Note that `sort()` puts the smallest count first, so we reverse the list afterwards. If you do not want to change the order of the elements in the tuples, you can tell `sort()` how to compare them. See Section [Type inference of lambda expressions](../basic/functions#type-inference-of-lambda-expressions) of Chapter Functions.
 
 ## Exercises
+
+Now it is your turn! Try to solve the exercises before you open the answers. If your program does not compile at the first attempt, don't worry. The compiler is strict with everybody.
 
 ::: tip Exercise: find the error
 
@@ -739,7 +741,7 @@ def main():
 {apple: 4}
 ```
 
-The two ways are different if the key is missing. The first one stops with an error, while the second one starts to count from `0`. It depends on your program which one is better.
+The two ways are different if the key is missing. The first one stops with an error, while the second one starts to count from `0`.
 
 :::
 
@@ -836,6 +838,6 @@ def main():
 
 We do not write the name `Set` in this program, so we do not need to import it.
 
-In Python, you can write `set(text_a.split()) & set(text_b.split())`. In Mojo, `Set(text_a.split()) & Set(text_b.split())` does not compile: `split()` gives views, these are views into two different texts, and Mojo treats them as two different types.
+In Python, you can write `set(text_a.split()) & set(text_b.split())`. In Mojo, `Set(text_a.split()) & Set(text_b.split())` does not compile. The reason is that `split()` gives views. Here, they are views into two different texts, and Mojo treats them as two different types.
 
 :::
