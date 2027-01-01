@@ -1278,7 +1278,7 @@ is rarely used for arguments. We will come back to `ref` in Chapter
 
 ::: details Arguments and reference - Mojo vs Rust
 
-The arguments in Mojo behaves very differently from those in Rust.
+The arguments in Mojo behave very differently from those in Rust.
 
 In Rust, if you pass a value (of a variable) into a function, the function will take over the **ownership** of the value, unless its type is `Copy`, e.g., `i32`. This means that the argument in the function will take over the ownership (type, the address, and the value) from the outside variable that you passed in. After that, the variable, though outside the function, will no longer exist (dead). You can no longer use the variable any more.
 
@@ -1305,7 +1305,7 @@ after the function call.
 From my perspective, this is a more intuitive model for users and leads to less
 mental burden.
 
-Note that the term "reference" means differently in Mojo compared to Rust. In
+Note that the term "reference" means something different in Mojo than in Rust. In
 Rust, a reference is a safe pointer to a value. In Mojo, however, it is an alias
 (body double) of the variable. For example, an argument can be a (immutable or
 mutable) reference of the variable being passed into the function. When

@@ -1162,7 +1162,7 @@ Note that there is no `var` before the two assignments, because the name already
 
 The same rule applies to other blocks, e.g., `for`, `while`, `with`, and `try`. If you want to use a variable after a loop, give it a first value before the loop, e.g., `var last = 0`, because Mojo cannot know whether the loop runs at all. If a variable gets its value in a `try` block, the `except` block must give it a value, too, or leave the function (see Chapter [Error handling and raises](../basic/errors)).
 
-This rule would have helped me. I have written programs that optimize an input method for Chinese characters. Each character is made of components (roots), and each root gets a code on the keyboard. In each round, the program takes one root, tries all codes, and keeps the best one:
+These rules would have saved me from a mistake of my own. I have written programs that optimize an input method for Chinese characters, i.e., a way to type them on an ordinary keyboard. Each character is made of components (roots), and each root gets a code, e.g., the key `A`. In each round, the program takes one root, tries all codes, and keeps the best one, i.e., the one with the lowest cost. Here is a simplified version, with the mistake that I made:
 
 ```python
 # src/basic/variables/best_code.py
@@ -1191,7 +1191,7 @@ wood B
 water B
 ```
 
-Do you see the mistake? If no code is better than the current one, the root should keep its old code. Here, `water` should keep `C`. However, `best_code` still has the value of the last round, so `water` gets the code of `wood`. Python does not complain, and the result is simply wrong.
+Do you see it? If no code is better than the current one, the root should keep its old code. Here, `water` should keep `C`. However, `best_code` still has the value from the previous round, so `water` gets the code of `wood`. Python does not complain, and the result is simply wrong.
 
 In Mojo, you would write `var best_code: String` inside the outer loop, so each round has a variable of its own. If you then forget the case where nothing better is found, you get the error `use of uninitialized value 'best_code'`. The correct first value is the old code, i.e., `var best_code = mapping[i]`:
 
@@ -1220,9 +1220,11 @@ wood B
 water C
 ```
 
-On the other hand, variables declared in the parent scope can be accessed in the
+Now `water` keeps its old code, as it should.
+
+What about the other direction? Variables declared in the parent scope can be accessed in the
 child scope. For example, if you define a variable in a function, you can always
-assess this variable in a nested for loop inside that function. The code below
+access this variable in a nested for loop inside that function. The code below
 will work:
 
 ```mojo
