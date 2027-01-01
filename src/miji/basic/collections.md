@@ -475,7 +475,7 @@ If you want to build a set from a list in a variable, write the type of the list
 
 :::
 
-Sets are useful to remember what you have already seen. The next program removes the words that appear twice, and it keeps the order of the others:
+Sets are useful to remember what you have already seen. The next program keeps only the first occurrence of each word, and the order does not change:
 
 ```mojo
 # src/basic/collections/unique_words.mojo
@@ -573,7 +573,7 @@ The elements lie next to each other in the tuple itself. If one of them is a lis
 
 In the last example, `var name, age = person` creates two variables from one tuple. This is called **tuple unpacking**. You can also put parentheses around the names, `var (name, age) = person`. The number of names must be equal to the number of elements. If one of the elements is a list, you have to hand over the whole tuple with `^`, e.g., `var name, numbers = row^`, because unpacking copies the elements otherwise.
 
-With unpacking, you can also swap two integers in one line, just as in Python: `a, b = b, a`. This does not work for lists and other types that are not copied by `=`. For them, Mojo has the function `swap(a, b)`.
+With unpacking, you can also swap two integers in one line, just as in Python: `a, b = b, a`. For lists and other types that are not copied by `=`, you have to hand over the values with `a, b = b^, a^`, or you can use the function `swap(a, b)`.
 
 ### Return several values from a function
 
@@ -836,6 +836,6 @@ def main():
 
 We do not write the name `Set` in this program, so we do not need to import it.
 
-`split()` gives views and not strings, so we create a `String` from each part. In Python, you can write `set(text_a.split()) & set(text_b.split())`. In Mojo, `Set(text_a.split()) & Set(text_b.split())` does not compile: these are views into two different texts, and Mojo treats them as two different types.
+In Python, you can write `set(text_a.split()) & set(text_b.split())`. In Mojo, `Set(text_a.split()) & Set(text_b.split())` does not compile: `split()` gives views, these are views into two different texts, and Mojo treats them as two different types.
 
 :::
