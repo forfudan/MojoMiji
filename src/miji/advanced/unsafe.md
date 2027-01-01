@@ -194,6 +194,10 @@ The last line that mentions `a` is the one that creates `p`. Thus, Mojo destroys
 
 To keep the owner alive, use it once more after the last use of the pointer. For example, if you write `_ = a^` after the line that reads the title, then `poems is destroyed` is printed after `read poems`.
 
+This trap is easy to fall into. I met it in the early days of NuMojo, where the buffer of an array was a plain unsafe pointer, and I met it again in my own library [Linamo](../extend/linamo). The function `matmul()` created a temporary list and worked on it through a raw pointer. The line that created the pointer was also the last line that mentioned the list. Thus, the list was destroyed before the calculation began. The first row of a product should have been `19 22`, but it was `19 41`, and the numbers grew with every call. There was no error, and all the tests passed. Luckily, a user found it and [reported it](https://github.com/mojomath/linamo/issues/1). The correction was one line: `_ = temp^`.
+
+In the current version of Mojo, this is less likely to happen. The method `unsafe_ptr()` of a list now returns a `Pointer` that carries the origin of the list, so the list stays alive as long as you use the pointer. You only fall into the trap if you throw the origin away, as we did with `unsafe_origin_cast` for the notebook.
+
 ### Aliasing
 
 In Python, two names for the same value are common, e.g., two variables bound to the same list. A change through one name is visible through the other, which may surprise you. In Mojo, you cannot pass the same value to two `mut` arguments of a function, because the function may assume that they are different values. With unsafe pointers, the compiler cannot see that the two values are the same:
