@@ -1418,6 +1418,57 @@ in safe Mojo as follows:
 
 These seven rules tell you the three rules of Section [Rules of ownership](#rules-of-ownership) in more detail. Rules 1, 3, and 6 are the three rules. Rule 2 is the right of the owner, rules 4 and 5 are about references and pointers, and rule 7 is the destruction after the last use. All of them are checked at compile time, and they prevent the most common mistakes in memory management.
 
+::: tip Exercise: you are the governor
+
+This exercise is for you if you have read the whole story of the island. Now you are the governor, and this is your plan. Worker A has to read the notebook of worker B, so worker A knows who the owner is. Worker B gives the notebook to worker C. The program uses the struct `Notebook` from Section [A first look at the life of a value](#a-first-look-at-the-life-of-a-value):
+
+```mojo norun
+# src/advanced/ownership/governor_plan.mojo
+def main():
+    var worker_b = Notebook("a poem")
+    var worker_a = Pointer(to=worker_b)
+
+    var worker_c = worker_b^
+    print("worker C has", worker_c.title)
+    print("worker A reads", worker_a[].title)
+```
+
+The Mojo compiler has examined your plan and refuses to start the work. Which worker leaves the island too early? Find two ways to correct the plan. How many notebooks do you need for each of them?
+
+:::
+
+::: details Answer
+
+The compiler says `use of uninitialized value 'worker_b'`. Worker B leaves the island at `worker_b^`, but worker A still wants to read the notebook after that. This is against rule 6.
+
+The first way is to let worker A read earlier. Move the last line before the line with `worker_b^`. You need only one notebook, which first belongs to worker B and then to worker C.
+
+The second way is to give worker C a copy. You need two notebooks:
+
+```mojo norun
+# src/advanced/ownership/governor_plan_copy.mojo
+def main():
+    var worker_b = Notebook("a poem")
+    var worker_a = Pointer(to=worker_b)
+
+    var worker_c = worker_b.copy()
+    print("worker C has", worker_c.title)
+    print("worker A reads", worker_a[].title)
+```
+
+```output mojo
+a poem is created
+a poem (copy) is created
+worker C has a poem (copy)
+a poem (copy) is destroyed
+worker A reads a poem
+a poem is destroyed
+```
+
+Worker C leaves the island right after the work is done (rule 7). Worker B has nothing more to do, but has to stay until worker A has read the notebook (rule 6).
+
+:::
+
 ## Exercises
 
 Here are three exercises. All of them use the struct `Notebook` from Section [A first look at the life of a value](#a-first-look-at-the-life-of-a-value). To run them, please copy the struct to the top of your file first.
