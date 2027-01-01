@@ -248,8 +248,8 @@ export default defineConfig({
       //   ```mojo run     -- always give this block a Run button
       //   ```mojo norun   -- never give this block a Run button
       // `norun` earns its keep more often than you would think. Godbolt has a
-      // bare compiler and no package manager, so a block that imports `decimo`
-      // cannot run there; and it stops a program after about twenty seconds,
+      // bare compiler and no package manager, so a block that imports a library
+      // cannot run there (except `BigInt` of decimo, see mojoRunner.ts); and it stops a program after about twenty seconds,
       // so a deliberately slow one cannot either.
       //
       // Two more markers are only for tools/check_code.py, see there:

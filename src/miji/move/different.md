@@ -31,7 +31,7 @@ in the following table:
 | `numpy.intp` | `Int`                  | Integers in Mojo have ranges. Be careful of overflow.                                                                                     |
 | `int`        | `decimo.BInt`          | Arbitrary-precision integer type not supported by Mojo's stdlib, need to import third-party [Decimo](https://github.com/forfudan/decimo). |
 | `float`      | `Float64`              | Almost the same behavior. You can safely use it.                                                                                          |
-| `str`        | `String`               | Similar behaviors. Note that `String` in Mojo is rapidly evolving.                                                                        |
+| `str`        | `String`               | Similar behavior, but there is no `len(s)`, and you have to say which unit you index, e.g., `s[codepoint=i]`.                             |
 | `bool`       | `Bool`                 | A `Bool` is not a number in Mojo: `True + False` is an error.                                                                             |
 | `list`       | `List`                 | Elements in `List` in Mojo must be of the same data type.                                                                                 |
 | `tuple`      | `Tuple`                | Very similar, but you cannot iterate over a `Tuple` in Mojo.                                                                              |
@@ -81,14 +81,6 @@ We will discuss floating-point types in more detail in Section
 :::
 
 ### String
-
-::: warning String is changing rapidly
-
-The behavior of `String` has been changing rapidly since Mojo version 24.5. Some
-of the features mentioned in this section may be deprecated or removed in future
-versions.
-
-:::
 
 ::: info More on string
 

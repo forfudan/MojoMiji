@@ -41,6 +41,12 @@ pixi add "decimo>=0.17.0,<0.18.0"
 
 Version 0.17.0 is the release that works with Mojo v1.3.0. Pinning a range like this, rather than writing `decimo = "*"`, keeps a future release of the library from quietly breaking your project. The example project `my-first-mojo-project` already has decimo, and the code of this chapter is in its folder `src/extend/decimo`.
 
+::: info Run the examples on this page
+
+You can run the examples with `BigInt` on this page without installing anything. The compiler behind the **Run** button does not have decimo, so this page sends the core of `BigInt` together with your code. It covers the arithmetic operators, the comparisons, and the conversion from and to strings. You have to wait 10 to 20 seconds for the output. If the compiler is too busy, try again later. For the other types and functions, install decimo as shown above.
+
+:::
+
 ## Big integers
 
 ### Overflow of integers
@@ -49,7 +55,7 @@ Recall from Section [Integer overflow](../basic/types.md#integer-overflow) of Ch
 
 ::: code-group
 
-```mojo norun
+```mojo
 # src/extend/decimo/int_overflow.mojo
 from decimo import BigInt
 
@@ -95,7 +101,7 @@ In the exercise of Chapter [Control flows](../basic/control.md#print-fibonacci-s
 
 ::: code-group
 
-```mojo norun
+```mojo
 # src/extend/decimo/fibonacci_bigint.mojo
 from decimo import BigInt
 
@@ -157,7 +163,7 @@ Python has two kinds of division. `/` is the true division, which always gives a
 
 ::: code-group
 
-```mojo norun
+```mojo
 # src/extend/decimo/integer_division.mojo
 from decimo import BigInt
 
@@ -214,7 +220,7 @@ Write a function `factorial(n: Int) -> BigInt` that computes `n! = 1 * 2 * ... *
 
 ::: details Answer
 
-```mojo norun
+```mojo
 # src/extend/decimo/factorial_exercise.mojo
 from decimo import BigInt
 
@@ -252,7 +258,7 @@ The small errors show up as soon as we compute with such numbers:
 
 ::: code-group
 
-```mojo norun
+```mojo
 # src/extend/decimo/float_inexactness.mojo
 def main():
     var a = 0.1
@@ -550,7 +556,7 @@ In Section [The linamo library](../apply/matrix.md#the-linamo-library) of Chapte
 
 ::: code-group
 
-```mojo norun
+```mojo
 # src/extend/decimo/linear_system_float.mojo
 def main():
     # 3x + 2y + z = 39, 2x + 3y + z = 34, x + 2y + 3z = 26

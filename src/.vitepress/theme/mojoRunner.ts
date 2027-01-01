@@ -95,6 +95,18 @@ function join(lines: GodboltLine[] | undefined, file: string): string {
     .trimEnd()
 }
 
+/**
+ * Compiler Explorer has no decimo, so the core of its `BigInt` goes along with
+ * the program. The file is made by `tools/decimo_core.py`, and the browser only
+ * loads it when a program needs it.
+ */
+const USES_DECIMO = /^\s*(from|import)\s+decimo\b/m
+
+async function packagesFor(lang: string, source: string) {
+  if (lang !== "mojo" || !USES_DECIMO.test(source)) return []
+  return (await import("./decimo-core.json")).default
+}
+
 /** Does the program already start itself? */
 const CALLS_MAIN = /^main\(\)/m
 
@@ -130,12 +142,14 @@ export async function runProgram(
 
   let response: Response
   try {
+    const files = await packagesFor(lang, source)
     response = await fetch(`https://godbolt.org/api/compiler/${runner.compiler}/compile`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       signal,
       body: JSON.stringify({
         source: program,
+        files,
         lang,
         allowStoreCodeDebug: true,
         options: {
@@ -168,13 +182,17 @@ export async function runProgram(
   const build = data.buildResult ?? {}
   const stdout = join(data.stdout, runner.file)
   const stderr = join(data.stderr, runner.file)
+  const buildStderr = join(build.stderr, runner.file)
+  if (buildStderr.includes("compilation timed out")) {
+    return { ...empty, network: "The compiler is busy and took too long. Please try again." }
+  }
   return {
     built: build.code === 0,
     ran: Boolean(data.didExecute),
     exitCode: typeof data.code === "number" ? data.code : -1,
     stdout,
     stderr,
-    buildStderr: join(build.stderr, runner.file),
+    buildStderr,
     network: null,
     // Godbolt gives a long-running program about twenty seconds, then kills it.
     killed: /processing time exceeded|SIGKILL/.test(`${stdout}\n${stderr}`),

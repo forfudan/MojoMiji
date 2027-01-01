@@ -76,7 +76,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
 
 ## A first look at Mojo
 
-The following program counts the prime numbers below 300000 and measures the time. The Python code is almost the same as the Mojo code. Click **Run** to try them on this page. You can also click on the code and change it first.
+The following program counts the prime numbers below 300000 and measures the time. The Python code, in the second tab, is almost the same. Mojo uses `var` for new variables, writes `Int` instead of `int`, and calls `main()` by itself. Click **Run** to try the program in the open tab. You can also click on the code and change it first.
 
 ::: code-group
 
@@ -101,8 +101,9 @@ def count_primes(limit: Int) -> Int:
 
 
 def main():
+    var limit = 300_000
     var start = perf_counter()
-    print(count_primes(300_000), "primes below 300000")
+    print(count_primes(limit), "primes below", limit)
     print(perf_counter() - start, "seconds")
 ```
 
@@ -132,8 +133,9 @@ def count_primes(limit: int) -> int:
 
 
 def main():
+    limit = 300_000
     start = perf_counter()
-    print(count_primes(300_000), "primes below 300000")
+    print(count_primes(limit), "primes below", limit)
     print(perf_counter() - start, "seconds")
 
 
@@ -147,10 +149,10 @@ main()
 
 :::
 
-On my computer, the Mojo program is about 50 times faster. On this page, the times will be different, and you have to wait some seconds for the output, because the Mojo code is compiled first. For more examples of this kind, read [Convert Python code into Mojo](./move/examples).
+Both programs use the same simple algorithm. On my computer, the calculation is about 50 times faster in Mojo, not including the time to compile the code. On this page, the times will be different, and you have to wait a few seconds for the output. For more examples of this kind, read [Convert Python code into Mojo](./move/examples).
 
 ## Related projects
 
-The author also writes these Mojo libraries: [Decimo](https://decimo.mojo-lang.com) (arbitrary-precision numbers), [ArgMojo](https://argmojo.mojo-lang.com) (command-line arguments), and [Linamo](https://linamo.mojo-lang.com) (matrices and linear algebra). For more libraries and links, see [Useful resources and links](./misc/resources).
+I also write these Mojo libraries: [Decimo](https://decimo.mojo-lang.com) (arbitrary-precision numbers), [ArgMojo](https://argmojo.mojo-lang.com) (command-line arguments), and [Linamo](https://linamo.mojo-lang.com) (matrices and linear algebra). For more libraries and links, see [Useful resources and links](./misc/resources).
 
 Mojo Miji is an independent book. It is not affiliated with or endorsed by Modular, the company that develops Mojo. The official website of the language is [mojolang.org](https://mojolang.org).
