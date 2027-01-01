@@ -412,17 +412,17 @@ struct Human:
         self.name = name
         self.age = age
 
-    def greet(self) raises:
-        print(String("Hello, world! I am {} and I am {} years old.").format(self.name, self.age))
+    def greet(self):
+        print(t"Hello, world! I am {self.name} and I am {self.age} years old.")
 
-def main() raises:
+def main():
     var person = Human("Yuhao Zhu", 33)
     person.greet()
 ```
 
 It is mostly similar to the Python code. The main difference is that we have to
 use `var` to define the attributes of the struct, and we use `out` to modify the
-`self` parameter.
+`self` parameter. Moreover, Mojo has t-strings instead of f-strings, so we write `t` before the quotation mark.
 
 The following table provides a brief summary of the similarities and differences
 between Mojo structs and Python classes. We will discuss more in Chapter

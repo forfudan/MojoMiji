@@ -833,7 +833,7 @@ We first do some simple changes to the code using the knowledge we have learned
 so far:
 
 - We change the type hints from `float` to `Float64` and from `str` to `String`.
-- We use `format()` method instead of "f-string".
+- We use t-strings instead of f-strings, i.e., we write `t` instead of `f` before the quotation mark. The method `__str__()` has to return a `String`, so we also wrap the t-string in `String()` there.
 - Remove `main()` at the end of the file.
 
 After these changes, we have the following code:
@@ -896,9 +896,7 @@ class Triangle:
         Notes:
             You can use the `str()` or `print()` to call this method.
         """
-        return "Triangle(a={}, b={}, c={})".format(
-            self.a, self.b, self.c
-        )
+        return String(t"Triangle(a={self.a}, b={self.b}, c={self.c})")
 
 
 def main():
@@ -906,8 +904,8 @@ def main():
     print("Creating a valid triangle with sides 3, 4, and 5:")
     triangle = Triangle(3, 4, 5)
     print(triangle)
-    print("Area: {}".format(triangle.area()))
-    print("Perimeter: {}".format(triangle.perimeter()))
+    print(t"Area: {triangle.area()}")
+    print(t"Perimeter: {triangle.perimeter()}")
 
     # An invalid triangle with sides 1, 2, and 3
     print("\nCreating an invalid triangle with sides 1, 2, and 3:")
@@ -1201,8 +1199,8 @@ def main() raises:
     print("Creating a valid triangle with sides 3, 4, and 5:")
     var triangle = Triangle(3, 4, 5)
     print(triangle)
-    print("Area: {}".format(triangle.area()))
-    print("Perimeter: {}".format(triangle.perimeter()))
+    print(t"Area: {triangle.area()}")
+    print(t"Perimeter: {triangle.perimeter()}")
 
     # An invalid triangle with sides 1, 2, and 3
     print("\nCreating an invalid triangle with sides 1, 2, and 3:")
