@@ -6,7 +6,6 @@ description: "Four ways through the Mojo Miji: for Python users who are new to c
 # How to read this Miji
 
 > All roads lead to Rome.  
-> 條條大路通羅馬。  
 > -- Proverb
 
 The chapters of this Miji are ordered from easy to hard, so you can simply read them one after another. However, you may not need all of them at once, depending on what you already know and what you want to do with Mojo. Below are four ways through the book. Pick the one that is closest to you.
