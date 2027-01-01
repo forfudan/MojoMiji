@@ -687,6 +687,8 @@ and tools while still enjoying the performance benefits of Mojo. What's more,
 you never need to worry that your knowledge about Python will be wasted when you
 learn Mojo, because you can still use Python in Mojo!
 
+If you want to work with matrices in Mojo itself, see Chapter [Linear algebra](../extend/linamo.md).
+
 ## What happens under the hood?
 
 When you call `Python.import_module("module_name")`, Mojo will look for the

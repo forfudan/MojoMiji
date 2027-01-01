@@ -50,4 +50,4 @@ The following changes affect most of the older code:
 
 ## Practice
 
-You can try what you have learned in two small projects: the [calendar app](./apply/calendar) after Part III, and the [matrix library](./apply/matrix) after Part IV. If you come across a term that you do not know, look it up in the [glossary](./misc/glossary).
+You can try what you have learned in two small projects: the [calendar app](./apply/calendar) after Part III, and the [matrix library](./apply/matrix) after Part IV. If you use NumPy, `decimal`, or `fractions` in Python, [Part VI](./extend/extend) shows Mojo libraries for the same tasks. If you come across a term that you do not know, look it up in the [glossary](./misc/glossary).
