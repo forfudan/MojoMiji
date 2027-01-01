@@ -903,7 +903,7 @@ First, the variable `a` gets a new value. You may think that the assignment dest
 
 Second, the variable `b` is created in the `if` block. Recall that the [scope](../basic/variables#scope-of-variables) of `b` is the region where you can use this name, i.e., the whole `if` block. Nevertheless, `letters` is destroyed before the block ends, since `b` is not used after `read letters`. Compared to Rust and C++, Mojo is more aggressive in destroying variables. In those languages, `letters` would live until the end of the block.
 
-A loop is different. If you use a variable from outside in a loop, its value stays until the loop has ended, because the next round may need it again.
+A loop is different. If you use a variable from outside in a loop, its value is not destroyed after each use, because the next round may need it again.
 
 In Python, you can write `del a` to give up a name. Mojo has no `del` statement, and you will seldom miss it, because the value is destroyed after its last use anyway. If you want to destroy a value at a certain line, you can write `_ = a^`.
 
@@ -937,7 +937,7 @@ numbers is destroyed
 end of main
 ```
 
-Although nobody reads `poems`, it stays on the shelf until the assignment. This is because Mojo follows the last use of each variable, but not of each element in a list. Here, it is the assignment that destroys the old element. Note the order. In this program, Mojo destroys `poems` before it creates `letters`, because nobody needs the old notebook anymore. If Mojo still needs the old notebook while it creates the new one, e.g., in `shelf[0] = shelf[0].copy()`, it is the other way round. In Python, the new object is always created first. Thus, please do not rely on this order.
+Although nobody reads `poems`, it stays on the shelf until the assignment. This is because Mojo follows the last use of each variable, but not of each element in a list. Here, it is the assignment that destroys the old element. Note the order. In this program, Mojo destroys `poems` before it creates `letters`, because nobody needs the old notebook anymore. If Mojo still needs the old notebook while it creates the new one, e.g., in `shelf[0] = shelf[0].copy()`, it is the other way round. In Python, the new object is always created first. Thus, please do not rely on the order in Mojo.
 
 After the last use of `shelf`, the list is destroyed, and the two notebooks in it are destroyed, too.
 
@@ -1022,7 +1022,7 @@ So far, we have discussed the ownership model in Mojo, including the four status
 The answer is that Mojo's design ensures that:
 
 1. The lifetime of the owner of a value is properly tracked by the compiler.
-2. Any borrower (reference or pointer) always contains the information about the owner of the value.
+2. Any safe borrower (a reference or a safe pointer) contains the information about the owner of the value.
 
 The information above will form a chained graph of ownership and lifetime, which
 is used by the Mojo compiler to check the ownership rules and ensure memory
@@ -1416,7 +1416,7 @@ in safe Mojo as follows:
 
 :::
 
-They tell you the three rules of Section [Rules of ownership](#rules-of-ownership) in more detail. Rules 1, 3, and 6 are the three rules. Rules 4 and 5 are about references and pointers, and rule 7 is the destruction after the last use. All of them are checked at compile time, and they prevent the most common mistakes in memory management.
+These seven rules tell you the three rules of Section [Rules of ownership](#rules-of-ownership) in more detail. Rules 1, 3, and 6 are the three rules. Rule 2 is the right of the owner, rules 4 and 5 are about references and pointers, and rule 7 is the destruction after the last use. All of them are checked at compile time, and they prevent the most common mistakes in memory management.
 
 ## Exercises
 
