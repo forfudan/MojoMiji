@@ -26,6 +26,7 @@ This chapter will cover the following topics:
 - [A pointer that may point to one of two owners](#manual-lifetime-management-and-annotation)
 - [Return a reference with several origins](#lifetimes-in-returns-of-functions)
 - [Origins of string views](#origins-of-string-views)
+- [Origins of iterators](#origins-of-iterators)
 - [Return a pointer instead of a reference](#lifetime-in-functions-ref-vs-pointer)
 - [Lifetime annotation in Mojo and Rust](#lifetime-annotation-mojo-vs-rust)
 
@@ -753,6 +754,89 @@ When the caller passes `sentence`, the result borrows from `sentence`. When the
 caller passes a string literal, the result borrows from the compiled program. In
 both cases the compiler knows exactly how long the answer is allowed to live,
 and not a single character was copied to produce it.
+
+## Origins of iterators
+
+In Chapter [Your own structs in `for` and `with`](../basic/iteration#iterables-and-iterators), we built a warehouse and a conveyor belt. The belt copied each product twice: once when `__iter__()` copied the list, and once when `__next__()` gave us the product. With origins, we can write a conveyor belt that does not copy anything:
+
+::: code-group
+
+```mojo
+# src/advanced/lifetimes/conveyor_belt.mojo
+@fieldwise_init
+struct Warehouse:
+    var products: List[String]
+
+    def __iter__(self) -> ConveyorBelt[origin_of(self.products)]:
+        return ConveyorBelt(Pointer(to=self.products), 0)
+
+
+@fieldwise_init
+struct ConveyorBelt[origin: Origin]:
+    var products: Pointer[List[String], Self.origin]
+    var index: Int
+
+    def __next__(mut self) raises StopIteration -> ref[self.products[][0]] String:
+        if self.index == len(self.products[]):
+            raise StopIteration()
+        self.index += 1
+        return self.products[][self.index - 1]
+
+
+def main():
+    var warehouse = Warehouse(["tea", "coffee", "biscuits"])
+    for product in warehouse:
+        print(product)
+```
+
+```output mojo
+tea
+coffee
+biscuits
+```
+
+:::
+
+Two things have changed:
+
+1. The belt does not own a list any more. It holds a `Pointer` to the list of the warehouse, and its parameter `origin` says who owns this list. In `__iter__()`, the origin is `origin_of(self.products)`. Thus, the compiler keeps the warehouse alive as long as the belt is running.
+1. `__next__()` returns a reference to the product instead of a copy. The return type `ref[self.products[][0]] String` looks as if we read the first product. However, Mojo only uses this expression to find the origin of the products. It does not read anything, so it also works if the warehouse is empty. With this belt, you can read the products, but you cannot change them. If you write `ref self` instead of `self` in `__iter__()`, `for ref product in warehouse` can also change them.
+
+Since the belt points to the products in the warehouse, the compiler can also protect us from a common mistake. Let's add a product while the belt is running:
+
+```mojo fails
+# src/advanced/lifetimes/conveyor_belt_append_errors.mojo (only the loop)
+    for product in warehouse:
+        warehouse.products.append("more biscuits")
+        print(product)
+```
+
+```console
+error: use of invalidated interior reference 'warehouse.products["element"]'
+        print(product)
+              ^
+note: origin was invalidated here
+        warehouse.products.append("more biscuits")
+                                 ^
+```
+
+When a list grows, it may move its products to another place in the memory. Then, `product` would refer to the old place, so the compiler does not let you use it any more (see Section [What interior origins buy you](../advanced/references#what-interior-origins-buy-you)). However, the compiler only complains because we use `product` after the list has changed. If you print the product first and append afterwards, the program compiles. The loop then never ends, because there is always one more product on the belt, and the list grows until the memory is full. Please do not try it.
+
+::: danger Do not append to a list while you loop over it
+
+In a loop over a built-in list, the compiler does not help you at all. In Mojo v1.3.0, the following program compiles, in whatever order you write the two lines:
+
+```mojo nocheck
+def main():
+    var numbers: List[Int] = [1, 2, 3, 4]
+    for number in numbers:
+        numbers.append(100 + number)
+        print(number, end=" ")
+```
+
+It printed `0 2 3 4` on our computer. The list moved to another place when it grew, but the loop still read the old place, where the first number had already been overwritten. Thus, put the new elements into a second list, and add them after the loop.
+
+:::
 
 ## Further reading
 

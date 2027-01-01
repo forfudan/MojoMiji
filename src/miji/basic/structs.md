@@ -1623,10 +1623,4 @@ There is not enough money
 
 :::
 
-One more thing before you go on to the next chapter:
-
-::: tip Take a struct apart
-
-Recall that we build a complex number with `Complex(real=0.0, imag=2.0)`. Since v1.2.0, you can also write something similar in a `case` statement to take a complex number apart, e.g., `case Complex(real=0.0, imag=b):` matches every purely imaginary number and binds its imaginary part to `b`. See Section [Struct patterns](../basic/matching#struct-patterns) of Chapter Pattern matching.
-
-:::
+In the next chapter, [Your own structs in `for` and `with`](../basic/iteration), we will make `for book in library` work.

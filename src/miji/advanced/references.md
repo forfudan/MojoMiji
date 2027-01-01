@@ -576,7 +576,7 @@ note: origin was invalidated here
               ^
 ```
 
-The types that carry interior origins are the ones where this problem arises: `List`, `Dict`, `String`, `Deque`, `LinkedList`, `Variant`, `Optional`, and `OwnedPointer`. Since v1.3.0, the pointers, spans, and iterators that you get from them carry interior origins, too, e.g., `lst.unsafe_ptr()`, `Span(lst)`, `s.codepoints()`, and `s.bytes()`. For example, `ref i = o.value()` followed by `o = None` and `print(i)` gives `use of invalidated interior reference 'o["value"]'`.
+The types that carry interior origins are the ones where this problem arises: `List`, `Dict`, `String`, `Deque`, `LinkedList`, `Variant`, `Optional`, and `OwnedPointer`. Since v1.3.0, the pointers, spans, and iterators that you get from them carry interior origins, too, e.g., `lst.unsafe_ptr()`, `Span(lst)`, `s.codepoints()`, and `s.bytes()`. For example, `ref i = o.value()` followed by `o = None` and `print(i)` gives `use of invalidated interior reference 'o["value"]'`. However, the iterator of a `List` is an exception: the compiler does not notice when the list grows during a `for` loop (see Section [Origins of iterators](../advanced/lifetimes#origins-of-iterators) of the next chapter).
 
 Let's see why a span needs such an origin. A `Span[Int]` made with `var sp = Span(lst)` is a **view** of the list: it owns nothing, and it takes 16 bytes, i.e., the address of the first element and the number of elements. The following figure shows it next to the list:
 

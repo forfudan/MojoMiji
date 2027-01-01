@@ -1,5 +1,5 @@
 ---
-description: "Conditionals and loops in Mojo, compared with Python: if, match, for, while, break, continue, and else, the range() function, and iterators, with exercises."
+description: "Conditionals and loops in Mojo, compared with Python: if, match, for, while, break, continue, and else, and the range() function, with exercises."
 ---
 
 # Control flows
@@ -31,7 +31,6 @@ This chapter covers the following topics:
 - The `for` loops
 - The `while` loops
 - Other keywords: `break`, `continue`, `guard`, etc
-- Iteration, iterables, and iterators
 - Exercises
 
 ## Conditionals
@@ -725,10 +724,7 @@ a block of code. Several points to note:
    scenes. This iterator will give you one element at a time from the iterable
    until there are no more elements left.
 
-It sounds like a lot of jargon, but don't worry, we will explain iterables and
-iterators in detail in a [later section below](#iterables-and-iterators). For
-now, you can use the metaphors in the following table to understand these three
-terms:
+It sounds like a lot of jargon, but don't worry, we will explain iterables and iterators in detail in Chapter [Your own structs in `for` and `with`](../basic/iteration#iterables-and-iterators), after we learn how to write structs. For now, you can use the metaphors in the following table to understand these three terms:
 
 | Term     | Description                                                  | Metaphor                                                   |
 | -------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -1117,6 +1113,8 @@ start, stop, and step values. For example, `range(2, 6)` will generate an
 iterator that gives you the numbers `2`, `3`, `4`, `5`, and `range(1, 10, 2)`
 will generate an iterator that gives you the numbers `1`, `3`, `5`, `7`, and
 `9`. Note that the `stop` value is never included in the generated sequence.
+
+The iterator that `range()` gives you is very useful because it does not need to store all numbers in the memory. For example, `range(100)` stores only two numbers, the current value and the end. Thus, it only occupies 128 bits (16 bytes) of memory, which is much less than storing all 100 numbers in a list (which would occupy 800 bytes). This is why iterators are often used to save memory and improve performance when iterating over large ranges or sequences.
 
 ::: warning `range()` was reworked in v1.0.0
 
@@ -1605,99 +1603,6 @@ Breaking after 100 steps.
 Converged value: 1.0
 ```
 
-## More on loops
-
-### For loops are special while loops
-
-Note that every for loop can be replaced by an equivalent while loop. In other
-words, you can think of a for loop as a syntax sugar for a while loop.
-
-Why? Let's recall what the syntax `for i in some:` does, assuming `some` is an
-iterable object with `100` items:
-
-1. It create an **iterator** from the iterable object `some`.
-1. It starts the iterations over the iterator. In each iteration:
-   - It calls the `__next__()` method of the iterator to get the next item from
-     the iterator and assigns it to the variable `i`. If the iterator has no
-     more items, the `__next__()` method raises a `StopIteration` error, and the
-     loop ends.
-   - It updates the internal status of the iterator (*e.g.*, a counter of the
-     remaining items, or a counter of the current iteration).
-   - It proceeds to the next iteration.
-
-Since the iteration is controlled by a raising `__next__()` call and an
-**internal counter**, we can replace the for loop with a while loop that
-repeatedly calls `__next__()` and breaks when the `StopIteration` error is
-raised.
-
-Below is an example of how to replace a for loop with a while loop in Mojo.
-
-::: code-group
-
-```mojo
-# src/basic/control/loop_over_iterators_with_for.mojo
-
-
-def main():
-    var iterator = range(10)
-
-    # You can also use `for i in range(10)`
-    # Mojo automatically creates an iterator
-    for i in iterator:
-        print(i, "at", String(Pointer(to=i)))
-```
-
-```mojo
-# src/basic/control/loop_over_iterators_with_while.mojo
-
-from std.memory import Pointer
-
-
-def main() raises:
-    var iterator = range(10)
-    var i: Int
-
-    # Replacement for the for loop
-    while True:
-        try:
-            i = iterator.__next__()
-            print(i, "at", String(Pointer(to=i)))
-        except:  # StopIteration ends the iteration
-            break
-    # End of the replacement
-```
-
-:::
-
-This replacement is **general** and can be applied to **any for loop** that
-iterates over an iterable object, such as a list, a string, or a range. For
-example, let's do this replacement for a list:
-
-::: code-group
-
-```mojo
-# src/basic/control/loop_over_list_with_while.mojo
-
-from std.memory import Pointer
-
-
-def main() raises:
-    var numbers: List[String] = ["I", "am", "a", "list", "of", "strings"]
-    # Create a list iterator
-    var iterator = numbers.__iter__()
-
-    # Replacement for the for loop
-    while True:
-        try:
-            ref i = iterator.__next__()
-            print(i, "at", String(Pointer(to=i)))
-        except:  # StopIteration ends the iteration
-            break
-    # End of the replacement
-```
-
-:::
-
 ### Do-until logic with while loops
 
 Some programming languages provide a `do ... until` (or `repeat ... until`) loop
@@ -1808,89 +1713,6 @@ First Fibonacci number > 1000000000: 1134903170
 ```
 
 :::
-
-## Iterables and iterators
-
-::: info Move to a standalone chapter
-
-This section may be moved to a standalone chapter in the advanced part of the
-Miji. That chapter may also cover the concept of generators and comprehensions
-in case Mojo **fully** supports them in the future.
-
-:::
-
-### A quick overview
-
-Before we dive into the formal definitions, let's first rewind what we have
-learned so far about iteration, iterables, and iterators.
-
-1. **Iterate** means to go through each element of something one by one.
-1. **Iterable** is an object that is able to be iterated. Usually, it contains a
-   finite number of elements and can be sequentially accessed, such as a list,
-   dictionary, or string.
-1. When you iterate over an iterable, an **iterator** is created behind the
-   scenes. This iterator will give you one element at a time from the iterable
-   until there are no more elements left.
-
-| Term     | Description                                                  | Metaphor                                                   |
-| -------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
-| Iterate  | Go through each element of an object one by one              | **Inspecting** each product as it arrives at your location |
-| Iterable | An object with some elements that is able to be gone through | The **warehouse** of products waiting to be processed      |
-| Iterator | A tool that give you one element at a time from the iterable | The **conveyor belt** that delivers one item at a time     |
-
-### Formal definitions
-
-An object is an **iterable** if it implements a `__iter__()` method that returns
-an **iterator**.
-
-The iterator is an instance of such a **type** that satisfies the following
-conditions:
-
-1. It has a `__next__()` method that returns a value at a time, and raises a
-   `StopIteration` error when there are no more elements left, and
-1. It has a `__iter__()` method that returns an instance of its own type.
-
-Since an iterator has an `__iter__()` method that also returns an iterator, we say that
-**an iterator is also an iterable**. This is why you can also use a for loop to
-iterate over an iterator.
-
-::: background Why a Mojo loop ends with an error
-
-When Mojo v25.5 (August 2025) added the `Iterator` trait, an iterator needed two methods, `__next__()` and `__has_next__()`, and `__has_next__()` told the loop whether another element was left. The changelog said that this was based on Python's `Iterator`, "diverging slightly due to constraints present in Mojo today".
-
-Mojo v0.26.1 (January 2026) removed `__has_next__()`. Since then, `__next__()` raises a `StopIteration` error when there is nothing left, as in Python. The changelog gives three reasons: this "follows Python precedent better, is more convenient to implement, and can be a minor performance win in some cases."
-
-If you come from Python, you may wonder whether raising an error at the end of every loop is slow. According to the Mojo Manual, it is cheap. The page [Errors and error handling](https://mojolang.org/docs/manual/errors/) says that Mojo represents errors "as alternate return values from functions", and that "Mojo errors don't require expensive call stack unwinding, so their runtime overhead is as low as returning and checking an extra `Bool`."
-
-:::
-
-### `range()` generates an iterator
-
-The `range()` function can generates an object that satisfies the above
-conditions of an iterator, and therefore, it is also an iterable to be used in a
-for loop. In Mojo, a `range()` can return one of the following three types of
-iterators, depending on the arguments passed to it:
-
-1. `_ZeroStartingRange`: An iterator that starts from `0` and goes up by 1 to a
-   specified end value.
-1. `_SequentialRange`: An iterator that starts from a specified start value and
-   goes up by 1 to a specified end value.
-1. `_StridedRange`: An iterator that starts from a specified start value, goes
-   up by a specified step value, and stops at a specified end value.
-
-They all have a `__next__()` method that returns the next integral number in a
-range (or raises a `StopIteration` error when the end of the range is reached),
-and an `__iter__()` method that returns an iterator of the same type.
-
----
-
-The iterator, such as `_ZeroStartingRange` (the returned type of `range(n)`),
-is very useful because it does not need to store all numbers in the memory. For example, `range(100)` stores only two numbers, the current value and the end, and a longer range does not need more. In each iteration, it gives you the current value and then adds 1 to it.
-
-Note that, this iterator only occupies 128 bits (16 bytes) of memory, which is
-much less than storing all 100 numbers in a list (which would occupy 800 bytes).
-This is why iterators are often used to save memory and improve performance when
-iterating over large ranges or sequences.
 
 ## Exercises
 

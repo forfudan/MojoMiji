@@ -28,7 +28,7 @@ The following chapters are enough to write your first useful programs:
 1. [Use Python in Mojo](./basic/py4mojo), so that you can continue to use your Python libraries.
 1. [Use Mojo in Python](./advanced/mojo4py), to replace one slow function in a Python program. Before this, read [Data type - string](./basic/string) and [Error handling and raises](./basic/errors), too.
 
-You can come back to the other chapters of Part III later, for example, when you want to know more about [strings](./basic/string) or [error handling](./basic/errors), or when your program needs [more than one file](./basic/packages) or has to [read and write files](./basic/files).
+You can come back to the other chapters of Part III later, for example, when you want to know more about [strings](./basic/string) or [error handling](./basic/errors), when you want to use [your own structs in `for` and `with`](./basic/iteration), or when your program needs [more than one file](./basic/packages) or has to [read and write files](./basic/files).
 
 ## You know Rust, C++, or another compiled language
 

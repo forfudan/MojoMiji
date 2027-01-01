@@ -11,7 +11,7 @@ title: "Read and write files in Mojo"
 
 In the last chapter, we wrote the expenses of January directly into the program. For February, we would have to change the program. It would be better to keep the expenses in a text file, and let the program read it. In the other direction, all the results of a program are gone when it ends, unless it writes them down somewhere.
 
-If you have worked with files in Python, most of this chapter will look familiar, since Mojo also has `open()` and `with`. However, please pay attention to the yellow box, because some small differences do not give you any error.
+If you have worked with files in Python, most of this chapter will look familiar, since Mojo also has `open()` and [`with`](../basic/iteration#your-own-struct-in-a-with-statement). However, please pay attention to the yellow box, because some small differences do not give you any error.
 
 This chapter covers the following topics:
 
