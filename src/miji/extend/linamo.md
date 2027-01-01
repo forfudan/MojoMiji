@@ -612,7 +612,7 @@ True
 
 `la.solve(a, b)` returns the matrix `x` such that `a @ x` is `b`. One bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. When printed, a cell that is too long ends with `…`. The second print shows that the third element is in fact 2.750000000000001, while NumPy is off in the second and the third elements. Both are off only in the last digits, which may be different on your computer. Thus, compare floating-point results with `la.allclose()` rather than `==`, as you would use `np.allclose()` in NumPy.
 
-If the system does not have exactly one solution, `la.solve()` usually raises an error with the message `The matrix is singular.`, as `np.linalg.solve()` raises a `LinAlgError`. With `Float64`, however, rounding can hide this in both libraries, and you may then get very large, meaningless numbers without an error.
+If the system does not have exactly one solution, `la.solve()` often raises an error with the message `The matrix is singular.`, as `np.linalg.solve()` raises a `LinAlgError`. With `Float64`, however, rounding can hide this in both libraries, and you may then get very large, meaningless numbers without an error.
 
 ::: warning Vectors - linamo vs NumPy
 
