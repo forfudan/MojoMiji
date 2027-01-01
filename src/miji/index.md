@@ -78,6 +78,7 @@ For the example programs featured in this Miji, you can find them in the
   - [Glossary of Mojo terms](./misc/glossary)
   - [Tips and warnings](./misc/tips)
   - [Useful resources and links](./misc/resources)
+  - [Wishes for the Mojo language](./misc/wishes)
   - [About the author](./misc/author)
   <!-- - [Further readings] -->
 

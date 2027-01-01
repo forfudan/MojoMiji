@@ -1,4 +1,5 @@
 // https://vitepress.dev/guide/custom-theme
+import { h } from 'vue'
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import { useMediumZoomProvider } from '../hooks'
@@ -8,11 +9,14 @@ import './custom.css'
 import './mojoRunner.css'
 import { useMojoRunner } from './mojoRunner'
 import MemoryLayout from './memory/MemoryLayout.vue'
+import SidebarTools from './SidebarTools.vue'
 // Group icons plugin
 import 'virtual:group-icons.css'
 
 export default {
   extends: DefaultTheme,
+
+  Layout: () => h(DefaultTheme.Layout, null, { 'sidebar-nav-before': () => h(SidebarTools) }),
 
   enhanceApp({ app, router, siteData }) {
     // Memory diagrams, from ```memory blocks

@@ -414,7 +414,7 @@ export default defineConfig({
     sidebar: {
       '/': [
         {
-          text: 'Table of Content',
+          text: 'Table of Contents',
           link: '/'
         },
         {
@@ -424,6 +424,7 @@ export default defineConfig({
         {
           text: 'PART I: START WITH MOJO',
           link: '/start/start',
+          collapsed: true,
           items: [
             // {
             //   text: 'Install magic (being deprecated)', link: '/start/magic'
@@ -442,6 +443,7 @@ export default defineConfig({
         {
           text: 'PART II: MOVE INTO MOJO',
           link: '/move/move',
+          collapsed: true,
           items: [
             {
               text: '4 Convert Python code into Mojo', link: '/move/examples'
@@ -457,6 +459,7 @@ export default defineConfig({
         {
           text: 'PART III: BASIC MOJO',
           link: '/basic/basic',
+          collapsed: true,
           items: [
             {
               text: '7 Variables', link: '/basic/variables',
@@ -507,6 +510,7 @@ export default defineConfig({
         },
         {
           text: 'PART IV: ADVANCED MOJO', link: '/advanced/advanced',
+          collapsed: true,
           items: [
             {
               text: '22 Data type - SIMD', link: '/advanced/simd',
@@ -536,6 +540,7 @@ export default defineConfig({
         },
         {
           text: 'PART V: APPLY MOJO', link: '/apply/apply',
+          collapsed: true,
           items: [
             {
               text: '29 Calendar app in Mojo',
@@ -549,6 +554,7 @@ export default defineConfig({
         },
         {
           text: 'PART VI: EXTEND MOJO', link: '/extend/extend',
+          collapsed: true,
           items: [
             {
               text: '31 Arbitrary-precision numbers',
@@ -562,6 +568,8 @@ export default defineConfig({
         },
         {
           text: 'PART VII: MISCELLANEOUS',
+          link: '/misc/misc',
+          collapsed: true,
           items: [
             {
               text: 'Glossary of Mojo terms',
@@ -574,6 +582,10 @@ export default defineConfig({
             {
               text: 'Useful resources and links',
               link: '/misc/resources'
+            },
+            {
+              text: 'Wishes for the Mojo language',
+              link: '/misc/wishes'
             },
             {
               text: 'About the author',
@@ -606,7 +618,7 @@ export default defineConfig({
     darkModeSwitchLabel: "Dark mode",
     langMenuLabel: "Select Language",
     returnToTopLabel: "Back to top",
-    sidebarMenuLabel: "Table of content - Miji",
+    sidebarMenuLabel: "Table of Contents",
     outline: {
       level: "deep",
       label: "Sections of this chapter"
