@@ -99,8 +99,6 @@ This Miji is structured as follows:
    the Miji. It is particularly helpful if you are already a Magician but want
    to avoid common pitfalls and mistakes that I encountered while using Mojo.
 
-Mojo can also be used to program GPUs. This Miji does not cover this topic yet.
-
 Is Mojo still unstable and proprietary?
 
 No, said Chris. Mojo reached its version 1.0 on 11 August 2026. Most features of the core language are now [stable](https://mojolang.org/docs/api-docs/stability/), which means that new versions should mostly add things and seldom break your code. One week later, on 18 August 2026 at ModCon, Modular open-sourced the Mojo compiler and its tools under the Apache 2.0 license with LLVM exceptions^[https://www.modular.com/blog/mojo-open-source]. The part that generates code for GPUs followed in October 2026, under a license of Modular's own^[https://www.modular.com/blog/max-license]. The compiler is still written in C++ and does not yet compile itself. Since September 2026, Modular also accepts contributions to it from outside, for now bug fixes and refactors^[https://github.com/modular/modular/blob/main/Mojo/docs/contributing/contribution-areas.md].
