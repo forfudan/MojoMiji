@@ -1,5 +1,5 @@
 ---
-description: "Structs in Mojo, compared with Python classes: how to define fields and methods, overload operators, and how a struct lies in memory, with complex numbers as the example."
+description: "Structs in Mojo, compared with Python classes: how to define fields and methods, change a struct with mut self, copy and compare structs, and how a struct lies in memory."
 ---
 
 # Structs
@@ -10,10 +10,21 @@ description: "Structs in Mojo, compared with Python classes: how to define field
 
 Though Python does not have the concept of "struct", it has a similar concept
 called "class". In many cases, you can use a struct to achieve the same
-functionality as a class in Python. These, I put the struct in the "basic" part
+functionality as a class in Python. Thus, I put the struct in the "basic" part
 of this Miji Book.
 
-[[toc]]
+This chapter covers the following topics:
+
+- What a struct is, and how it differs from a Python class
+- How to define a struct with fields and methods
+- How to print a struct, and how to use `+`, `-`, `*`, and `/` with it
+- Methods that change the struct, with `mut self`
+- The decorator `@fieldwise_init`, which saves you some typing
+- Copy and compare structs
+- A list of structs
+- Static methods and constants
+- The memory layout of a struct
+- Exercises
 
 ## What is a struct?
 
@@ -132,7 +143,7 @@ is just like declaring a normal variable, but this time,
 are mandatory for Mojo compiler to know how much memory is needed to store the
 struct.
 
-You can also define methods (special functions that are defined within structs) using the `def` keyword. We have already discussed the functions in Chapter [Functions](./functions.md), nothing special here. The only difference is that the first argument of the method is `self`, which means that the function will operate on the instance of the struct.
+You can also define methods (special functions that are defined within structs) using the `def` keyword. We have already discussed the functions in Chapter [Functions](./functions.md), nothing special here. The only difference is that the first argument of the method is `self`, which means that the function will operate on the instance of the struct. If the method has to change the struct, `self` needs another keyword. We will come back to this in Section [Methods that change the struct](#methods-that-change-the-struct).
 
 When we call a method of a struct, we use the dot notation, just like we do in
 Python. For example, if we have a variable `obj` of the type `StructName` (we
@@ -152,6 +163,8 @@ struct as a constructor, for example, `var obj = StructName(arg1, arg2)` as we
 have encountered many times in previous chapters
 ([Data types](../basic/types.md)). The one minor addition is the keyword `out`
 is needed before `self` in the `__init__()` method.
+
+Two things are stricter than in Python. First, each field must have a value at the end of the `__init__()` method. If you forget the field `y`, you get the error `'self.y' is uninitialized at the implicit return from this function`. Second, the fields that you declare are all the fields that there will ever be. In Python, you can add an attribute to an object at any time, e.g., `p.name = "Ada"`. In Mojo, you get the error `'P' value has no attribute 'name'`. This also protects you from your own typos: in Python, `p.nmae = "Ada"` runs without any complaint.
 
 ## Example struct - complex number
 
@@ -384,6 +397,84 @@ maybe starting with Python code and then converting it to Mojo.
 
 ::: code-group
 
+```mojo norun nocheck
+    def __add__(self, other: Self) -> Self:
+        """Adds two complex numbers."""
+        return Complex(self.real + other.real, self.imag + other.imag)
+
+    def __sub__(self, other: Self) -> Self:
+        """Subtracts two complex numbers."""
+        return Complex(self.real - other.real, self.imag - other.imag)
+
+    def __mul__(self, other: Self) -> Self:
+        """Multiplies two complex numbers."""
+        return Complex(
+            self.real * other.real - self.imag * other.imag,
+            self.real * other.imag + self.imag * other.real,
+        )
+
+    def __truediv__(self, other: Self) raises -> Self:
+        """Divides two complex numbers."""
+        var denominator: Float64 = (
+            other.real * other.real + other.imag * other.imag
+        )
+        if denominator == 0:
+            raise Error("Cannot divide by zero in complex division.")
+        return Complex(
+            (self.real * other.real + self.imag * other.imag) / denominator,
+            (self.imag * other.real - self.real * other.imag) / denominator,
+        )
+```
+
+```python nocheck
+    def __add__(self, other: "Complex") -> "Complex":
+        """Adds two complex numbers."""
+        return Complex(self.real + other.real, self.imag + other.imag)
+
+    def __sub__(self, other: "Complex") -> "Complex":
+        """Subtracts two complex numbers."""
+        return Complex(self.real - other.real, self.imag - other.imag)
+
+    def __mul__(self, other: "Complex") -> "Complex":
+        """Multiplies two complex numbers."""
+        return Complex(
+            self.real * other.real - self.imag * other.imag,
+            self.real * other.imag + self.imag * other.real,
+        )
+
+    def __truediv__(self, other: "Complex") -> "Complex":
+        """Divides two complex numbers."""
+        denominator: float = other.real * other.real + other.imag * other.imag
+        if denominator == 0:
+            raise ZeroDivisionError("Cannot divide by zero in complex division.")
+        return Complex(
+            (self.real * other.real + self.imag * other.imag) / denominator,
+            (self.imag * other.real - self.real * other.imag) / denominator,
+        )
+```
+
+:::
+
+Now we add some calculations to `main()` and run the program again. This time, it prints:
+
+```console
+Complex number c1: 3.0+4.0i
+Complex number c2: 1.0-2.0i
+Complex number c3: 0.0+0.0i
+c1 + c2 = 4.0+2.0i
+c1 - c2 = 2.0+6.0i
+c1 * c2 = 11.0-2.0i
+c1 / c2 = -1.0+2.0i
+c1 + c3 = 3.0+4.0i
+c1 - c3 = 3.0+4.0i
+c1 * c3 = 0.0+0.0i
+c1 / c3 raised: Cannot divide by zero in complex division.
+```
+
+::::: details The whole program
+
+::: code-group
+
 ```mojo
 # src/basic/structs/complex_number.mojo
 struct Complex(Writable):
@@ -564,6 +655,8 @@ c1 / c3 raised: Cannot divide by zero in complex division.
 
 :::
 
+:::::
+
 Great, it provides the expected results for addition, subtraction, and
 multiplication. It also successfully raises an error when we try to divide `c1`
 by `c3`, which is a complex number with zero real and imaginary parts (i.e.,
@@ -602,15 +695,451 @@ you have been convinced that Mojo's struct is not difficult. That is great! You
 can begin to write your own Mojo structs if case you want to try it out
 yourself.
 
-::: tip Take a struct apart
+## Methods that change the struct
 
-We build a complex number with `Complex(real=0.0, imag=2.0)`. Since v1.2.0, you can also write something similar in a `case` statement to take a complex number apart, e.g., `case Complex(real=0.0, imag=b):` matches every purely imaginary number and binds its imaginary part to `b`. See Section [Struct patterns](../basic/matching#struct-patterns) in the next chapter.
+The methods of `Complex` only read the two numbers and return a new one. However, many structs have to change their own fields. Let's go back to the library and write a struct for a book. It should remember its title, whether it is lent at the moment, and how many times it has been lent. In Python, you would simply write `self.times_lent += 1` in a method. Let's try the same in Mojo:
+
+```mojo fails
+# src/basic/structs/book_errors.mojo
+# This code will not compile
+struct Book(Writable):
+    var title: String
+    var is_lent: Bool
+    var times_lent: Int
+
+    def __init__(out self, title: String):
+        self.title = title
+        self.is_lent = False
+        self.times_lent = 0
+
+    def lend(self):
+        self.times_lent += 1
+
+
+def main():
+    var book = Book("Strange Tales")
+    book.lend()
+```
+
+Mojo refuses to compile it:
+
+```console
+error: expression must be mutable for in-place operator destination
+        self.times_lent += 1
+        ~~~~^~~~~~~~~~~
+```
+
+Why? Recall that `book.lend()` is a shorter way to write `Book.lend(book)`. Thus, `self` is an ordinary argument, and everything that we have learned in Section [Mutability of arguments](../basic/functions#mutability-of-arguments) is also true for `self`. Without a keyword, an argument is read-only. If a method has to change the struct, you need to write `mut` before `self`:
+
+::: code-group
+
+```mojo
+# src/basic/structs/book.mojo
+struct Book(Writable):
+    var title: String
+    var is_lent: Bool
+    var times_lent: Int
+
+    def __init__(out self, title: String):
+        self.title = title
+        self.is_lent = False
+        self.times_lent = 0
+
+    def lend(mut self) raises:
+        if self.is_lent:
+            raise Error("The book is already lent")
+        self.is_lent = True
+        self.times_lent += 1
+
+    def take_back(mut self):
+        self.is_lent = False
+
+
+def main() raises:
+    var book = Book("Strange Tales")
+    book.lend()
+    book.take_back()
+    book.lend()
+    print(book)
+
+    try:
+        book.lend()
+    except e:
+        print(e)
+```
+
+```output mojo
+Book(title=Strange Tales, is_lent=True, times_lent=2)
+The book is already lent
+```
+
+```python
+# src/basic/structs/book.py
+class Book:
+    def __init__(self, title: str):
+        self.title = title
+        self.is_lent = False
+        self.times_lent = 0
+
+    def lend(self):
+        if self.is_lent:
+            raise ValueError("The book is already lent")
+        self.is_lent = True
+        self.times_lent += 1
+
+    def take_back(self):
+        self.is_lent = False
+
+    def __str__(self) -> str:
+        return f"Book(title={self.title}, is_lent={self.is_lent}, times_lent={self.times_lent})"
+
+
+def main():
+    book = Book("Strange Tales")
+    book.lend()
+    book.take_back()
+    book.lend()
+    print(book)
+
+    try:
+        book.lend()
+    except ValueError as e:
+        print(e)
+
+
+main()
+```
+
+```output python
+Book(title=Strange Tales, is_lent=True, times_lent=2)
+The book is already lent
+```
 
 :::
 
+It works, and the two programs look very similar. The method `lend()` first checks whether the book is already lent. If so, it raises an error, and the book does not change. Otherwise, it changes two fields of the book. The method `take_back()` changes only one of them.
+
+You have now seen three ways to write `self`:
+
+| You write  | The method            | Examples                  |
+| ---------- | --------------------- | ------------------------- |
+| `self`     | only reads the struct | `write_to()`, `__add__()` |
+| `mut self` | may change the struct | `lend()`, `take_back()`   |
+| `out self` | creates the struct    | `__init__()`              |
+
+You may find it a little annoying to type the extra `mut`. However, you get something back for it: the first line of a method already tells you whether your struct may be a different one afterwards. In Python, you have to read the whole method, or trust its author.
+
+::: warning Functions that change a struct - Mojo vs Python
+
+In Python, a function can change any object that you pass to it. In Mojo, an argument without a keyword is read-only, so a function with the argument `book: Book` cannot call `book.lend()` either. You will get the following error:
+
+```console
+error: invalid call to 'lend': invalid use of mutating method on rvalue of type 'Book'
+```
+
+The word "rvalue" may look strange to you. Here, it just means that you may read `book`, but not change it. Write `mut book: Book`, and the function can lend the book.
+
+:::
+
+## Decorator `@fieldwise_init` {#decorator-fieldwise-init}
+
+In many structs, the `__init__()` method does nothing but copy its arguments into the fields, one line for each field. This is boring to write, and even more boring to read. In Python, you can use the decorator `@dataclass` and leave this work to Python. In Mojo, you can use the decorator `@fieldwise_init`. It creates an `__init__()` method with one argument for each field, in the order in which the fields are declared:
+
+::: code-group
+
+```mojo
+# src/basic/structs/fieldwise_init.mojo
+@fieldwise_init
+struct Point(Writable):
+    var x: Int
+    var y: Int
+
+
+def main():
+    print(Point(1, 2))
+    print(Point(x=3, y=4))
+```
+
+```output mojo
+Point(x=1, y=2)
+Point(x=3, y=4)
+```
+
+```python
+# src/basic/structs/fieldwise_init.py
+from dataclasses import dataclass
+
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+
+def main():
+    print(Point(1, 2))
+    print(Point(x=3, y=4))
+
+
+main()
+```
+
+```output python
+Point(x=1, y=2)
+Point(x=3, y=4)
+```
+
+:::
+
+Note that `@fieldwise_init` creates only the `__init__()` method, while `@dataclass` also creates methods for printing and comparing. In Mojo, you get these with traits. We have already used `Writable` for printing, and the next section is about comparing.
+
+In a Python data class, you can also give a field a default value, e.g., `y: int = 0`. In Mojo, `var y: Int = 0` does not compile in a struct. If you need default values, leave the decorator out and write the `__init__()` method yourself, as we did for `Complex`. In this Miji, you will often see the whole `__init__()` method, even where the decorator would do, so that you can see what happens.
+
+::: tip Take a struct apart
+
+We build a complex number with `Complex(real=0.0, imag=2.0)`. Since v1.2.0, you can also write something similar in a `case` statement to take a complex number apart, e.g., `case Complex(real=0.0, imag=b):` matches every purely imaginary number and binds its imaginary part to `b`. See Section [Struct patterns](../basic/matching#struct-patterns) of Chapter Pattern matching.
+
+:::
+
+## Copy and compare structs
+
+Now we have a struct `Point`. Can we copy a point with `var b = a`, and can we compare two points with `a == b`? Not yet. Recall from Chapter [Copy and move](../basic/copy) that a list is not copied by `=`. The same is true for a struct of your own. It even has no `copy()` method, and `==` does not compile either. By default, you can only move it with `^`.
+
+The good news is that you do not have to write these methods. You just list the traits that you want to have, and Mojo writes the methods for you, as long as all fields can be copied or compared themselves:
+
+::: code-group
+
+```mojo
+# src/basic/structs/copy_and_compare.mojo
+@fieldwise_init
+struct Point(Copyable, Equatable, Writable):
+    var x: Int
+    var y: Int
+
+
+def main():
+    var a = Point(1, 2)
+    var b = a.copy()
+    print(a == b)
+    b.x = 10
+    print(a, b)
+    print(a == b)
+```
+
+```output mojo
+True
+Point(x=1, y=2) Point(x=10, y=2)
+False
+```
+
+```python
+# src/basic/structs/copy_and_compare.py
+from copy import deepcopy
+from dataclasses import dataclass
+
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+
+def main():
+    a = Point(1, 2)
+    b = deepcopy(a)
+    print(a == b)
+    b.x = 10
+    print(a, b)
+    print(a == b)
+
+
+main()
+```
+
+```output python
+True
+Point(x=1, y=2) Point(x=10, y=2)
+False
+```
+
+:::
+
+The trait `Copyable` gives us the method `copy()`, and the trait `Equatable` gives us `==` and `!=`. Two points are equal if all their fields are equal. The following table shows the traits that you will need most often:
+
+| Trait                      | What it gives you                                                               | In Python                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Copyable`                 | `b = a.copy()` is an independent copy                                           | `b = copy.deepcopy(a)`                                                        |
+| `ImplicitlyCopyable`       | `b = a` is an independent copy, too                                             | `b = a` is another name of the same object                                    |
+| `Equatable`                | `==` and `!=` compare the fields                                                | The same with `@dataclass`, otherwise `==` asks whether it is the same object |
+| `Equatable` and `Hashable` | The struct can be a [key of a dictionary](../basic/collections#hashes-and-keys) | `@dataclass(frozen=True)`, while a normal data class cannot be a key          |
+
+`ImplicitlyCopyable` is convenient, but use it only for small structs, such as a point. The reason is not only the speed. If `points` is a list of points, `var p = points[0]` looks as if `p` were the first point of the list. It is a copy, and if you change `p`, the list stays as it was. Without this trait, Mojo does not compile the line, and you have to say what you want: `ref p = points[0]` or `var p = points[0].copy()`.
+
+In Chapter Copy and move, Section [Copy constructor and the `copy()` method](../basic/copy#copy-constructor-and-the-copy-method) explains what Mojo does when it copies a struct. If you skipped it because you did not know structs yet, now is a good time to read it.
+
+## A list of structs
+
+A library with only one book is a little sad. Let's write a second struct, `Library`, which keeps a list of books. We want to add a book, and to lend a book by its title. We can use the struct `Book` from above without any change, except that it has to be `Copyable` now:
+
+::: code-group
+
+```mojo
+# src/basic/structs/library.mojo
+struct Book(Copyable, Writable):
+    var title: String
+    var is_lent: Bool
+    var times_lent: Int
+
+    def __init__(out self, title: String):
+        self.title = title
+        self.is_lent = False
+        self.times_lent = 0
+
+    def lend(mut self) raises:
+        if self.is_lent:
+            raise Error("The book is already lent")
+        self.is_lent = True
+        self.times_lent += 1
+
+    def take_back(mut self):
+        self.is_lent = False
+
+
+struct Library:
+    var books: List[Book]
+
+    def __init__(out self):
+        self.books = []
+
+    def add(mut self, var book: Book):
+        self.books.append(book^)
+
+    def lend(mut self, title: String) raises:
+        for ref book in self.books:
+            if book.title == title:
+                book.lend()
+                return
+        raise Error("We do not have this book")
+
+
+def main() raises:
+    var library = Library()
+    library.add(Book("Journey to the West"))
+    library.add(Book("Strange Tales"))
+    library.lend("Strange Tales")
+    for book in library.books:
+        print(book)
+```
+
+```output mojo
+Book(title=Journey to the West, is_lent=False, times_lent=0)
+Book(title=Strange Tales, is_lent=True, times_lent=1)
+```
+
+```python
+# src/basic/structs/library.py
+class Book:
+    def __init__(self, title: str):
+        self.title = title
+        self.is_lent = False
+        self.times_lent = 0
+
+    def lend(self):
+        if self.is_lent:
+            raise ValueError("The book is already lent")
+        self.is_lent = True
+        self.times_lent += 1
+
+    def take_back(self):
+        self.is_lent = False
+
+    def __str__(self) -> str:
+        return f"Book(title={self.title}, is_lent={self.is_lent}, times_lent={self.times_lent})"
+
+
+class Library:
+    def __init__(self):
+        self.books: list[Book] = []
+
+    def add(self, book: Book):
+        self.books.append(book)
+
+    def lend(self, title: str):
+        for book in self.books:
+            if book.title == title:
+                book.lend()
+                return
+        raise ValueError("We do not have this book")
+
+
+def main():
+    library = Library()
+    library.add(Book("Journey to the West"))
+    library.add(Book("Strange Tales"))
+    library.lend("Strange Tales")
+    for book in library.books:
+        print(book)
+
+
+main()
+```
+
+```output python
+Book(title=Journey to the West, is_lent=False, times_lent=0)
+Book(title=Strange Tales, is_lent=True, times_lent=1)
+```
+
+:::
+
+Great, our library is open! You have written two structs that work together, just as you would do with two classes in Python. Let's look at the details:
+
+1. `add()` keeps the book, so it has to own it. That is why we write `var book: Book`, and we hand the book over to the list with `book^`.
+1. In `lend()`, we write `for ref book in self.books`. With `ref`, `book` refers to the book in the list, so we can change it there. If you forget `ref`, `book` is read-only, and you get the same error with "rvalue" as above.
+1. `lend()` of the library calls `lend()` of the book, which may raise an error. Thus, it also needs `raises`. It changes a book in its own list, so it also needs `mut self`.
+1. `Book` is `Copyable`, because a `for` loop over a list only compiles if its elements are `Copyable`, even with `ref`. You could put the books into a list without this trait, and `library.books[0].lend()` would also work.
+
+There is one difference from Python that you should remember. If the book is already in a variable, `library.add(book)` does not compile. You can either give the book away with `library.add(book^)`, or keep your own copy with `library.add(book.copy())`. In the second case, there are **two books**. If you call `book.lend()` afterwards, the book in the library does not change. In Python, there is only one book with two names.
+
+You can also sort a list of structs by one of their fields, for example, `sort(library.books, lambda (a, b): a.times_lent > b.times_lent)` puts the most popular book first. We have discussed it in Section [Type inference of lambda expressions](../basic/functions#type-inference-of-lambda-expressions) of Chapter Functions.
+
+## Static methods and constants
+
+Sometimes a method belongs to a struct, but it does not need a concrete object. As in Python, you put the decorator `@staticmethod` before it, and you leave `self` out. A struct can also have constants:
+
+```mojo
+# src/basic/structs/static_method.mojo
+@fieldwise_init
+struct Circle(Writable):
+    comptime PI = 3.14159
+
+    var radius: Float64
+
+    @staticmethod
+    def unit() -> Self:
+        return Self(1.0)
+
+    def area(self) -> Float64:
+        return Self.PI * self.radius**2
+
+
+def main():
+    var circle = Circle.unit()
+    print(circle, circle.area())
+    print(Circle.PI)
+```
+
+```output mojo
+Circle(radius=1.0) 3.14159
+3.14159
+```
+
+The static method `unit()` returns a circle with the radius `1`. You call it with the name of the struct, `Circle.unit()`. In Python, you may use `@classmethod` and `cls(1.0)` for such a method. Mojo has no `@classmethod`, so we use `@staticmethod` and `Self(1.0)`.
+
+The keyword `comptime` defines a constant. Its value is fixed when the program is compiled, and it belongs to the struct, not to a single circle. Within the struct, you have to write `Self.PI`. We will discuss this keyword in Chapter [Compile-time programming](../advanced/comptime).
+
 ## Memory layout of struct
 
-You may wonder how Mojo stores the struct in memory. In short, Mojo stores the fields of a struct in a **contiguous block of memory** on the stack, in the order in which they are declared. Each field starts at an offset that is a multiple of its **alignment**, which is its own size for a simple type such as `UInt8`, `Float16`, or `Int64`, and 8 bytes for a `String` or a `List`. Thus, there may be unused bytes between two fields, and the size of the whole struct is rounded up to a multiple of the largest alignment of its fields. The block of memory on the stack is **fixed in size** at run time, although it may further point to other blocks of memory on the heap for some fields that are composite types, e.g., `List`, `String`, etc. (see Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type) and Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)).
+You may wonder how Mojo stores the struct in memory. In short, Mojo stores the fields of a struct in a **contiguous block of memory**, in the order in which they are declared. For a local variable, this block is on the stack. For the elements of a list, the blocks lie next to each other on the heap. Each field starts at an offset that is a multiple of its **alignment**, which is its own size for a simple type such as `UInt8`, `Float16`, or `Int64`, and 8 bytes for a `String` or a `List`. Thus, there may be unused bytes between two fields, and the size of the whole struct is rounded up to a multiple of the largest alignment of its fields. The block of memory is **fixed in size** at run time, although it may further point to other blocks of memory on the heap for some fields that are composite types, e.g., `List`, `String`, etc. (see Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type) and Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)).
 
 Let's see a concrete example: a `Human` struct that represents a human with a
 name (string), an age (8-bit unsigned integer ranging from 0 to 255), a height
@@ -704,7 +1233,7 @@ Mojo always remembers the first address of the struct of `human` in memory, whic
 
 ::: -->
 
-::: danger Verify the memory layout of a struct
+::: details Verify the memory layout of a struct (with unsafe operations)
 
 You can easily (but not safely) verify whether the above memory layout is correct by casting the values in the memory block to a sequence of bytes or other types. Users of C language may be familiar with this approach. In Mojo, we could use the `unsafe_bitcast()` method of a `Pointer` to achieve this.
 
@@ -806,15 +1335,11 @@ from std.reflection import reflect
 from std.sys import size_of
 
 
+@fieldwise_init
 struct Date(Copyable):
     var year: UInt16
     var month: UInt8
     var day: UInt8
-
-    def __init__(out self, year: UInt16, month: UInt8, day: UInt8):
-        self.year = year
-        self.month = month
-        self.day = day
 
 
 struct Student:
@@ -924,10 +1449,157 @@ Field  | `b: Int64` | `a: UInt8` | `c: UInt8` | unused {.hl}
 
 In `Loose`, `b` cannot start at offset 1, so Mojo skips 7 bytes after `a`. The size of the struct must also be a multiple of 8 bytes, so 7 more bytes follow `c`. In `Tight`, the two small fields share the 8 bytes after `b`, and only 6 bytes are unused. Mojo keeps the fields in the order in which you write them. Thus, if you create many values of a struct, e.g., in a large `List`, it is worth putting the big fields first.
 
-<!-- ## Additional features of Mojo structs
+## Exercises
 
-### Static methods
+You have read a lot about books, points, and circles. Now it is time to write something yourself!
 
-### lifetime methods
+::: tip Exercise: find the error
 
-(This part maybe moved to Chapter Advanced-Lifetime) -->
+All methods of the struct `Book` in Section [Methods that change the struct](#methods-that-change-the-struct) are correct, but the following program does not compile. Which line do you have to change?
+
+```mojo nocheck
+def lend_twice(book: Book) raises:
+    book.lend()
+    book.take_back()
+    book.lend()
+
+
+def main() raises:
+    var book = Book("Strange Tales")
+    lend_twice(book)
+    print(book)
+```
+
+:::
+
+::: details Answer
+
+It is the first line. The argument `book` is read-only, but `lend()` and `take_back()` change the book. Write `mut` before the name of the argument:
+
+```mojo
+# src/basic/structs/lend_twice_exercise.mojo
+struct Book(Writable):
+    var title: String
+    var is_lent: Bool
+    var times_lent: Int
+
+    def __init__(out self, title: String):
+        self.title = title
+        self.is_lent = False
+        self.times_lent = 0
+
+    def lend(mut self) raises:
+        if self.is_lent:
+            raise Error("The book is already lent")
+        self.is_lent = True
+        self.times_lent += 1
+
+    def take_back(mut self):
+        self.is_lent = False
+
+
+def lend_twice(mut book: Book) raises:
+    book.lend()
+    book.take_back()
+    book.lend()
+
+
+def main() raises:
+    var book = Book("Strange Tales")
+    lend_twice(book)
+    print(book)
+```
+
+```output mojo
+Book(title=Strange Tales, is_lent=True, times_lent=2)
+```
+
+:::
+
+::: tip Exercise: two points or one
+
+What does the following Python program print? If you write the same line `var b = a` in Mojo, for the struct `Point` in Section [Copy and compare structs](#copy-and-compare-structs), it does not compile, and the compiler suggests two corrections. Which are they, and after which one can you still print `a`?
+
+```python
+# src/basic/structs/assign_exercise.py
+from dataclasses import dataclass
+
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+
+def main():
+    a = Point(1, 2)
+    b = a
+    b.x = 10
+    print(a, b)
+
+
+main()
+```
+
+:::
+
+::: details Answer
+
+The Python program prints `Point(x=10, y=2) Point(x=10, y=2)`, because `a` and `b` are two names of the same object.
+
+In Mojo, you can write `var b = a.copy()` or `var b = a^`. After the first one, you can still print `a`, and it is still `Point(x=1, y=2)`, because `b` is an independent copy. After the second one, the value has moved to `b`, and `a` cannot be used any more.
+
+If you really want two names of the same point, as in Python, write `ref b = a`.
+
+:::
+
+::: tip Exercise: an account
+
+Write a struct `Account` that keeps a list of transactions. It should have the methods `deposit()`, `withdraw()`, and `balance()`, which returns the sum of all transactions. If there is not enough money in the account, `withdraw()` should raise an error. Think about it first: which of the three methods need `mut self`?
+
+:::
+
+::: details Answer
+
+```mojo
+# src/basic/structs/account_exercise.mojo
+struct Account:
+    var transactions: List[Int]
+
+    def __init__(out self):
+        self.transactions = []
+
+    def deposit(mut self, amount: Int):
+        self.transactions.append(amount)
+
+    def withdraw(mut self, amount: Int) raises:
+        if amount > self.balance():
+            raise Error("There is not enough money")
+        self.transactions.append(-amount)
+
+    def balance(self) -> Int:
+        var total = 0
+        for transaction in self.transactions:
+            total += transaction
+        return total
+
+
+def main() raises:
+    var account = Account()
+    account.deposit(100)
+    account.withdraw(30)
+    print(account.balance(), account.transactions)
+    try:
+        account.withdraw(200)
+    except e:
+        print(e)
+```
+
+```output mojo
+70 [100, -30]
+There is not enough money
+```
+
+`deposit()` and `withdraw()` add a transaction to the list, so they need `mut self`. `balance()` only reads the list, so `self` is enough. Note that `withdraw()` can call `self.balance()`, just as in Python.
+
+:::

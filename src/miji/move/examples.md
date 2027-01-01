@@ -1328,7 +1328,7 @@ example.
 | Define type                        | `class` keyword           | `struct` keyword                                                |
 | Inheritance                        | Supported                 | Not supported                                                   |
 | Attributes                         | No declaration needed     | Declared in struct definition with keyword `var`                |
-| Argument of the type itself        | `self`                    | `self`, but following the keyword `out`                         |
+| Argument of the type itself        | `self`                    | `self`, and `out self` in `__init__()`                          |
 | Parameter vs argument in docstring | `Parameters` in docstring | `Args` in docstring                                             |
 | Exception classes                  | Several built-in classes  | A few (`Error`, `IOError`, …), no `ValueError`                  |
 | New variables                      | Created by assignment     | Declared with the keyword `var`                                 |

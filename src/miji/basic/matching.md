@@ -884,7 +884,7 @@ class Task:
 
 :::
 
-Compared with the `Complex` struct in Chapter [Structs](../basic/structs), there are two new things. The trait `Copyable` allows us to build a list of tasks with the `[...]` syntax. And since `Task` conforms to `Writable` but does not define a `write_to()` method, it is printed in a default way, e.g., `Task(title=buy milk, urgent=False, done=False)` (see the tip in Chapter [Structs](../basic/structs)).
+`Task` is `Copyable`, so that we can loop over a list of tasks, and `Writable`, so that we can print it (see Section [A list of structs](../basic/structs#a-list-of-structs) of Chapter Structs). Since it does not define a `write_to()` method, it is printed in the default way, e.g., `Task(title=buy milk, urgent=False, done=False)`. We write the `__init__()` method ourselves, because two fields have default values.
 
 A **struct pattern** looks like a call to the constructor with keyword arguments, e.g., `Task(done=True)`. It matches a struct if every field that you name in the pattern matches the pattern after the `=` sign. The fields that you do not name can be anything. Let's see an example:
 

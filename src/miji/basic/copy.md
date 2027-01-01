@@ -393,7 +393,7 @@ Whether a type is implicitly copyable is determined by the `ImplicitlyCopyable`
 trait. If a struct conforms to this trait, it means that the type is cheap to
 copy and can be copied implicitly. For your own user-defined types, you can make
 them implicitly copyable by implementing the `ImplicitlyCopyable` trait. We will
-discuss traits in Chapter [Generic and traits](../advanced/generic).
+do this in Section [Copy and compare structs](../basic/structs#copy-and-compare-structs) of Chapter Structs.
 
 :::
 

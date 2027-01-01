@@ -814,7 +814,7 @@ Let's analyze the code above carefully.
 
 ---
 
-This feature is straightforward but powerful. Many built-in traits of Mojo come with default implementations. When you write your own structs, for some common functionalities, e.g., life cycle management, copy and move operations, etc., you can just declare the corresponding built-in traits in the parentheses after the struct name. Then Mojo will automatically provide the default implementation for you. See the following example:
+This feature is straightforward but powerful. You have already used it in Section [Copy and compare structs](../basic/structs#copy-and-compare-structs) of Chapter Structs. Now you can see why it works: many built-in traits of Mojo come with default implementations. When you write your own structs, for some common functionalities, e.g., life cycle management, copy and move operations, etc., you can just declare the corresponding built-in traits in the parentheses after the struct name. Then Mojo will automatically provide the default implementation for you. See the following example:
 
 ::: code-group
 
