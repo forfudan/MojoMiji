@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// A button above the sidebar that opens or closes all parts of the book. It
-// also scrolls the sidebar to the current chapter when a page is opened.
+// A button above the sidebar that closes or opens all parts of the book. The
+// choice is remembered. The sidebar also scrolls to the current chapter when a
+// page is opened.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
 
@@ -21,14 +22,31 @@ function update() {
 
 // VitePress keeps the state of each part to itself, so click on the arrows. The
 // part with the current chapter stays open.
-function toggleAll() {
-  const open = !allOpen.value
+function setAll(open: boolean) {
   for (const part of parts()) {
     if (isClosed(part) === open && (open || !part.classList.contains('has-active'))) {
       part.querySelector<HTMLElement>('.caret')?.click()
     }
   }
   showCurrent()
+}
+
+// The storage can be blocked. The button then works without a memory.
+const KEY = 'miji-sidebar'
+function toggleAll() {
+  const open = !allOpen.value
+  setAll(open)
+  try {
+    localStorage.setItem(KEY, open ? 'open' : 'closed')
+  } catch {}
+}
+
+function wantsClosed(): boolean {
+  try {
+    return localStorage.getItem(KEY) === 'closed'
+  } catch {
+    return false
+  }
 }
 
 async function showCurrent() {
@@ -46,7 +64,8 @@ onMounted(() => {
   observer = new MutationObserver(update)
   observer.observe(sidebar()!, { subtree: true, childList: true, attributeFilter: ['class'] })
   update()
-  showCurrent()
+  if (wantsClosed()) setAll(false)
+  else showCurrent()
 })
 onBeforeUnmount(() => observer?.disconnect())
 watch(() => route.path, showCurrent)

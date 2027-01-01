@@ -442,7 +442,7 @@ export default defineConfig({
         {
           text: 'PART I: START WITH MOJO',
           link: '/start/start',
-          collapsed: true,
+          collapsed: false,
           items: [
             // {
             //   text: 'Install magic (being deprecated)', link: '/start/magic'
@@ -461,7 +461,7 @@ export default defineConfig({
         {
           text: 'PART II: MOVE INTO MOJO',
           link: '/move/move',
-          collapsed: true,
+          collapsed: false,
           items: [
             {
               text: '4 Convert Python code into Mojo', link: '/move/examples'
@@ -477,7 +477,7 @@ export default defineConfig({
         {
           text: 'PART III: BASIC MOJO',
           link: '/basic/basic',
-          collapsed: true,
+          collapsed: false,
           items: [
             {
               text: '7 Variables', link: '/basic/variables',
@@ -528,7 +528,7 @@ export default defineConfig({
         },
         {
           text: 'PART IV: ADVANCED MOJO', link: '/advanced/advanced',
-          collapsed: true,
+          collapsed: false,
           items: [
             {
               text: '22 Data type - SIMD', link: '/advanced/simd',
@@ -558,7 +558,7 @@ export default defineConfig({
         },
         {
           text: 'PART V: APPLY MOJO', link: '/apply/apply',
-          collapsed: true,
+          collapsed: false,
           items: [
             {
               text: '29 Calendar app in Mojo',
@@ -572,7 +572,7 @@ export default defineConfig({
         },
         {
           text: 'PART VI: EXTEND MOJO', link: '/extend/extend',
-          collapsed: true,
+          collapsed: false,
           items: [
             {
               text: '31 Arbitrary-precision numbers',
@@ -587,7 +587,7 @@ export default defineConfig({
         {
           text: 'PART VII: MISCELLANEOUS',
           link: '/misc/misc',
-          collapsed: true,
+          collapsed: false,
           items: [
             {
               text: 'Glossary of Mojo terms',
