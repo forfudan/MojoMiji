@@ -960,3 +960,7 @@ design for the following reasons:
 1. The type of the pointer or reference names the owner variables directly, e.g., `[word1, word2]`, so the relationship between the owner and the borrower is more explicit and clear.
 1. You do not need to declare an extra lifetime name, such as `'a`, and attach it to every argument.
 1. The syntax is more elegant and Pythonic, since `&'a` looks quite strange.
+
+## Next step
+
+You now know how Mojo checks references and pointers. The next chapter, [Unsafe Mojo](../advanced/unsafe), is about the pointers that Mojo does not check. You can skip it on your first reading and go on with Chapter [Use Mojo in Python](../advanced/mojo4py).

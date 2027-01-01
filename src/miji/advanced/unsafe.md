@@ -1,3 +1,8 @@
+---
+title: "Unsafe Mojo"
+description: "Unsafe Mojo for Python users: pointers without a tracked origin, five traps, allocating memory with alloc(), and a small struct that owns its memory."
+---
+
 # Unsafe Mojo
 
 > "I am the owner."  
@@ -12,7 +17,7 @@ take the risk.
 
 :::
 
-In Python, you rarely think about memory. Every object is created, tracked, and freed for you, and you never hold the address of a value in your hand. Mojo lets you go one level lower when you need to: you can point at an address, read and write the memory there, and manage a block of memory on your own. If you only write ordinary programs, you can quickly scan this chapter, but pay attention to the boxes and to Section [Traps of unsafe pointers](#traps-of-unsafe-pointers).
+In Python, you rarely think about memory. Every object is created, tracked, and freed for you, and you seldom see the address of a value. Mojo lets you go one level lower when you need to: you can point at an address, read and write the memory there, and manage a block of memory on your own.
 
 This chapter will cover the following topics:
 
@@ -21,6 +26,7 @@ This chapter will cover the following topics:
 - [The operations that skip the compiler's checks](#unsafe-operations)
 - [Five traps of unsafe pointers](#traps-of-unsafe-pointers)
 - [Allocate memory of your own](#allocate-memory)
+- [A struct that owns its memory](#a-struct-that-owns-its-memory)
 - [When to use unsafe pointers](#when-to-use-unsafe-pointers)
 
 ## What is unsafe Mojo?
@@ -29,17 +35,13 @@ Mojo is designed to be safe, by means of the ownership system and compile-time c
 
 Many languages expose pointers directly to users, while others try to hide them. Mojo is in the middle: it gives you one general-purpose pointer type, `Pointer`, and marks the individual **operations** that step outside the ownership system. You are then responsible for ensuring the safety of those operations.
 
-Before **Mojo v1.0.0**, there were two pointer types: a safe `Pointer`, checked against the ownership rules, and an `UnsafePointer` that bypassed them. The name `UnsafePointer` was kept as a deprecated alias until v1.3.0, which removed it. You will still meet it in older code and in older versions of this Miji. Since v1.3.0, using it gives the error `use of unknown declaration 'UnsafePointer'`. Note that once you throw away the origin of a pointer, every later use of that pointer is unchecked. This is why we still speak of unsafe pointers in this chapter.
+Before **Mojo v1.0.0**, there were two pointer types: a safe `Pointer` and an `UnsafePointer`. The name `UnsafePointer` was removed in v1.3.0, but you will still meet it in older code.
 
 ::: background How `UnsafePointer` became part of `Pointer`
 
-The unsafe pointer was rebuilt twice before the two types were merged.
+The unsafe pointer was rebuilt twice before the two types were merged. In v0.25.7 (November 2025), a new `UnsafePointer` replaced the old one, which, according to the [proposal](https://github.com/modular/modular/blob/main/Mojo/proposals/unsafe-pointer-v2.md), was "arguably *less safe* than C++ raw pointers". In v1.0.0b1 (May 2026), it became [non-null](https://github.com/modular/modular/blob/main/Mojo/proposals/non-null-pointer.md). A pointer that may be null is now written as an `Optional` of a pointer.
 
-In v0.25.7 (November 2025), a new `UnsafePointer` replaced the old one, which stayed around for a while as `LegacyUnsafePointer`. The proposal [`UnsafePointer` v2](https://github.com/modular/modular/blob/main/Mojo/proposals/unsafe-pointer-v2.md) is blunt about the old design. It could turn an immutable pointer into a mutable one without a word, and its default origin meant that "any use of it extends *all* lifetimes and bypasses Mojo's ASAP destruction rules". Its verdict: "Overall, Mojo's current `UnsafePointer` is arguably *less safe* than C++ raw pointers." The new version had no default origin, and its mutability was inferred instead of defaulting to mutable. In v1.0.0b1 (May 2026), following the proposal [Non-Nullable UnsafePointer](https://github.com/modular/modular/blob/main/Mojo/proposals/non-null-pointer.md), it became non-null by design. A pointer that may be null is now written as an `Optional` of a pointer.
-
-Mojo v1.0.0 then merged the two types. In the words of the [changelog](https://mojolang.org/releases/v1.0.0/), "`Pointer` and `UnsafePointer` are unified into a single `Pointer` type, with unsafety now marked on the individual operation instead of on the type as a whole." The unsafe operations got the prefix `unsafe_`.
-
-In my view, the change put the line in the right place. A pointer is not dangerous by itself; reading through an address that you computed yourself, or throwing away an origin, is. A marked operation tells you which line to be careful with.
+Mojo v1.0.0 then merged the two types. In the words of the [changelog](https://mojolang.org/releases/v1.0.0/), "`Pointer` and `UnsafePointer` are unified into a single `Pointer` type, with unsafety now marked on the individual operation instead of on the type as a whole."
 
 :::
 
@@ -61,29 +63,21 @@ The last, however, is unsafe. It neither gets a copy of the value, nor tracks th
 
 You have to ensure, on your own, that the address is still inside a live block of memory (not freed, not out of bounds), that the memory there holds an initialized value of the type you expect, and that the value is not unintentionally modified by your access. You will manually validate whether the rules of ownership are followed.
 
+Luckily, most programs do not need this. For many values, use a `List`. For one value behind a pointer, use an `OwnedPointer`, or an `ArcPointer` if the value has several owners. To look at the elements of a list without a copy, use a `Span`. If you only want to know what can go wrong, read until the end of Section [Traps of unsafe pointers](#traps-of-unsafe-pointers).
+
 ## Unsafe pointers
 
 First of all, a pointer is a type, more precisely, a struct in the Mojo standard library. A `Pointer[T, origin]` carries two things: the address of a value of type `T`, and the [origin](../advanced/lifetimes.md) that the value belongs to.
 
-The origin is what makes a pointer safe. As we saw in Chapter [References and pointers](../advanced/references.md), it is how the compiler knows that a pointer does not outlive the value it points at. As long as you build a pointer with `Pointer(to=x)` and read it back with `p[]`, you are in the safe world, and the lifetime checker will stop you from doing anything silly:
+The origin is what makes a pointer safe. As we saw in Chapter [References and pointers](../advanced/references.md), it is how the compiler knows that a pointer does not outlive the value it points at. As long as you build a pointer with `Pointer(to=x)` and read it back with `p[]`, the compiler checks the lifetime for you.
 
-```mojo
-var a = 42
-var p = Pointer(to=a)
-print(p[])       # 42, and the compiler knows `a` is still alive
-```
+A pointer becomes unsafe when its origin is not tracked (see Section [Unsafe status](../advanced/ownership.md#unsafe-status) of Chapter [Ownership](../advanced/ownership.md)). Let's use a metaphor. A `Pointer` with a tracked origin (owner) is like an address that comes with the name of the owner. A pointer without a tracked origin is like an address without any information about who owns the house. Note that the name exists only for the compiler: at run time, both pointers are just an address.
 
-A pointer becomes unsafe when its origin is not tracked. Recall that, in Section [Unsafe status](../advanced/ownership.md#unsafe-status) of Chapter [Ownership](../advanced/ownership.md), a pointer of the type `Pointer[UInt8, MutUnsafeUntrackedOrigin]` can modify the value it points at, but the compiler does not know who owns that value.
-
-Let's use a metaphor. A `Pointer` with a tracked origin (owner) is like an address that comes with the name of the owner. A pointer without a tracked origin is like an address without any information about who owns the house. If you renovate the house at such an address without knowing who owns it, the renovation is unsafe: the house may have been sold or torn down, or someone else may be renovating it at the same time. Note that the name exists only for the compiler: at run time, both pointers are just an address.
-
-You get such a pointer when you throw the origin away with `unsafe_origin_cast[MutUnsafeUntrackedOrigin]()`, or when you allocate memory with `unsafe_alloc()`. In this Miji, we call it an **unsafe pointer** (also known as a **raw pointer**). Note that once the origin is untracked, even a plain `p[]` is no longer checked. Before v1.3.0, the origin was called `MutUntrackedOrigin`. The old name still works, and the compiler's messages still use it.
-
-A pointer from `lst.unsafe_ptr()` is in between. Since v1.3.0, it carries an interior origin of the buffer inside `lst`, so the compiler knows when the buffer may have moved. However, it does not know how long the buffer is, so the compiler still cannot catch every mistake, as we will see in Section [Traps of unsafe pointers](#traps-of-unsafe-pointers).
+You get such a pointer when you throw the origin away with `unsafe_origin_cast[MutUnsafeUntrackedOrigin]()`, or when you allocate memory with `unsafe_alloc()`. In this Miji, we call it an **unsafe pointer** (also known as a **raw pointer**). Note that once the origin is untracked, even a plain `p[]` is no longer checked.
 
 ### Unsafe operations
 
-You leave the safe world when you do something the compiler cannot check. These operations all carry `unsafe_` in their name, or take an `unsafe_`-prefixed keyword argument. The main ones are listed in the following table:
+Some operations on pointers cannot be checked by the compiler. They all carry `unsafe_` in their name, or take a keyword argument that starts with `unsafe_`. The main ones are listed in the following table:
 
 | What you want                      | How you write it                                   |
 | ---------------------------------- | -------------------------------------------------- |
@@ -99,11 +93,11 @@ You leave the safe world when you do something the compiler cannot check. These 
 | Run the destructor by hand         | `p.unsafe_deinit_pointee()`                        |
 | Free the memory                    | `p.unsafe_free()`                                  |
 
-The offset `i` counts elements, not bytes: `p[unsafe_offset=2]` is the third element, counting from `p` itself, whatever the size of each element. The function `unsafe_alloc()` must be imported with `from std.memory.alloc import unsafe_alloc`. We will see the recommended `alloc()` in Section [Allocate memory](#allocate-memory). The others are used on a pointer `p`, except `unsafe_ptr()`, which is a method of `List`, `String`, `Span`, `Allocation`, and other types that own or view a buffer.
+The offset `i` counts elements, not bytes: `p[unsafe_offset=2]` is the third element, counting from `p` itself, whatever the size of each element. The method `unsafe_ptr()` exists for `List`, `String`, `Span`, and other types that own or view a buffer. The function `unsafe_alloc()` must be imported from `std.memory.alloc`.
 
-There is a real benefit to this naming: **you can find the places where your code leaves the compiler's checks by searching for `unsafe_`**. Note that the search finds the line that creates an unsafe pointer, not each later `p[]` on it. Older code may also use the deprecated spellings `p[i]` and `p + i`, which still compile with a warning. Others, such as `p.free()`, `p - i`, and `p += i`, were removed in v1.3.0. In a code review, "where are the `unsafe_` calls?" is a much better question than "does this file use pointers?".
+Because of these names, you can search for `unsafe_` to find the places where your code leaves the compiler's checks. However, the search finds the line that creates an unsafe pointer, not each later `p[]` on it.
 
-Here is what it looks like in practice:
+Let's see an example:
 
 ::: code-group
 
@@ -122,7 +116,7 @@ def main():
     print("First element: ", ptr[unsafe_offset=0])
     print("Third element: ", ptr.unsafe_offset(2)[unsafe_offset=0])
 
-    # Nothing stops the following line. There is no tenth element.
+    # There is no tenth element
     print("Out of bounds:  ", ptr[unsafe_offset=9])
 ```
 
@@ -135,39 +129,115 @@ Out of bounds:   0
 
 :::
 
-The last line shows the main lesson of this chapter: `lst` has only three elements, but we asked for the tenth. Mojo printed `0` and carried on, cheerfully, because nobody checked. It might have printed anything else or crashed, and on another run, with another allocation, it might behave differently again.
+In the last line, we asked for the tenth element, but `lst` has only three. Mojo printed `0` and carried on, because nobody checked the index. Next time, it may print something else or crash.
 
-Compare it with the safe indexing `lst[9]`, which stops the program with `Assert Error: index 9 is out of bounds, valid range is 0 to 2`. This is much like an `IndexError` in Python, except that the program stops instead of raising an error that you can catch.
+Compare it with the safe indexing `lst[9]`, which stops the program with `Assert Error: index 9 is out of bounds, valid range is 0 to 2`.
 
-### Traps of unsafe pointers
+## Traps of unsafe pointers
 
 Once you use these operations, the mistakes that the previous chapters protected you from become possible again. Here are five common traps:
 
-1. **Reading past the end.** We have seen this in the example above: a `List` knows its own length, but a pointer into its buffer from `unsafe_ptr()` does not.
-1. **Reading after the owner is gone.** In Chapter [Ownership](../advanced/ownership.md), we saw that a value is destroyed when its owner dies. A safe pointer's origin keeps the owner alive. Even `lst.unsafe_ptr()` carries the origin of `lst`: if you transfer `lst` away with `^` and then use the pointer, the compiler reports `use of uninitialized value 'lst'`. However, an unsafe pointer has no such link to the owner, so it may point at memory that has been freed. Mojo destroys the owner, e.g., `a`, after its own last use, even if you still need the pointer. To keep the owner alive, use it once more after the last use of the pointer, e.g., by writing `_ = a^` at the end.
-1. **Reading across a reallocation.** When the list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer from `lst.unsafe_ptr()` that you took before the `append()` still points at the old block, and even a plain `ptr[]` reads garbage. Before v1.3.0, the compiler let this pass, and in my test, it printed `0` instead of `1`. Since v1.3.0, the pointer carries an interior origin of the buffer, like the references in Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you) of Chapter [References and pointers](../advanced/references.md), so Mojo catches this trap at compile time:
+1. **Out of bounds.** We have seen this in the example above: a `List` knows its own length, but a pointer into its buffer does not.
+1. **Dangling pointer.** The value is destroyed, but the pointer still holds the address. Reading it is also called **use after free**.
+1. **Reallocation.** When a list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer that you took before the `append()` still points at the old block.
+1. **Wrong type.** `unsafe_bitcast[U]()` reads the same bytes as a value of the type `U`. Mojo does not check whether they are one. In Chapter [Structs](../basic/structs#memory-layout-of-struct), we read the fields of `Human` in this way, and it worked only because we knew the type and the position of each field.
+1. **Aliasing.** Two pointers hold the address of the same value, but the code assumes that they are two different values.
 
-   ```console
-   error: use of invalidated interior reference 'lst["element"]'
-       print(ptr[])
-             ^
-   note: origin was invalidated here
-       lst.append(4)
-                 ^
-   ```
+Whether the compiler can help you depends on the origin. For example, a pointer from `lst.unsafe_ptr()` still carries the origin of the list, until you throw it away. The following table shows what the compiler reports:
 
-   However, the check only works while the pointer keeps its origin. If you throw the origin away with `unsafe_origin_cast()`, the trap is back, and the same code prints `0` again.
-1. **Lying about the type.** `unsafe_bitcast[U]()` tells the compiler "read
-   these bytes as a `U`". If the bytes are not a `U`, nobody will tell you.
-1. **Aliasing.** Aliasing means that two names refer to the same value. In Python, this is common and harmless, e.g., two variables bound to the same list. However, Mojo does not allow you to pass the same value to two `mut` arguments of a function, even through two safe pointers, because the function may assume that the two arguments are different values. The compiler reports `aliasing values passed mutably to 'x' argument and passed mutably to 'y' argument`. With two unsafe pointers to the same address, the compiler cannot see that they alias, so the call compiles, and the function, written on the assumption that `x` and `y` are different values, may silently compute a wrong result.
+| Trap             | With a tracked origin                                | Without a tracked origin |
+| ---------------- | ---------------------------------------------------- | ------------------------ |
+| Out of bounds    | No error                                             | No error                 |
+| Dangling pointer | The owner is kept alive, or you get an error         | No error                 |
+| Reallocation     | `use of invalidated interior reference`              | No error                 |
+| Wrong type       | No error                                             | No error                 |
+| Aliasing         | `aliasing values passed mutably to 'x' argument ...` | No error                 |
+
+Let's look at two of these traps more closely.
+
+### Dangling pointers
+
+Recall that Mojo destroys a value right after its last use. If a pointer has a tracked origin, the owner stays alive as long as you use the pointer. An unsafe pointer does not keep it alive. See the following example:
+
+::: code-group
+
+```mojo
+# src/advanced/unsafe/dangling_pointer.mojo
+struct Notebook:
+    var title: String
+
+    def __init__(out self, var title: String):
+        self.title = title^
+
+    def __deinit__(deinit self):
+        print(self.title, "is destroyed")
+
+
+def main():
+    var a = Notebook("poems")
+    var p = Pointer(to=a).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
+    print("before the last look")
+    print("read", p[].title)
+    print("end of main")
+```
+
+```output mojo
+poems is destroyed
+before the last look
+read poems
+end of main
+```
+
+:::
+
+The last line that mentions `a` is the one that creates `p`. Thus, Mojo destroys the notebook there, and the ghost is still reading it. This time, the old letters happen to be in the memory. Next time, something else may be there.
+
+To keep the owner alive, use it once more after the last use of the pointer. For example, if you write `_ = a^` after the line that reads the title, then `poems is destroyed` is printed after `read poems`.
+
+### Aliasing
+
+In Python, two names for the same value are common, e.g., two variables bound to the same list. A change through one name is visible through the other, which may surprise you. In Mojo, you cannot pass the same value to two `mut` arguments of a function, because the function may assume that they are different values. With unsafe pointers, the compiler cannot see that the two values are the same:
+
+::: code-group
+
+```mojo
+# src/advanced/unsafe/aliasing.mojo
+def add_twice(mut x: Int, mut y: Int):
+    x += y
+    x += y
+
+
+def main():
+    var a = 1
+    var b = 1
+    add_twice(a, b)
+    print("Two variables:", a)
+
+    var c = 1
+    var p = Pointer(to=c).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
+    var q = p
+    add_twice(p[], q[])
+    print("One variable: ", c)
+```
+
+```output mojo
+Two variables: 3
+One variable:  4
+```
+
+:::
+
+You expect `3` in both cases. However, in the second case, the first `x += y` also changes `y`, so the second one adds `2`. Do not count on the `4`, either. With other compiler settings, the same program can also print `1`, because the compiler assumes that `x` and `y` are different values.
+
+If you do not want to manage memory on your own, you can stop here and continue with Chapter [Use Mojo in Python](../advanced/mojo4py.md). The rest of this chapter shows how a container such as `List` works inside.
 
 ## Allocate memory
 
-So far, our pointers point into memory that some variable owns, e.g., the buffer of a list. However, you may need a piece of memory of your own, for example, to implement a container.
+So far, our pointers point into memory that some variable owns. However, you may need a piece of memory of your own, for example, to implement a container.
 
-To **allocate** memory means to ask for a block of memory that is large enough for some values. To **free** (or deallocate) it means to give the block back so that it can be used again. If you forget to free it, the block is lost until the program ends, which is called a **memory leak**. In Python, you never do this, because every object is allocated and freed for you. In Mojo, you can ask for memory with the `alloc()` function from the `std.memory` module.
+To **allocate** memory means to ask for a block of memory that is large enough for some values. To **free** (or deallocate) it means to give the block back so that it can be used again. If you forget to free it, the block is lost until the program ends, which is called a **memory leak**.
 
-The `alloc()` function takes a `Layout`, which describes how many values of which type the memory should hold, and it returns an **`Allocation`**, a struct that owns the memory. You have to give the memory back with `dealloc()`. See the following example:
+In Mojo, you can ask for memory with the `alloc()` function from the `std.memory` module. It takes a `Layout`, which describes how many values of which type the memory should hold, and it returns an **`Allocation`**, a struct that owns the memory. You have to give the memory back with `dealloc()`. See the following example:
 
 ::: code-group
 
@@ -199,15 +269,15 @@ Mojo 2
 
 In this example:
 
-1. `alloc(Layout[String](length=3))` allocates memory for three strings. The memory is not initialized yet: the slots hold leftover bytes, not strings.
+1. `alloc(Layout[String](length=3))` allocates memory for three strings. The slots hold leftover bytes, not strings.
 1. `allocation.unsafe_ptr()` gives a pointer to the first slot, and `unsafe_write()` writes a string into each slot. We do not use an ordinary assignment here, because it would first run the destructor of the old "string" in the slot, which does not exist.
-1. `allocation.unsafe_span()` gives a **span**, a view of the three strings, so we can loop over them. A span copies nothing. In this sense, it is closer to Python's `memoryview` than to a list slice, which makes a copy.
+1. `allocation.unsafe_span()` gives a **span**, a view of the three strings, so we can loop over them. A span copies nothing, and it knows its length.
 1. `unsafe_destroy_n()` runs the destructors of the three strings, because `dealloc()` only frees the memory and does not destroy the values in it.
 1. `dealloc(allocation^)` transfers the allocation into `dealloc()`, which frees the memory.
 
-Note that the compiler does not check step 4. If you forget `unsafe_destroy_n()`, the destructors of the strings never run. The short strings in this example are stored inside the `String` struct itself, so nothing leaks here. However, a longer string holds a block of memory of its own, and that block leaks silently.
+Note that the compiler does not check step 4. The short strings in this example are stored inside the slots, so nothing leaks here if you forget `unsafe_destroy_n()`. However, a longer string holds a block of memory of its own, and that block leaks silently.
 
-Recall that Mojo destroys an ordinary value right after its last use. An `Allocation` is an exception: Mojo does not destroy it for you, and you must pass it to `dealloc()` yourself (or turn it into a `ManagedAllocation`, as we will see below). To make sure you do, the compiler checks for the three classic bugs of manual memory management at compile time:
+Mojo destroys an ordinary value for you, but not an `Allocation`. You must pass it to `dealloc()` yourself. To make sure you do, the compiler checks for the three classic bugs of manual memory management:
 
 | Bug                      | What the compiler reports                                           |
 | ------------------------ | ------------------------------------------------------------------- |
@@ -215,37 +285,290 @@ Recall that Mojo destroys an ordinary value right after its last use. An `Alloca
 | Free twice (double free) | `use of uninitialized value 'allocation'` at the second `dealloc()` |
 | Use after free           | `use of uninitialized value 'allocation'` at `ptr[]`                |
 
-The pointer from `allocation.unsafe_ptr()` carries the origin of `allocation`. This is why the compiler knows that `ptr[]` after `dealloc(allocation^)` is a use after free.
+However, these checks cover the allocation as a whole, not its slots. If you read a slot that you never wrote, or write past `len(allocation)`, you get no error.
 
-However, these checks cover the allocation as a whole, not its slots. Reading a slot that you never wrote, writing past `len(allocation)`, or forgetting `unsafe_destroy_n()` all compile without a word.
+The function `unsafe_alloc[T](n)` returns an unsafe pointer, a `Pointer[T, MutUnsafeUntrackedOrigin]`. None of the checks above apply to it, and you have to call `unsafe_free()` yourself.
 
-For types whose destructor does nothing, called **trivially destroyable** types, such as `Int`, `alloc(Layout[Int](length=3)).into_managed()` returns a `ManagedAllocation`, which frees its memory after its last use, like an ordinary value. In this case, you do not need to call `dealloc()`.
+## A struct that owns its memory
 
-::: warning `alloc[T](n)` is removed
+In the last example, `main()` had to do everything. It is better to put these steps into a struct, so that the user of the struct does not have to think about them. Let's write a small container for strings with a fixed number of slots, and call it `Shelf`. In a real program, you would just use a `List[String]`. We write `Shelf` to see what a list does for us.
 
-Older code calls `alloc[T](n)` without a `Layout`. It was deprecated in v1.2.0 and removed in v1.3.0. Now it gives the error `invalid call to 'alloc': value passed to 'layout' cannot be converted from 'IntLiteral[3]' to 'Layout[Int]'`. If you really want a raw pointer, use `unsafe_alloc[T](n)`, which returns a `Pointer[T, MutUnsafeUntrackedOrigin]`, i.e., an unsafe pointer. None of the checks above apply to it, and you have to call `unsafe_free()` yourself.
+::: code-group
+
+```mojo
+# src/advanced/unsafe/shelf.mojo
+from std.memory import alloc, dealloc, Allocation, Layout, unsafe_destroy_n
+
+
+struct Shelf:
+    var _memory: Allocation[String]
+
+    def __init__(out self, length: Int):
+        self._memory = alloc(Layout[String](length=length))
+        for i in range(length):
+            self._memory.unsafe_ptr().unsafe_offset(i).unsafe_write("empty")
+
+    def __deinit__(deinit self):
+        # Every slot holds a string since `__init__()`
+        unsafe_destroy_n(self._memory.unsafe_ptr(), len(self._memory))
+        dealloc(self._memory^)
+        print("The memory is freed")
+
+    def __getitem__(self, i: Int) -> String:
+        return self._memory.unsafe_span()[i]
+
+    def __setitem__(mut self, i: Int, var value: String):
+        self._memory.unsafe_span()[i] = value^
+
+
+def main():
+    var shelf = Shelf(3)
+    shelf[0] = "poems"
+    shelf[2] = "novels"
+    for i in range(3):
+        print(shelf[i])
+    print("end of main")
+```
+
+```output mojo
+poems
+empty
+novels
+The memory is freed
+end of main
+```
 
 :::
+
+In this example:
+
+1. `__init__()` allocates the memory and fills every slot. The slots are still empty, so we need `unsafe_write()`.
+1. `__deinit__()` destroys the strings and frees the memory. In Chapter [Ownership](../advanced/ownership#a-first-look-at-the-life-of-a-value), the destructor of `Notebook` did not free `title`, because Mojo destroys the fields of a struct for you. It does not do so for an `Allocation`. If you forget the destructor, you get the error `field '_memory' has non-'Deinitable' type 'Allocation[String]'`, which means that Mojo cannot destroy this field by itself.
+1. `__getitem__()` and `__setitem__()` are called when you write `shelf[0]` and `shelf[0] = "poems"`, as in Python. Here, we can use an ordinary assignment, because every slot already holds a string, and the old one is destroyed first. The span knows its length. Thus, `shelf[3]` stops the program, as it does for a list.
+
+Note that `main()` does not contain any `unsafe_` call. They are all in the methods of `Shelf`.
+
+If you have come this far, congratulations! You have written a small container that owns its memory. The `List` that you have used since the first chapters does the same work, only with many more methods.
+
+For types whose destructor does nothing, such as `Int`, there is a shorter way: `alloc(Layout[Int](length=3)).into_managed()` returns a `ManagedAllocation`, which frees its memory by itself. A struct with such a field does not need a destructor.
+
+### Copy a struct that owns its memory
+
+What happens if we copy the shelf? Let's make it `Copyable`. The compiler refuses:
+
+```console
+error: cannot synthesize copy constructor because field '_memory' has non-copyable type 'Allocation[String]'
+```
+
+To see why, let's replace the `Allocation` with an unsafe pointer and call the struct `RawShelf`. Now it compiles, but the copy has the same address as the original, as in the following figure:
+
+```values
+title: `a` and `b` share one block of memory, and both will free it
+
+[stack]
+a: RawShelf
+  _memory {#am}
+b: RawShelf
+  _memory {#bm}
+
+[heap]
+{#block}
+  7 {.hl} | 0 | 0
+
+am -> block
+bm -> block
+```
+
+::: details The program with `RawShelf`
+
+```mojo norun
+# src/advanced/unsafe/raw_shelf.mojo
+from std.memory.alloc import unsafe_alloc
+
+
+struct RawShelf(Copyable):
+    var _memory: Pointer[Int, MutUnsafeUntrackedOrigin]
+
+    def __init__(out self, length: Int):
+        self._memory = unsafe_alloc[Int](length)
+        for i in range(length):
+            self._memory.unsafe_offset(i).unsafe_write(0)
+
+    def __deinit__(deinit self):
+        self._memory.unsafe_free()
+        print("The memory is freed")
+
+    def __getitem__(self, i: Int) -> Int:
+        return self._memory[unsafe_offset=i]
+
+    def __setitem__(mut self, i: Int, value: Int):
+        self._memory[unsafe_offset=i] = value
+
+
+def main():
+    var a = RawShelf(3)
+    var b = a.copy()
+    b[0] = 7
+    print("a:", a[0])
+    _ = a^  # `a` is destroyed here
+    print("b:", b[0])
+    _ = b^  # `b` is destroyed here
+    print("end of main")
+```
+
+```output mojo
+a: 7
+The memory is freed
+b: 0
+The memory is freed
+end of main
+```
+
+:::
+
+Three things go wrong, one after another:
+
+1. We write `7` through `b`, but `a[0]` is `7`, too.
+1. `a` is destroyed and frees the memory. However, `b` still has the address, so `b[0]` reads memory that is already freed. It printed `0` here, but it may be anything.
+1. `b` is destroyed and frees the same memory again, which is called a **double free**. In this run, nothing was reported. With a longer shelf, the same program may crash.
+
+In Python, `copy.copy()` also gives you an object that shares its list with the old one. However, Python counts the references to the list and frees it only once, when nobody uses it any more.
+
+Thus, a struct that owns its memory needs its own copy constructor, which allocates a second block. This is the second exercise below.
 
 ## When to use unsafe pointers
 
-For most Mojo programs that you write, you will never need unsafe pointers. The `List`, `Dict`, and `String` types already do this work, carefully, on your behalf. The smart pointers `OwnedPointer` and `ArcPointer` from the `std.memory` module also manage memory for you. Reach for unsafe pointers when you are:
+You may need unsafe pointers in these cases:
 
-- implementing a data structure of your own, where you are the one who must manage the buffer (start with `alloc()` and `Allocation` from Section [Allocate memory](#allocate-memory));
-- talking to C, which has no notion of Mojo's ownership;
-- working inside a performance-critical loop (a "hot loop"), where you have measured that the bounds check costs you. Note that in a loop over `range(len(lst))`, the compiler already removes the check for you. Before reaching for pointers, try `lst.unsafe_get(i)`, which skips the bounds check of a single access by default.
+- You implement a data structure of your own and manage the buffer yourself. In this case, start with `alloc()` and `Allocation`.
+- You talk to C, which has no notion of Mojo's ownership.
+- You have measured that the bounds check costs you time in a loop. Try `lst.unsafe_get(i)` first, which skips the check of a single access. In a loop over `range(len(lst))`, the compiler already removes the check for you.
 
-When you do use them, one habit pays for itself: **wrap the unsafety in a small, safe API**. Keep the `unsafe_` calls inside a handful of methods of your struct, get those right once, and let the rest of your program, and everyone reading it, stay in the safe world.
+If you have to use them, keep all `unsafe_` calls inside the methods of one struct, as we did in `Shelf`. Then you only need to check these few methods. Above a line that the compiler cannot check, write a short comment on why it is correct.
 
-::: tip Leave the checks on
+## Exercises
 
-Mojo already bounds-checks collection accesses for you on the CPU, and this chapter is about the one place where that protection does not reach. Two values of the `-D ASSERT` flag change the setting:
+::: tip Exercise: does the compiler notice?
 
-```bash
-mojo run -D ASSERT=none my_program.mojo  # Turn the checks off
-mojo run -D ASSERT=all my_program.mojo   # Turn on every check, including on GPU
+Each of the following programs contains one of the five traps. Which trap is it? Which programs does the compiler stop?
+
+```mojo nocheck
+# Program 1
+def main():
+    var lst: List[Int] = [1, 2, 3]
+    var p = lst.unsafe_ptr()
+    lst.append(4)
+    print(p[])
 ```
 
-Neither option checks unsafe pointers. However, if you leave the collection checks on, they catch the ordinary mistakes early, so you will not waste time hunting for a pointer bug that does not exist.
+```mojo nocheck
+# Program 2
+def main():
+    var lst: List[Int] = [1, 2, 3]
+    var p = lst.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
+    lst.append(4)
+    print(p[])
+    print(lst[0])
+```
+
+```mojo nocheck
+# Program 3
+def main():
+    var lst: List[Int] = [1, 2, 3]
+    var p = lst.unsafe_ptr()
+    print(p[unsafe_offset=3])
+```
+
+```mojo nocheck
+# Program 4
+from std.memory import alloc, dealloc, Layout
+
+
+def main():
+    var memory = alloc(Layout[Int](length=3))
+    var p = memory.unsafe_ptr()
+    p.unsafe_write(1)
+    dealloc(memory^)
+    print(p[])
+```
 
 :::
+
+::: details Answer
+
+The compiler stops programs 1 and 4.
+
+1. Reallocation. The error is `use of invalidated interior reference 'lst["element"]'`.
+1. Reallocation again. However, the origin is thrown away, so the program compiles. It printed `0` instead of `1` here.
+1. Out of bounds. The pointer has a tracked origin, but the origin does not know the length of the list. The program compiles, and it printed `0` here.
+1. Dangling pointer. The error is `use of uninitialized value 'memory'`.
+
+:::
+
+::: tip Exercise: copy the shelf
+
+Make `Shelf` a `Copyable` type and write its copy constructor, so that each shelf has its own block of memory. Remove the `print()` from the destructor. The following `main()` should print `a: poems` and `b: novels`:
+
+```mojo nocheck
+def main():
+    var a = Shelf(3)
+    a[0] = "poems"
+    var b = a.copy()
+    b[0] = "novels"
+    print("a:", a[0])
+    print("b:", b[0])
+```
+
+:::
+
+::: details Answer
+
+```mojo
+# src/advanced/unsafe/copy_shelf.mojo
+from std.memory import alloc, dealloc, Allocation, Layout, unsafe_destroy_n
+
+
+struct Shelf(Copyable):
+    var _memory: Allocation[String]
+
+    def __init__(out self, length: Int):
+        self._memory = alloc(Layout[String](length=length))
+        for i in range(length):
+            self._memory.unsafe_ptr().unsafe_offset(i).unsafe_write("empty")
+
+    def __init__(out self, *, copy: Self):
+        var length = len(copy._memory)
+        self._memory = alloc(Layout[String](length=length))
+        for i in range(length):
+            self._memory.unsafe_ptr().unsafe_offset(i).unsafe_write(copy[i])
+
+    def __deinit__(deinit self):
+        # Every slot holds a string since `__init__()`
+        unsafe_destroy_n(self._memory.unsafe_ptr(), len(self._memory))
+        dealloc(self._memory^)
+
+    def __getitem__(self, i: Int) -> String:
+        return self._memory.unsafe_span()[i]
+
+    def __setitem__(mut self, i: Int, var value: String):
+        self._memory.unsafe_span()[i] = value^
+
+
+def main():
+    var a = Shelf(3)
+    a[0] = "poems"
+    var b = a.copy()
+    b[0] = "novels"
+    print("a:", a[0])
+    print("b:", b[0])
+```
+
+The copy constructor allocates a new block and copies the strings one by one.
+
+If you wrote `self._memory.unsafe_span()[i] = copy[i]`, your program may print the same lines, but it is wrong. The new slots do not hold strings yet, and an ordinary assignment first destroys the old value. The first value of a slot needs `unsafe_write()`.
+
+:::
+
+## Next step
+
+The next chapter is much easier. We will go back to Python and [call our Mojo functions from there](../advanced/mojo4py.md).

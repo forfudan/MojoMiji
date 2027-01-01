@@ -799,9 +799,7 @@ Note that only the `copy()` method is written by hand. The copy constructor is
 still created by Mojo, and it copies the `ArcPointer` field as it is. That is
 already the shallow copy we want.
 
-You have to use an `ArcPointer` here instead of a raw pointer. With a raw
-pointer, both `a` and `b` would free the same list when they are destroyed, and
-your program would crash.
+You have to use an `ArcPointer` here instead of an unsafe pointer. With an unsafe pointer, both `a` and `b` would free the same list when they are destroyed. Your program may crash, or silently compute wrong results (see Section [Copy a struct that owns its memory](../advanced/unsafe#copy-a-struct-that-owns-its-memory) of Chapter Unsafe Mojo).
 
 Finally, keep in mind that such a type behaves differently from all built-in
 types of Mojo, where `var b = a` and `var b = a.copy()` always give the same
