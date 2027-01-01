@@ -433,7 +433,7 @@ below is the average of a hundred runs. Time is in seconds:
 The top four are within four hundredths of a second of one another. Do not read
 too much into their order: they all compile the same recursion down to much the
 same machine code, and on your computer they may well line up differently.
-Swift and Go take about a third longer. Python (version 3.13) needs about **forty-eight times** as long as Mojo, and about thirty-five times as long as Swift and Go. Newer versions of Python are faster: with Python 3.15, the same program takes about 9 seconds, which is still about thirty-five times as long as Mojo. That gap is the comparison this section is about.
+Swift and Go take about a third longer. Python (version 3.13) needs about **forty-eight times** as long as Mojo, and about thirty-five times as long as Swift and Go. This gap is the comparison this section is about. Newer versions of Python are faster. For example, Python 3.15 needs about 9 seconds for the same program, but Mojo is still more than thirty times faster.
 
 To be frank, I am quite satisfied with the performance of Mojo in this case. It
 keeps company with C, Rust, and Zig, and it is a far younger language than any
@@ -443,7 +443,7 @@ of them.
 
 Earlier, I ran the same test with ***50*** Fibonacci numbers, which is about a
 hundred and twenty times more work than 40, so the numbers are much larger.
-Python needed almost an hour, which is why the Miji now uses 40. These times are from an earlier edition of the Miji, with older compilers and an older Python, so do not compare them with the table above.
+Python needed almost an hour, which is why the Miji now uses 40. The times in the following table are from an earlier edition of the Miji, with older compilers and an older Python, so do not compare them with the table above.
 
 | Language | Time (seconds) | Command                                    | Size of executable |
 | -------- | -------------- | ------------------------------------------ | ------------------ |

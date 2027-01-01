@@ -270,8 +270,7 @@ Thus, Mojo's `copy()` method creates a deep copy of the list, just like Python's
 ---
 
 You can **transfer the ownership** of a `List` in Mojo by using the `^`
-operator. This will move the object (type, address, and value) from one variable
-to another, leaving the original variable name in an invalid state. After the
+operator. This will hand over the value from one variable to another, leaving the original variable name in an invalid state. The elements stay where they are in memory. After the
 transfer, you can only use the new variable name to access and modify the list.
 Attempting to use the original variable name will result in a compile-time
 error. For example:
@@ -635,7 +634,7 @@ main()
 
 :::
 
-The output is still `1 2 3 4 5`, which is the original list. In Python, `i` is a name bound to the element, not a copy of it. However, `i = i + 1` does not change the element: it computes another integer and binds the name `i` to it. The list still refers to the same elements as before. If the elements were lists, `i.append(0)` would change them in place.
+The output is still `1 2 3 4 5`, which is the original list. This is because `i` in Python is a name bound to the element, and `i = i + 1` does not change that element. It computes another integer and binds the name `i` to it, while the list still refers to the same elements as before. Note that if the elements were lists, `i.append(0)` would change them in place.
 
 ---
 
@@ -649,14 +648,14 @@ In the first case, you will have to pay for the cost of copying the books and
 you have to wait for the copies to be made. In the second case, you can read the
 books directly without any extra cost.
 
-The same applies to when you want to write something new into the books. In Mojo, you can modify the book directly on the shelf with `ref`, even if it is a number. In Python, the loop variable only lets you do this if the book is a mutable object, such as a list. To replace a number, you need its index, e.g., `my_list[0] = 2`.
+Now imagine that you want to write something new into the books. In Mojo, you can modify any book directly on the shelf with `ref`. In Python, the loop variable only lets you do this if the element is a mutable object, such as a list. To replace a number, you need its index, e.g., `my_list[0] = 2`.
 
 As a Pythonista, I always try to avoid using iteration in Python because it is
 too slow. Some third-party libraries, such as NumPy, provide optimized functions
 to perform operations on arrays or matrices without using Python's built-in
 iteration. Nevertheless, the gain in performance can still be neutralized by the
 overhead of Python's loop if you still have to iterate over some objects in your
-code. In Mojo, a plain loop is compiled, so it is much faster than in Python. Just be brave to iterate! For simple operations on large arrays, such as a sum, NumPy or [SIMD](../advanced/simd) can still be faster.
+code. In Mojo, a plain loop is compiled, so it is much faster than in Python. For simple operations on large arrays, such as a sum, NumPy or [SIMD](../advanced/simd) can still be faster. Otherwise, just be brave to iterate!
 
 ::: info List iteration before Mojo v25.4
 

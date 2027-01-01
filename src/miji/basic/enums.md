@@ -554,7 +554,7 @@ def describe(level: Level) -> String:
     ^
 ```
 
-This check is the main reason to use an enum instead of integers or strings. Imagine that we add a fourth level, `critical`, half a year later. Every `match` statement that does not handle the new case will give a warning, and we can fix them one by one. Python, on the other hand, does not check this when it runs your code. A type checker does not always warn you by default. It does, for example, if the function is declared to return a `str` and a missing case would return nothing. To check every `match`, you have to turn on an option, e.g., `exhaustive-match` in mypy or `reportMatchNotExhaustive` in Pyright.
+This check is the main reason to use an enum instead of integers or strings. Imagine that we add a fourth level, `critical`, half a year later. Every `match` statement that does not handle the new case will give a warning, and we can fix them one by one. Python, on the other hand, does not check this when it runs your code. A type checker warns you by default only in some situations, e.g., if the function is declared to return a `str` and a missing case would return nothing. To check every `match`, you have to turn on an option, e.g., `exhaustive-match` in mypy or `reportMatchNotExhaustive` in Pyright.
 
 Thus, think twice before you write `case _` in a `match` on an enum or a union. It is convenient, but it also catches the cases that you add later, and Mojo will no longer remind you of them. If you list all the cases instead, Mojo will warn you whenever a new case is not handled.
 

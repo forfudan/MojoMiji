@@ -212,7 +212,7 @@ There are many ways to introduce the concept of "ownership". I thought about it 
 3. **pointed** status: one variable owns a value, while another variable is a safe pointer to the address of the value. It can be created by `Pointer(to=a)`.
 4. **unsafe** status: one variable is a pointer to the address of a value, but does not track the status of the owner of the value. It occurs when the compiler does not know which variable owns the value, e.g., a `Pointer` whose owner information is thrown away on purpose.
 
-Among these statuses, the isolated status is the safest as no sharing or borrowing is involved. The referenced status and the pointed status have many features and behaviors in common, and they are both guaranteed to be safe with the help of the ownership rules and the Mojo compiler. The unsafe status does not belong to the safe Mojo realm. We will only introduce it briefly in this chapter, and discuss it in Chapter [Unsafe Mojo](../advanced/unsafe).
+Among these statuses, the isolated status is the safest as no sharing or borrowing is involved. The referenced status and the pointed status have many features and behaviors in common, and for both of them, the Mojo compiler checks the ownership rules for you. The unsafe status does not belong to the safe Mojo realm. We will only introduce it briefly in this chapter, and discuss it in Chapter [Unsafe Mojo](../advanced/unsafe).
 
 In some Mojo documents or discussions, the term "reference" can either mean a pointer or an alias (body double), depending on the context. This may lead to confusion, especially for beginners. In this Miji, **I will use reference to exclusively mean the name alias of a variable**. For a more general concept that describes either referencing or pointing to a value, I will use the term **borrow**. For the reference in Rust, I will use the term **"Rust-style reference"**.
 
@@ -794,21 +794,18 @@ you want to transfer the ownership of a value, you have to explicitly use the
 
 This design pattern has the following concerns and advantages:
 
-1. **Familiar to Python users**: After doing `var b = a`, you can still use `a` as before, as in Python. This works for types that can be copied with `=`, such as `Int` and `String`. For a `List`, you have to write `a.copy()`. Note that the reason is different: in Python, `=` does not copy the value, but lets both names refer to the same object. In Rust, `let b = a` makes `a` invalid for types such as `String`, and you cannot use it anymore.
+1. **Familiar to Python users**: After doing `var b = a`, you can still use `a` as before, as in Python. Note that the reason is different: Mojo copies the value, while Python lets both names refer to the same object. This works for types that can be copied with `=`, such as `Int` and `String`. For a `List`, you have to write `a.copy()`. In Rust, `let b = a` makes `a` invalid for types such as `String`, and you cannot use it anymore.
 1. **Efficient for small structs**: For small structs located on the stack,
    copying the value is not that expensive. The transfer of ownership is needed
    mainly for large structs with data located on the heap.
 1. **Less mental burden**: You do not have to worry about whether a variable is
    invalid due to assignment or due to function calls. You do not need to use
    pointers (in Rust, reference `&` or mutable reference `&mut`) to access the
-   value. You do not need to use `clone()` to copy a value. You do not need to
+   value. You do not need to call a method, such as `clone()` in Rust, to copy a small value or a string. You do not need to
    deal with tons of compilation errors due to transfer of ownership. The
    default behavior of `=` operator, which is always safe and simple to use.
 
-However, this design pattern also has some disadvantages: You may unconsciously
-make a lot of copies of values in your code that are not necessary. This leads
-to performance issues. In the contrast, Rust's design pattern makes you use
-pointers more, which increase the re-use of values.
+However, this design pattern also has a disadvantage: a value that can be copied with `=` may be copied more often than necessary, without you noticing it. For this reason, Mojo does not copy big objects, such as a `List` or a `Dict`, with `=`. You have to write `.copy()` or `^`. In contrast, Rust's design pattern makes you use pointers more, which increases the re-use of values.
 
 ::: tip Syntax shapes your behavior - Rust vs Mojo in transfer of ownership
 
@@ -823,12 +820,7 @@ you use pointers, the more you encounter compilation errors due to lifetime
 issues (e.g., the pointer `b` may still refer to a value that has been
 destroyed).
 
-In Mojo, the default behavior of `=` operator is to copy the value, which is
-safe and simple. You do not need to use safe pointers because they are also more
-verbose compared to Rust, e.g., `var b = Pointer(to=a)`. Since most of the
-values are copied by default, you encounter less compilation errors due to
-ownership issues. However, you may unconsciously make a lot of copies of big
-objects that are not necessary, which leads to performance issues.
+In Mojo, the default behavior of `=` operator is to copy the value, which is safe and simple. You do not need to use safe pointers because they are also more verbose compared to Rust, e.g., `var b = Pointer(to=a)`. Since small values and strings are copied by default, you encounter fewer compilation errors due to ownership issues. For big objects, Mojo asks you to write `.copy()` or `^`. However, it is tempting to write `.copy()` everywhere just to satisfy the compiler, which leads to performance issues.
 
 Which design is better? Maybe I would say Mojo. It
 **starts with "make it work"**, enable you to write code quickly, even though
@@ -841,7 +833,7 @@ you should focus on writing code and implementing your logic.
 
 :::
 
-::: warning non-transferable values
+::: warning Types for which a transfer has no effect
 
 We have covered this in Chapter [Copy and move](../basic/copy.md), but let's
 rewind a bit here.
@@ -935,7 +927,7 @@ warning: 'deinit' argument 'take' does not define a move constructor;
 Nevertheless, there are some exceptions. You **do not need to memorize them**,
 but it is good to be aware that they exist:
 
-1. **Non-transferable types**: For some structs that are small enough to be copied efficiently, a move constructor is not necessary. In this case, the Mojo compiler will ignore the `^` operator and call the copy constructor instead. Moreover, you will also receive a message from the compiler that the transfer has no effect and can be removed.
+1. **Types for which a transfer has no effect**: For `Int`, `Float64`, `Bool`, and other small built-in types, a move constructor is not necessary. In this case, the Mojo compiler will ignore the `^` operator and copy the value instead. Moreover, you will also receive a message from the compiler that the transfer has no effect and can be removed.
 1. **Internal optimization**: In some situations, the value on heap does not
    need to be copied. For example, after the assignment `y = x`, the variable
    `x` is never used again. In this case, "move" is more efficient than "copy".

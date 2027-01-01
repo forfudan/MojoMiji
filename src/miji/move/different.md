@@ -30,7 +30,7 @@ in the following table:
 | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `numpy.intp` | `Int`                  | Integers in Mojo have ranges. Be careful of overflow.                                                                                     |
 | `int`        | `decimo.BInt`          | Arbitrary-precision integer type not supported by Mojo's stdlib, need to import third-party [Decimo](https://github.com/forfudan/decimo). |
-| `float`      | `Float64`              | Almost same behaviors. You can safely use it.                                                                                             |
+| `float`      | `Float64`              | Almost the same behavior. You can safely use it.                                                                                          |
 | `str`        | `String`               | Similar behaviors. Note that `String` in Mojo is rapidly evolving.                                                                        |
 | `bool`       | `Bool`                 | A `Bool` is not a number in Mojo: `True + False` is an error.                                                                             |
 | `list`       | `List`                 | Elements in `List` in Mojo must be of the same data type.                                                                                 |
@@ -196,15 +196,15 @@ In Python, a `list` is a mutable sequence type that can hold Python objects of
 hold objects of the **same type**. Here are some key differences between
 Python's `list` and Mojo's `List`:
 
-| Functionality      | Mojo `List`            | Python `list`       |
-| ------------------ | ---------------------- | ------------------- |
-| Type of elements   | Homogeneous type       | Heterogeneous types |
-| Initialization     | `List[Type]()` or `[]` | `list()` or `[]`    |
-| Printing           | Use `print()`          | Use `print()`       |
-| Iterating          | Use `for` loop         | Use `for` loop      |
-| Slicing            | Return `Span`          | Return a `list`     |
-| Iterator returns   | Reference to element   | The element itself  |
-| List comprehension | Supported              | Supported           |
+| Functionality      | Mojo `List`                           | Python `list`       |
+| ------------------ | ------------------------------------- | ------------------- |
+| Type of elements   | Homogeneous type                      | Heterogeneous types |
+| Initialization     | `List[Type]()`, or `:List[Type] = []` | `list()` or `[]`    |
+| Printing           | Use `print()`                         | Use `print()`       |
+| Iterating          | Use `for` loop                        | Use `for` loop      |
+| Slicing            | Return `Span`                         | Return a `list`     |
+| Iterator returns   | Reference to element                  | The element itself  |
+| List comprehension | Supported                             | Supported           |
 
 The following things are common between `List` in Mojo and `list` in Python:
 
@@ -239,36 +239,36 @@ We will discuss the list type in more detail in Chapter [Composite data types](.
 In addition to the differences in data types, there are some other differences
 (maybe nuances) between Mojo and Python that you should be aware of:
 
-| feature                                     | python                                                 | mojo                                                                |
-| ------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
-| Variable definition                         | No keyword                                             | `var` (required)                                                    |
-| Variable re-definition possible?            | Yes                                                    | Not in the same scope                                               |
-| Function definition                         | `def`                                                  | `def`                                                               |
-| Argument behavior depends on?               | Whether the object is mutable                          | Modifiers, e.g., `imm`, `mut`, `var`                                |
-| Argument passed by?                         | New name for the same object                           | Value (`var`) or reference (`imm`, `mut`)                           |
-| Default argument value                      | Evaluated once and shared by all calls                 | A call never changes it: read-only, or a copy for each call (`var`) |
-| Raises in the function signature            | No need                                                | Needed (`raises`)                                                   |
-| Catch a specific type of error              | `except ValueError as e:`                              | `except IOError as e:` (v1.3.0+), no exception hierarchy            |
-| A main function is needed                   | No                                                     | Yes                                                                 |
-| Function overloading                        | No                                                     | Yes                                                                 |
-| Lambda expressions                          | `lambda x: x * 2`                                      | `lambda (x: Int): x * 2`, types inferred from context (v1.3.0+)     |
-| Chained comparison                          | Yes                                                    | Yes                                                                 |
-| `a = b` for lists                           | Copy reference                                         | Error, use `b.copy()` (deep copy) or `b^` (transfer)                |
-| Define a type                               | `class`                                                | `struct`                                                            |
-| Class or struct inheritable?                | Yes                                                    | No                                                                  |
-| Define attributes in class / struct         | No, but can use type annotation                        | Yes, use `var`                                                      |
-| Compile time parametrization                | No                                                     | Yes                                                                 |
-| Generic and traits                          | For type checkers only, e.g., `def f[T](x: T)` (3.12+) | Yes                                                                 |
-| Dunder methods to access built-in functions | Yes                                                    | Yes, via traits                                                     |
-| Operators overloading                       | Yes                                                    | Yes, via dunder methods                                             |
-| Pattern matching                            | `match`/`case` (3.10+)                                 | `match`/`case` (v1.2.0+), no mapping or positional class patterns   |
-| Enumerations                                | `enum` module, `class Color(Enum)`                     | `enum` and `union` keywords (v1.3.0+)                               |
-| Early exit with `guard`                     | No                                                     | `guard` statement (v1.3.0+)                                         |
-| Transfer ownership of variables             | No                                                     | Yes, use `a = b^`                                                   |
+| feature                                     | python                                                                  | mojo                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Variable definition                         | No keyword                                                              | `var` (required)                                                        |
+| Variable re-definition possible?            | Yes                                                                     | Not in the same scope                                                   |
+| Function definition                         | `def`                                                                   | `def`                                                                   |
+| Argument behavior depends on?               | Whether the object is mutable                                           | Modifiers, e.g., `imm`, `mut`, `var`                                    |
+| Argument passed by?                         | New name for the same object                                            | Value (`var`) or reference (`imm`, `mut`)                               |
+| Default argument value                      | Evaluated once and shared by all calls                                  | Never changed by a call: read-only, or a new copy for each call (`var`) |
+| Raises in the function signature            | No need                                                                 | Needed (`raises`)                                                       |
+| Catch a specific type of error              | `except ValueError as e:`                                               | `except IOError as e:` (v1.3.0+), no exception hierarchy                |
+| A main function is needed                   | No                                                                      | Yes                                                                     |
+| Function overloading                        | No                                                                      | Yes                                                                     |
+| Lambda expressions                          | `lambda x: x * 2`                                                       | `lambda (x: Int): x * 2`, types inferred from context (v1.3.0+)         |
+| Chained comparison                          | Yes                                                                     | Yes                                                                     |
+| `a = b` for lists                           | Copy reference                                                          | Error, use `b.copy()` (deep copy) or `b^` (transfer)                    |
+| Define a type                               | `class`                                                                 | `struct`                                                                |
+| Class or struct inheritable?                | Yes                                                                     | No                                                                      |
+| Define attributes in class / struct         | No, but can use type annotation                                         | Yes, use `var`                                                          |
+| Compile time parameterization               | No                                                                      | Yes                                                                     |
+| Generic and traits                          | Mostly for type checkers, e.g., `Protocol`, or `def f[T](x: T)` (3.12+) | Yes                                                                     |
+| Dunder methods to access built-in functions | Yes                                                                     | Yes, via traits                                                         |
+| Operators overloading                       | Yes                                                                     | Yes, via dunder methods                                                 |
+| Pattern matching                            | `match`/`case` (3.10+)                                                  | `match`/`case` (v1.2.0+), no mapping or positional class patterns       |
+| Enumerations                                | `enum` module, `class Color(Enum)`                                      | `enum` and `union` keywords (v1.3.0+)                                   |
+| Early exit with `guard`                     | No                                                                      | `guard` statement (v1.3.0+)                                             |
+| Transfer ownership of variables             | No                                                                      | Yes, use `a = b^`                                                       |
 
-::: warning Compiles, but gives another result than in Python
+::: warning Code that compiles, but gives a different result than in Python
 
-Most differences are easy to notice, because Mojo gives you an error. The following lines are more dangerous. Once you have added `var` to the new variables, they compile, but the result is not what you know from Python:
+Most differences are easy to notice, because Mojo gives you an error. The following lines are more dangerous. Once you have declared the variables with `var` (and the list of lists as a `List[List[Int]]`), they compile, but the result is not what you know from Python:
 
 | Code                                                      | Python                 | Mojo                |
 | --------------------------------------------------------- | ---------------------- | ------------------- |
@@ -278,14 +278,23 @@ Most differences are easy to notice, because Mojo gives you an error. The follow
 | `b = a.copy()` for a list of lists, then `b[0].append(5)` | `a` also changes       | `a` does not change |
 | `i = 10`, then `for i in range(3): pass`, then `print(i)` | `2`                    | `10`                |
 | `max([1, 9])`                                             | `9`                    | `[1, 9]`            |
-| `assert x > 0`, where `x` is `-1`                         | Raises an error        | Skipped by default  |
+| `assert x > 0`, where `x` is `-1`                         | Raises an error        | No error by default |
 
-In short, an `Int` has only 64 bits, and `/` between two `Int` variables gives an `Int`. `find()` returns an `Optional` instead of `-1`. `copy()` of a list also copies the inner lists. The variable of a `for` loop is a new variable that only exists in the loop. `max()` compares its arguments with each other, but it does not look into `[1, 9]`. We will come back to these points later.
+The reasons are as follows:
+
+- An `Int` has only 64 bits, and `/` between two `Int` variables gives an `Int`.
+- `find()` does not return `-1`. It returns an `Optional`, a box that holds either the position or nothing.
+- `copy()` of a list also copies the inner lists.
+- The variable of a `for` loop is a new variable that only exists in the loop.
+- `max()` compares its arguments with each other, but it does not look into `[1, 9]`.
+- `assert` only stops the program if you switch the check on.
+
+We will come back to these points later.
 
 :::
 
 ::: info Where these are explained
 
-Do not try to remember the tables. Every row of the first one gets a chapter of its own later in the Miji: [Variables](../basic/variables) for `var`, re-definition, and scopes; [Functions](../basic/functions) for `def`, the argument modifiers, and lambda expressions; [Structs](../basic/structs) for `struct` and its fields; [Error handling and raises](../basic/errors) for `raises` and typed `except` clauses; [Pattern matching](../basic/matching) for `match`, `case`, and the `guard` statement; [Enums and unions](../basic/enums) for `enum` and `union`; [Ownership](../advanced/ownership) for copying and for the transfer operator `^`; [Parameterization](../advanced/parameterization) for compile-time parameters; and [Generic and traits](../advanced/generic) for traits, dunder methods, and operator overloading.
+Do not try to remember these two tables. Every row of the table of features gets a chapter of its own later in the Miji: [Variables](../basic/variables) for `var`, re-definition, and scopes; [Functions](../basic/functions) for `def`, the argument modifiers, and lambda expressions; [Structs](../basic/structs) for `struct` and its fields; [Error handling and raises](../basic/errors) for `raises` and typed `except` clauses; [Pattern matching](../basic/matching) for `match`, `case`, and the `guard` statement; [Enums and unions](../basic/enums) for `enum` and `union`; [Ownership](../advanced/ownership) for copying and for the transfer operator `^`; [Parameterization](../advanced/parameterization) for compile-time parameters; and [Generic and traits](../advanced/generic) for traits, dunder methods, and operator overloading.
 
 :::

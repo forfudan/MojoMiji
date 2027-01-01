@@ -122,11 +122,7 @@ def function_name[parameter1: Type1, parameter2: Type2, ...](argument1, argument
     return
 ```
 
-Note that there is something wrapped within square brackets `[]`. This is
-something related to parametrization. Python 3.12 added a similar syntax, `def f[T](x: T)`, but only for type checkers. In Mojo, the compiler itself uses what is in the brackets. A name in the brackets can stand for a type, as in Python, or for a value, e.g., a number. You always have to write what it is after a colon, e.g., `[n: Int]`. We will
-cover it in Chapter [Parametrization](../advanced/parameterization.md) as an
-advanced topic. For now, we can safely ignore it. So the following is a
-simplified version of the function declaration syntax:
+Note that there is something wrapped within square brackets `[]`. This is related to parameterization. Python 3.12 added a similar syntax, `def f[T](x: T)`, but only for type checkers, while the Mojo compiler itself uses what is in the brackets. We will cover it in Chapter [Parameterization](../advanced/parameterization.md) as an advanced topic. For now, we can safely ignore it. So the following is a simplified version of the function declaration syntax:
 
 ```mojo
 def function_name(argument1, argument2, ...) raises -> ReturnType:
@@ -233,7 +229,7 @@ The rule spreads upwards: a function that **calls** a raising function is itself
 
 ::: tip Which functions raise?
 
-Some functions raise as in Python. For example, converting a string to a number may raise, and importing a Python module may raise. However, dividing an integer by zero does **not** raise in Mojo: the result is an unreliable number, and on some computers the program may crash. Thus, check the divisor yourself. Dividing a `Float64` by zero does not raise either: it gives `inf`, `-inf`, or `nan`.
+Some operations raise, as in Python. For example, converting a string to a number or importing a Python module may raise. However, dividing an integer by zero does **not** raise in Mojo: the result is an unreliable number, and on some computers the program may crash. Thus, check the divisor yourself. Dividing a `Float64` by zero does not raise either: it gives `inf`, `-inf`, or `nan`.
 
 To find out whether a function raises, write the code without `raises` first, and let the compiler tell you.
 
@@ -352,7 +348,7 @@ inner scope, the callee), while "arguments" are the values that are passed into
 a function (from the perspective of the outer scope, the caller).
 
 In Mojo, we reserve the term "parameter" for other purposes (we will cover this
-in Chapter [Parametrization](../advanced/parameterization.md) later) and use the
+in Chapter [Parameterization](../advanced/parameterization.md) later) and use the
 term "argument" to refer to both the values that are passed into a function and
 the variables that are defined in the function itself.
 
@@ -500,7 +496,7 @@ def main():
 
 ::: warning `assert` is skipped by default
 
-Mojo has an `assert` statement that looks the same as in Python, e.g., `assert index < size, "index is out of range"`. However, if the condition is false, Python raises an error by default, while Mojo **does nothing** by default. To switch the check on, add `-D ASSERT=all` when you run your program, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. A failed `assert` then stops the program, and you cannot catch it with `except`. Thus, use `assert` only to find mistakes during development. If a wrong value must always be caught, raise an error instead.
+Mojo has an `assert` statement that looks the same as in Python, e.g., `assert index < size, "index is out of range"`. However, if the condition is false, Python normally raises an error, while Mojo **does nothing**, because the check is switched off by default. To switch it on, add `-D ASSERT=all` when you run your program, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. A failed `assert` then stops the program, and you cannot catch it with `except`. Thus, use `assert` only to find mistakes during development. If a wrong value must always be caught, raise an error instead.
 
 :::
 
@@ -519,9 +515,7 @@ your program:
 assert index < size, f"index {index} is out of range"
 ```
 
-In Mojo, the message is built every time, even if the condition is true and even if the check is skipped. This is the case for the `assert` statement and for the function `debug_assert()`. For `debug_assert()`, the reason is easy to see: the message is an argument, and arguments are evaluated before the function is called. The `format()` call below
-therefore runs in every iteration, builds a `String` on the heap, and throws it
-away:
+In Mojo, the condition and the message are both evaluated every time, even if the condition is true and even if the check is switched off. This is the case for the `assert` statement and for `debug_assert()`, a function that does the same check. For `debug_assert()`, the reason is easy to see: the message is an argument, and arguments are evaluated before the function is called. The `format()` call below therefore runs in every iteration, builds a `String` on the heap, and throws it away:
 
 ```mojo
 for _ in range(iterations):
@@ -529,10 +523,7 @@ for _ in range(iterations):
     n = step(n)
 ```
 
-On Mojo v1.0.0, this loop is around 48 times slower than the same loop with a
-plain message, even with `-D ASSERT=none`. Thus, in code that runs often, keep
-the message of `assert` and `debug_assert()` a plain string literal. See
-[Issue #6439](https://github.com/modular/modular/issues/6439) for more details.
+On Mojo v1.0.0, this loop is around 48 times slower than the same loop with a plain message, even with `-D ASSERT=none`, which switches all checks off. Thus, in code that runs often, keep the message of `assert` and `debug_assert()` a plain string literal, or use a t-string, e.g., `t"index {index} is out of range"`. A t-string does not build a `String`, although the values in the curly brackets are still evaluated every time. See [Issue #6439](https://github.com/modular/modular/issues/6439) for more details.
 
 :::
 
@@ -1305,7 +1296,7 @@ So in the example, the code `def(Int) thin -> Int` in the signature of
 `apply_twice()` is how you describe the first argument: It is a function that
 takes an `Int` and gives back an `Int`. The word `thin` means that the function
 carries no captured variables with it, which is the case for our `double`. A
-lambda that does capture something from the surrounding scope, e.g., `lambda x: x + k`, is a value with state, and a type with `thin` does not accept it. For such a lambda, you have to write the signature with a parameter in square brackets, e.g., `def apply_twice[F: def(Int) -> Int](f: F, x: Int) -> Int:`. We will leave that case aside for now.
+lambda that does capture something from the surrounding scope, e.g., `lambda x: x + k`, is a value with state, and a type with `thin` does not accept it. For such a lambda, you can write the signature with a parameter in square brackets, e.g., `def apply_twice[F: def(Int) -> Int](f: F, x: Int) -> Int:`. We will leave that case aside for now.
 
 ::: tip Keep them small
 

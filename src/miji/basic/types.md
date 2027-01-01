@@ -26,16 +26,16 @@ The following topics will be covered in this chapter:
 The following table summarizes the most common data types in Mojo and their
 corresponding types in Python:
 
-| Python type | Mojo type              | Description                                  | Be careful that                                                                |
-| ----------- | ---------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `int`       | `Int`                  | [Integer](#integers)                         | Integers in Mojo has ranges. Be careful of **overflow**.                       |
-| `float`     | `Float64`              | [Floating-pointing](#floating-point-numbers) | Almost same behaviors. You can safely use it.                                  |
-| `bool`      | `Bool`                 | [Boolean](#boolean)                          | A `Bool` is not a number in Mojo: `True + False` is an error.                  |
-| `list`      | `List`                 | List                                         | Elements in `List` in Mojo must be of the same data type.                      |
-| `tuple`     | `Tuple`                | Tuple                                        | Very similar, but you cannot iterate over a `Tuple` in Mojo.                   |
-| `set`       | `std.collections.Set`  | Set                                          | Elements in `Set` in Mojo must be of the same data type.                       |
-| `dict`      | `std.collections.Dict` | Dictionary (hashmap)                         | Keys and values in `Dict` in Mojo must be of the same data type, respectively. |
-| `str`       | `String`               | String (text)                                | Similar behaviors. Note that `String` in Mojo is rapidly evolving.             |
+| Python type | Mojo type              | Description                               | Be careful that                                                                |
+| ----------- | ---------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `int`       | `Int`                  | [Integer](#integers)                      | Integers in Mojo have a limited range. Be careful of **overflow**.             |
+| `float`     | `Float64`              | [Floating-point](#floating-point-numbers) | Almost the same behavior. You can safely use it.                               |
+| `bool`      | `Bool`                 | [Boolean](#boolean)                       | A `Bool` is not a number in Mojo: `True + False` is an error.                  |
+| `list`      | `List`                 | List                                      | Elements in `List` in Mojo must be of the same data type.                      |
+| `tuple`     | `Tuple`                | Tuple                                     | Very similar, but you cannot iterate over a `Tuple` in Mojo.                   |
+| `set`       | `std.collections.Set`  | Set                                       | Elements in `Set` in Mojo must be of the same data type.                       |
+| `dict`      | `std.collections.Dict` | Dictionary (hashmap)                      | Keys and values in `Dict` in Mojo must be of the same data type, respectively. |
+| `str`       | `String`               | String (text)                             | Similar behaviors. Note that `String` in Mojo is rapidly evolving.             |
 
 The following table summarizes the behaviors of different types in Mojo when it
 comes to value assignment between variables.

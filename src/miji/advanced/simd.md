@@ -54,10 +54,7 @@ def main():
 6.0, 8.0, 10.0, 12.0,
 ```
 
-This approach is straightforward and simple. Compared to Python, plain iteration
-in Mojo is also much, much faster, since Mojo stores the values of elements of
-list contiguously in memory. You can safely use plain iteration in Mojo to
-achieve good performance.
+This approach is straightforward and simple. Compared to Python, plain iteration in Mojo is also much faster, since the loop is compiled and Mojo stores the elements of a list contiguously in memory. You can safely use plain iteration in Mojo to achieve good performance.
 
 However, our pioneers in computer science are never satisfied with the status
 quo. They always want to make things faster and more efficient. So the question
@@ -642,10 +639,12 @@ Speedup: 5.432763819095477
 
 Run it with `pixi run mojo run src/advanced/simd/simd_performance.mojo`.
 
-Both approaches give the same result, but the SIMD operation is about 5 times faster on my machine (Apple M4 Pro). The number depends on your computer, on the type of the elements, and on what you do with them.
+Both approaches give the same result, but the SIMD operation is about 5 times faster on my machine (Apple M4 Pro).
+
+Note that not all of this comes from SIMD. The loop over the lists also checks every index, and it writes the sum back to the memory after every addition, while the sum in the SIMD stays in the registers of the processor. If you add one long list to another, SIMD is about 2.6 times faster on the same machine. Thus, always measure your own program.
 
 ::: warning Do not loop over the elements of a SIMD
 
-You can read and change a single element of a SIMD, e.g., `a[0]`. However, this is slow if you do it for every element in a loop, much slower than the same loop over a list. Use a SIMD when you can work on all elements at once.
+You can read and change a single element of a SIMD, e.g., `a[0]`. However, if you do this for every element in a loop, it is much slower than the same loop over a list. Thus, use a SIMD when you can work on all elements at once.
 
 :::

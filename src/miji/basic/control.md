@@ -262,7 +262,7 @@ For example, if we modify the `check_string` function to **return a string**
 instead of printing it, the code would be as follows:
 
 ```mojo
-# src/basic/control/conditional_without_else.mojo
+# src/basic/control/non_exhaustive_conditional.mojo
 # This code will not compile
 def check_string(s: String) -> String:
     if s == "a":
@@ -298,7 +298,7 @@ to handle the case where the input string is not one of `a`, `b`, or `c`. The
 modified code would be as follows:
 
 ```mojo
-# src/basic/controls/conditional_without_else_fix.mojo
+# src/basic/control/non_exhaustive_conditional_fix.mojo
 def check_string(s: String) -> String:
     if s == "a":
         return "The string is 'a'."
@@ -337,7 +337,7 @@ Python. Yes, indeed, if we run the same code in Python, it will run without any
 issues. Let's try:
 
 ```python
-# src/basic/control/conditional_without_else.py
+# src/basic/control/non_exhaustive_conditional.py
 def check_string(s: str) -> str:
     if s == "a":
         return "The string is 'a'."
@@ -787,7 +787,7 @@ The sum of all items =  16.5
 ```
 
 ```python
-# src/basic/controls/sum_of_list_of_floats_without_loop.py
+# src/basic/control/sum_of_list_of_floats_without_loop.py
 def main():
     total = 0.0
     numbers = [1.1, 2.2, 3.3, 4.4, 5.5]
@@ -875,7 +875,7 @@ Let's break down the Mojo code and see how it works in Mojo internally:
 1. `print("The sum of all items = ", total)` prints the final value of `total`,
    which is `16.5`.
 
-Thus, the loop does the same work as the five lines `total += numbers[0]`, `total += numbers[1]`, ..., `total += numbers[4]` in the first example of this section. No element is copied.
+Thus, the loop does the same work as the five lines from `total += numbers[0]` to `total += numbers[4]` in the first example of this section, and no element is copied.
 
 ### `break` and `else` keywords
 
@@ -1888,7 +1888,7 @@ and an `__iter__()` method that returns an iterator of the same type.
 ---
 
 The iterator, such as `_ZeroStartingRange` (the returned type of `range(n)`),
-is very useful because it does not need to store all numbers in the memory. For example, `range(100)` stores only two numbers, the current value and the end, no matter how many iterations there are. In each iteration, it gives you the current value and then adds 1 to it.
+is very useful because it does not need to store all numbers in the memory. For example, `range(100)` stores only two numbers, the current value and the end, and a longer range does not need more. In each iteration, it gives you the current value and then adds 1 to it.
 
 Note that, this iterator only occupies 128 bits (16 bytes) of memory, which is
 much less than storing all 100 numbers in a list (which would occupy 800 bytes).

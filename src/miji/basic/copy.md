@@ -53,7 +53,7 @@ The copy behavior is defined in the **copy constructor** of the type, written
 implementation of copy for you. Note that the argument name must be `copy` so as
 to be a legal copy constructor.
 
-The `copy()` method performs a deep copy for composite types (e.g., lists, structs). This means that every level is copied: a new list gets its own block of elements on the heap, and each element is copied in turn. There is one exception that you do not see: a copied `String` shares its bytes with the original, and it gets bytes of its own only when one of the two is changed (see Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)). Either way, changing the copy never changes the original.
+The `copy()` method performs a deep copy for composite types (e.g., lists, structs). This means that every level is copied: a new list gets its own block of elements on the heap (the part of the memory for data whose size can change while the program runs), and each element is copied in turn. There is one exception that you do not see: a copied `String` shares its bytes with the original, and it gets bytes of its own only when one of the two is changed (see Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)). Either way, changing the copy never changes the original.
 
 :::
 
@@ -179,8 +179,7 @@ lst2 = [1, 2, 3]
 lst1 and lst2 are the same object: False
 ```
 
-Note that Python does not necessarily create a new object for primitive types
-like integers and strings. This is because integers and strings are immutable. Nobody can change them, so a copy would be useless, and Python returns the same object. However, for composite types like lists, Python always creates a new object when using the `copy()` method.
+Note that Python does not necessarily create a new object for primitive types like integers and strings. This is because integers and strings are immutable: nobody can change them, so a copy would be useless. Thus, Python simply returns the same object. However, for composite types like lists, Python always creates a new object when using the `copy()` method.
 
 ::: background Why copies became explicit
 
@@ -506,9 +505,9 @@ programming. In Mojo, "move" means handing over the value of a variable to anoth
 variable becomes uninitialized and cannot be used anymore. This is different
 from copying, where both variables remain valid and independent of each other.
 
-Moving is useful for types that are "expensive" to copy. These types include composite types (e.g., lists, dictionaries, structs) and certain user-defined types. They are usually large in size, and many of them, such as lists and dictionaries, store their data on the heap. Moving these types avoids the overhead of copying large amounts of data. For types that are "cheap" to copy, e.g., `Int`, a move has no advantage: Mojo simply copies the value and gives you a warning.
+Moving is useful for types that are "expensive" to copy. These types include composite types (e.g., lists, dictionaries, structs) and certain user-defined types. They are usually large in size, and many of them, such as lists and dictionaries, store their data on the heap. Moving these types avoids the overhead of copying large amounts of data. For `Int`, `Float64`, and `Bool`, a move has no advantage: Mojo simply copies the value and gives you a warning.
 
-After you move a list, its elements stay where they are in memory. The new variable has an address of its own, but it only takes over the information on where the elements are. No element is copied, and no new memory is allocated for the elements. This makes move operations very efficient, especially for large data structures.
+After you move a list, its elements stay where they are in memory. The new variable has an address of its own, and it only takes over the information on where the elements are. Thus, no element is copied, and no new memory is allocated for the elements. This makes move operations very efficient, especially for large data structures.
 
 Based on the effect of the move operation, at this stage, you can very well
 think that "move" is a way to **rename the object**.
@@ -522,7 +521,7 @@ var b = a^  # Move the value of `a` into a new variable `b`
 
 The following table summarizes the syntax `b = a^`:
 
-| Item                   | "Small" types                    | Composite types            |
+| Item                   | `Int`, `Float64`, `Bool`         | Other types, e.g., lists   |
 | ---------------------- | -------------------------------- | -------------------------- |
 | Behavior               | Copy value                       | Move value to the new name |
 | Potential errors?      | Yes, a warning will be displayed | No                         |
@@ -532,12 +531,9 @@ The following table summarizes the syntax `b = a^`:
 
 ::: tip Move behavior
 
-The move behavior is defined in the **move constructor** of the type, written
-`__init__(*, deinit move: Self)`. If a struct does not have one, `^` will not
-move the value but instead perform a copy. Note that the argument name must be
-`move` so as to be a legal move constructor.
+The move behavior is defined in the **move constructor** of the type, written `__init__(*, deinit move: Self)`. If you do not write one, Mojo provides a default one that moves each field. Note that the argument name must be `move` so as to be a legal move constructor.
 
-Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you rarely have to think about this. If you want a type that must *not* be moved, say so with `not Movable` in its definition, e.g., `struct Lock(not Movable):`.
+Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you rarely have to think about this. If you want a type that must *not* be moved, say so with `not Movable` in its definition, e.g., `struct Lock(not Movable):`. Using `^` on such a value is then an error.
 
 :::
 
@@ -623,7 +619,7 @@ error: use of uninitialized value 'lst1'
 
 ---
 
-If you try to move a variable of a "small" type, such as `Int`, Mojo simply copies the value. It also displays a warning message to inform you that `^` has no effect. For example:
+If you try to move a variable of type `Int`, `Float64`, or `Bool`, Mojo simply copies the value. It also displays a warning message to inform you that `^` has no effect. For example:
 
 ```mojo
 # src/basic/copy/move_between_variables_errors.mojo

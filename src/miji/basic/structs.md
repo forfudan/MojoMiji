@@ -84,7 +84,7 @@ structs and Python classes:
 | Define methods             | `def method(self):`                     | `def method(self):`                                             |
 | Static methods             | `@staticmethod`                         | `@staticmethod`                                                 |
 | Initializer method         | `def __init__(out self):`               | `def __init__(self):`                                           |
-| Parametrization            | Yes, define parameters in `[]`          | For type checkers only, e.g., `class Box[T]` (3.12+)            |
+| Parameterization           | Yes, define parameters in `[]`          | For type checkers only, e.g., `class Box[T]` (3.12+)            |
 | Inheritance                | Limited (via default method of trait)   | Supports hierarchical inheritance                               |
 | Composition                | Yes, via traits                         | Possible                                                        |
 | Constructor                | `var obj = StructName(arg1, arg2, ...)` | `obj = ClassName(arg1, arg2, ...)`                              |
@@ -117,7 +117,7 @@ First, you need to use the `struct` keyword and provide a name for the struct.
 
 Then, optionally, you can define parameters in square brackets `[]`. We will
 discuss this in the later Chapter
-[Parametrization](../advanced/parameterization).
+[Parameterization](../advanced/parameterization).
 
 The struct can also implement one or more traits, which is a way to define
 shared behavior across different types. The traits are defined in parentheses
@@ -584,7 +584,7 @@ Here are some notes:
    statement, but in Mojo, we need to explicitly declare it in the method
    signature.
 1. Because we used the division operator `/` in the main function, we also need
-   to add the `raises` keyword after the `main()` function signature to indicate
+   to add the `raises` keyword after the parentheses of `main()` to indicate
    that the division may raise an error.
 
 ::: info Comments on the Python equivalent

@@ -423,7 +423,7 @@ def main() raises:
 ```
 
 ```python
-# src/basic/py4mojo/use_py_function.py
+# src/basic/py4mojo/use_py_functions.py
 
 
 def main():
@@ -731,7 +731,7 @@ Let's go back to the example before where we want to calculate the value of pi
 divided by e. The following code that involve Python's `decimal` module will be
 partially interpreted at runtime. This means that, although you build the code
 into a binary executable file via `pixi run mojo build`, the code can only run
-on machines that have Python (of a compatible version) installed.
+on machines that have Python (of a compatible version), in addition to the libraries that come with Mojo.
 
 ```mojo norun
 from std.python import Python

@@ -8,9 +8,7 @@ This chapter summarizes the information, tips, and warnings that are scattered
 throughout the Miji. It is intended to help you quickly find the information you
 need without having to search through the entire Miji.
 
-[Speed comparison with C and Rust](../move/examples#case-2-fibonacci-sequence): Do you
-know that Mojo is faster than C and Rust in some cases? I am also surprised by
-the results of the speed comparison.
+[Speed comparison with C and Rust](../move/examples#case-2-fibonacci-sequence): Do you know that Mojo is about as fast as C and Rust in this example, and about 48 times as fast as Python 3.13?
 
 [Docstring style guide](../move/common#documentation-string): There are many
 styles of docstring in Python. Some people use Google style, some people use
@@ -21,10 +19,7 @@ Mojo has its own
 [Graph: Memory layout of a variable](../basic/variables): This graph illustrates
 how a variable of `Int` type is laid out in memory.
 
-[Why you should always use `var` to define variables](../basic/variables.md): It
-is good to cultivate a habit of using `var` to define variables. Otherwise, it
-may lead to confusion and unintended behavior, especially when you are working
-with nested scopes.
+[Why Mojo requires `var` for a new variable](../basic/variables.md#omitting-var-is-an-error): Do you know that `b = 2` in a nested scope changes the outer `b`, while `var b = 2` creates a new variable?
 
 [Type is important](../basic/variables.md#conceptual-model-of-mojo-variables):
 Type is important to a variable. It determines how the value is stored in
@@ -111,10 +106,7 @@ Do you know that you can still be safe without understanding the ownership
 model? But this does not apply if you begin to dive into the ocean of unsafe
 Mojo.
 
-[Non-transferable values](../advanced/ownership.md): Do you know that some
-values cannot be transferred to another owner? This is because they are small
-enough to be copied efficiently. If you use `^` to transfer ownership of such
-values, the compiler will ignore this and treat them as if they were copied.
+[Types for which a transfer has no effect](../advanced/ownership.md): Do you know that `^` has no effect on some values, e.g., an `Int`? They are small enough to be copied efficiently, so the compiler copies them and gives you a warning.
 
 [ASAP Destruction Policy](../advanced/ownership.md): Do you know that Mojo
 compiler has a policy that destroys a variable as soon as they are used for the

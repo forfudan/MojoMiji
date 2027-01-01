@@ -538,7 +538,7 @@ Thus, as a rule of thumb, use conditional cases when patterns and conditions tak
 
 ---
 
-Now let's compare the Mojo code with the Python code. In Python, the case `None` is put first. This is not by accident. In Python, the pattern `age` matches anything, including `None`. If you leave out `case None:`, then `age < 18` fails with a `TypeError` for an unknown name. If you put the plain `case age:` before `case None:`, Python stops with a syntax error, because the last case can never be reached. In Mojo, the pattern `.some(age)` never matches an empty box, so the order of `.some` and `.none` does not matter.
+Now let's compare the Mojo code with the Python code. In Python, the case `None` is put first, and this is not by accident. The pattern `age` in Python matches anything, including `None`. Thus, if you leave out `case None:`, the comparison `age < 18` fails with a `TypeError` for a name that is not in the dictionary, such as `"Rust"`. If you put the plain `case age:` before `case None:`, Python stops with a syntax error, because `case None:` can never be reached. In Mojo, the pattern `.some(age)` never matches an empty box, so the order of `.some` and `.none` does not matter.
 
 ::: warning `case None` does not work in Mojo
 

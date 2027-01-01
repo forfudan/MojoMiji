@@ -220,7 +220,7 @@ e.g., variable names, function names, etc. For example, `if`, `for`, `while`,
 
 Mojo inherits most of the keywords from Python. In most cases, they have the
 same meaning and functionality. For example, `if`, `for`, `while`, `def`,
-`import`, `from`, `as`, `return`, `break`, `continue`, etc. are the same in both languages. The big exception is `class`, which Mojo does not support yet. You use `struct` instead. Let's take a look at the keywords in Mojo.
+`import`, `from`, `as`, `return`, `break`, `continue`, etc. are the same in both languages. The big exception is `class`, which Mojo does not support yet, so you use `struct` instead. Let's take a look at the keywords in Mojo.
 
 ### Control flow keywords
 
@@ -486,7 +486,7 @@ operations, and more.
 In Python, we have arithmetic operators (`+`, `-`, `*`, `/`, `%`, `**`),
 comparison operators (`==`, `!=`, `<`, `>`, `<=`, `>=`), logical operators
 (`and`, `or`, `not`), bitwise operators (`&`, `|`, `^`, `~`), and assignment
-operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integer variables: if `a` is `7` and `b` is `2`, then `a / b` is `3` in Mojo, not `3.5` (see the box in Chapter [Operators](../basic/operators)). Moreover, the **operator precedence and associativity** are also the same in both languages.
+operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integer variables: if `a` is `7` and `b` is `2`, then `a / b` is `3` in Mojo, not `3.5` (see the box in Chapter [Operators](../basic/operators)). The **operator precedence and associativity**, however, are the same in both languages.
 
 Another important feature of operators in Python is the **chained comparison**.
 This means that you can chain multiple comparison operators together, such as
@@ -502,7 +502,7 @@ We will discuss operators in more detail in Chapter
 
 ## Core functions
 
-Many core functions in Python are also available in Mojo. Usually, they have the same name, same objectives, and even same arguments. For example, `print()`, `len()`, `range()`, `min()`, `max()`, `abs()`, etc. are almost the same in both languages (but `len()` does not work on strings, see Section [String](./different.md#string) of Chapter [Things that are different](./different.md)).
+Many core functions in Python are also available in Mojo. Usually, they have the same name, same objectives, and even same arguments. For example, `print()`, `len()`, `range()`, `min()`, `max()`, `abs()`, etc. are almost the same in both languages (but `len()` does not work on strings, see Section [String](./different.md#string) of Chapter [Things that are different](./different.md), and `min()` and `max()` do not look into a list).
 
 At the current stage, some of the functions in Mojo cannot achieve 100% functionality as in Python, and some, such as `sum()`, do not exist yet. For example, the `print()` function in Mojo does not support Python's "f-string" formatting. Mojo has a **t-string** instead, written with a `t` prefix, and you can also use the `format()` method of `String`. For example:
 
@@ -536,7 +536,9 @@ and then conduct the operation.
 
 You see, dunder methods allow you to use the same function `print()` to print different objects, each in its own way. If you create a new class `Human`, you do not need to modify the system function `print()` in order to get it printed nicely, but just add a `__str__()` method in the class `Human`.
 
-Mojo also inherits this feature. You can use system functions like `print()`, `len()`, `abs()`, etc., on your own structs by defining the corresponding dunder methods. One name differs: where Python uses `__str__()` for printing, Mojo uses a method called `write_to()`, which serves both `print()` and `String()`. Moreover, this is also related to the concept "trait". A type that conforms to a trait guarantees that it implements all of the features of the trait. Unlike in Python, defining the method is often not enough: the struct also has to name the trait, e.g., `Writable` for `print()` and `Sized` for `len()`. You write it as `struct Human(Writable):`. We will discuss traits in detail as an advanced topic in Chapter [Generic and traits](../advanced/generic.md).
+Mojo also inherits this feature. You can use system functions like `print()`, `len()`, `abs()`, etc., on your own structs by defining the corresponding dunder methods. One name differs: where Python uses `__str__()` for printing, Mojo uses a method called `write_to()`, which serves both `print()` and `String()`.
+
+Moreover, this is also related to the concept "trait". A type that conforms to a trait guarantees that it implements all of the features of the trait. Unlike in Python, defining the method is often not enough: the struct also has to name the trait, e.g., `Writable` for `print()` and `Sized` for `len()`, as in `struct Human(Writable):`. We will discuss traits in detail as an advanced topic in Chapter [Generic and traits](../advanced/generic.md).
 
 ## Modules, packages, and imports
 

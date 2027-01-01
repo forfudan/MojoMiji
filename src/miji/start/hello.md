@@ -126,8 +126,7 @@ On the contrary, in Mojo, the process is a bit different:
 - The Mojo compiler first reads the `file.mojo` file and compiles it into a
   binary executable file. After compilation, the Mojo compiler is no longer
   needed. This step can also be done by running `pixi run mojo build file.mojo`.
-- The binary executable file is executed alone. It generates the output "hello,
-  world!". This step can also be done by running `./file`.
+- The binary executable file is executed directly, without the compiler. It generates the output "hello, world!". This step can also be done by running `./file`.
 
 ::: tip Two commands
 
@@ -143,7 +142,7 @@ The first command compiles the `hello.mojo` file into a binary executable file
 called `hello` in the root directory. The second command runs the `hello` file
 to get the output "Hello, world!". You can test it in your terminal.
 
-The file "hello" contains your program as machine code, so it does not need the Mojo compiler any more. However, it still uses some small libraries (dynamic libraries), e.g., to start the program and to report a crash. These libraries come with Mojo and are not part of your operating system. If you copy only this file to another computer without them, it will not run.
+The file "hello" contains your program as machine code, so it does not need the Mojo compiler any more. However, it still uses some small libraries (dynamic libraries), e.g., to start the program and to report a crash. These libraries come with Mojo and are not part of your operating system. They are in the folder `.pixi` of your project. Thus, the file will not run if you copy only this file to another computer, or if you delete or move the project folder. The box below explains why.
 
 :::
 
@@ -151,26 +150,32 @@ The file "hello" contains your program as machine code, so it does not need the 
 
 You may wonder: the file "hello" is already machine code. Why can it not run alone on another computer?
 
-The answer is that "machine code" does not mean "everything is inside". Most compiled programs use **dynamic libraries**. These are files with machine code that many programs can share. Their names end with `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows. Your program only stores the names of the libraries that it needs. When you start the program, the operating system first looks for all of them. If one of them is missing, the program stops before the first line of your code is executed.
+The answer is that "machine code" does not mean "everything is inside". Most compiled programs use **dynamic libraries**. These are files with machine code that many programs can share. Their names end with `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows. Your program only stores the names of the libraries that it needs, and where to look for them. When you start the program, the operating system first looks for all of them. If one of them is missing, the program stops before the first line of your code is executed.
 
 The file "hello" uses two kinds of dynamic libraries:
 
 1. The libraries of the operating system. For example, they write the text "Hello, world!" to your screen. Every computer with the same operating system has them.
-1. The libraries of Mojo. For example, they read the arguments of the command line, clean up at the end, and report where a crash happened. They are installed together with Mojo, and no operating system comes with them.
+1. The libraries of Mojo. For example, they read the arguments of the command line, clean up at the end, and report where a crash happened. They are installed together with Mojo, and your operating system does not have them.
 
-There is nothing wrong with the second kind. Other languages, such as C++ and Swift, also have libraries of their own. However, macOS already includes them, so you do not notice them on a Mac. Mojo is still too young for that.
+There is nothing wrong with the second kind. Other languages, such as C++ and Swift, also have libraries of their own. However, macOS already includes them, because Apple uses these languages itself. Thus, you do not notice them on a Mac.
 
 ---
 
 Now you will surely ask: why can we not take the functions that we need from these libraries, put them into the executable file, and leave out the rest?
 
-The answer is that this is possible in principle. It is called **static linking**. The functions become a part of your program, and the tool that builds the file can leave out what is never used. The file becomes larger, but you can copy it to another computer with the same system and run it there. Go and Rust do this with their own libraries by default.
+The answer is that this is possible. It is called **static linking**. The functions become a part of your program, and the tool that builds the file can leave out what is never used. The file becomes larger, but it does not need these libraries any more. Go and Rust do this with their own libraries by default.
 
-However, Mojo cannot do it yet, as of v1.3.0. The command `mojo build` has no option for it, and Mojo only comes with the dynamic version of its libraries. Users already asked for static linking in November 2023, in [issue #1317](https://github.com/modular/modular/issues/1317). A developer of Mojo answered that it was "definitely something we want to look into", but not in the short term, because they were still changing how Mojo compiles programs. In September 2026, after the release of v1.0, a user asked again whether there was a plan. As of December 2026, nobody has answered, and the issue is still open.
+In fact, early versions of Mojo did this, too. In October 2024, the developers changed it on purpose. The [description of the change](https://github.com/modular/modular/commit/7b14cb04d00cae34476f67d1e738613906773a3e) gives a reason: a Mojo program can load other libraries that are also written in Mojo. If each of them brought its own copy of the libraries of Mojo, their global data would also exist several times. With one shared library, there is only one copy.
+
+Thus, as of v1.3.0, the command `mojo build` has no option to put the libraries of Mojo into your program. There is also a wish that goes further: a file that does not even need the libraries of the operating system. A user asked for it in November 2023, in [issue #1317](https://github.com/modular/modular/issues/1317). A developer of Mojo answered that it was "definitely something we want to look into", but not in the short term. As of December 2026, the issue is still open.
 
 ---
 
-What can you do if you want to give your program to somebody else today? The easiest way is to share the source code, so that others can build the program themselves. You can also ship the libraries of Mojo together with your program, but then you have to check whether the license allows it. In December 2026, a user asked exactly this question in [issue #8163](https://github.com/modular/modular/issues/8163), and suggested a small package that contains only these libraries. A member of the Modular team agreed that such a package, `mojo-runtime`, would be the better solution. It does not exist yet, but it would mean that other people no longer have to install the whole compiler to run your program.
+What can you do if you want to give your program to somebody else today?
+
+The easiest way is to share the source code, so that others can build the program themselves. You can also ship the libraries of Mojo together with your program, but then you have to check whether the license allows it. In December 2026, a user asked a similar question about Python packages that contain compiled Mojo code, in [issue #8163](https://github.com/modular/modular/issues/8163), and suggested a small package with only these libraries. A member of the Modular team agreed that such a package, `mojo-runtime`, would be the better solution. With it, other people would no longer have to install the whole compiler to run your program. As of December 2026, the package does not exist yet, and the question about the license is still open.
+
+Finally, note that `mojo build` compiles the program for the processor of your own computer. If the program should also run on older computers, choose an older processor, e.g., with `--target-cpu apple-m1`.
 
 :::
 

@@ -25,7 +25,7 @@ This chapter will cover the following topics:
 
 ## What is a string?
 
-String is an important type of Mojo and Python, which represents a sequence of Unicode code points (aka characters). The coding space is so large that it can represent almost all human languages and symbols. Mojo stores the code points in UTF-8, which is flexible as it represents different characters in different lengths: one byte for an English letter, and three bytes for most Chinese characters. Python hides the storage from you.
+String is an important type of Mojo and Python, which represents a sequence of Unicode code points (aka characters). The coding space is so large that it can represent almost all human languages and symbols. Mojo stores the code points in UTF-8, which uses a different number of bytes for different characters: one byte for an English letter, and three bytes for most Chinese characters. Python, on the other hand, hides from you how a string is stored.
 
 The following table summarizes the differences between `String` in Mojo and
 `str` in Python. Note that some features are still under development in Mojo, so
@@ -524,7 +524,7 @@ Today is 1 January 2023
 
 ::: tip When does `format()` need a `raises`?
 
-You may have noticed that the example above is marked with `def main() raises:`. However, not every call of `format()` needs it. The reason is worth knowing.
+You may have noticed that the example above is marked with `def main() raises:`. However, not every call of `format()` needs it, and the reason is worth knowing.
 
 When you call `format()` on a **string literal**, as in `"{} apples".format(3)`,
 the compiler can read the format string during compilation, check that the curly
@@ -680,7 +680,7 @@ This is the reason why Mojo chose t-strings over f-strings. An f-string always
 builds a new string, even when you are going to throw it away one line later. A
 t-string lets you skip that work when you do not need it.
 
-Python 3.14 also has t-strings, with the same prefix. Be careful: a t-string in Python is a `Template` object that you process yourself, and `print()` does not show the text. A t-string in Mojo can be printed directly, like an f-string in Python. However, it is not yet a `String`. If you need a `String`, e.g., to pass it to a function or to call `upper()` on it, write `String(t"...")`.
+Python 3.14 also has t-strings with the same prefix, but they work differently. A t-string in Python is a `Template` object that you have to process yourself, and `print()` does not show the text. In Mojo, you can print a t-string directly, like an f-string in Python. However, if you need a `String`, e.g., to pass it to a function or to call `upper()` on it, you have to write `String(t"...")`.
 
 ::: warning You still cannot specify formatting styles
 
@@ -932,11 +932,7 @@ writing bytes to a file, `byte_length()` is the one.
 
 ::: tip This is not a Mojo problem
 
-Python has exactly the same issue, it just does not tell you about it. In
-Python, `len("café")` gives you 4 or 5 depending on which of the two spellings
-you typed, and `len()` has no option to change this. To get the answer 4 for both, you need the module `unicodedata` of the standard library: you can normalize the string first, or, from Python 3.15, count with `iter_graphemes()`. Mojo did
-not create this complication; it inherited it from Unicode, and decided to be
-honest about it.
+Python has exactly the same issue, it just does not tell you about it. In Python, `len("café")` gives you 4 or 5 depending on which of the two spellings you typed, and `len()` has no option to change this. If you want 4 in both cases, you can normalize the string first with the module `unicodedata` of the standard library, or, from Python 3.15, count the grapheme clusters with its function `iter_graphemes()`. Mojo did not create this complication; it inherited it from Unicode, and decided to be honest about it.
 
 :::
 
@@ -1038,7 +1034,7 @@ To get the last byte of a string, write `s[byte=s.byte_length() - 1]`.
 
 Many methods of Python's `str` work the same way in Mojo, such as `upper()`, `strip()`, `split()`, `startswith()` and `endswith()`. Since v1.2.0, the edge cases of `startswith()` and `endswith()` also match Python's, e.g., an empty prefix or a negative start position. A tuple of prefixes is still not accepted.
 
-The closest method to Python's `isspace()` is `is_ascii_whitespace()`. It knows fewer whitespace characters. For a non-breaking space, `"\u00a0"`, Python gives `True`, but Mojo gives `False`. The old name `isspace()` was removed in v1.3.0.
+The closest method to Python's `isspace()` is `is_ascii_whitespace()`, but it recognizes fewer whitespace characters. For example, for a non-breaking space, `"\u00a0"`, Python gives `True`, while Mojo gives `False`. The old name `isspace()` was removed in v1.3.0.
 
 Be careful with `find()` and `rfind()`. In Python, they return `-1` if the substring is not found. Since v1.3.0, Mojo returns an `Optional[Int]` instead, which holds either the position or nothing. A check such as `s.find(x) == -1` still compiles, but it is never true. Write `if case .some(i) = s.find(x):` instead, which we will see in Section [`if case` statement](../basic/matching#if-case-statement) of Chapter Pattern matching.
 
