@@ -55,17 +55,17 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [28 Ownership](./advanced/ownership)
   - [29 References and pointers](./advanced/references)
   - [30 Lifetimes and origins](./advanced/lifetimes)
+  - [31 Use Mojo in Python](./advanced/mojo4py)
   <!-- - [Unsafe Mojo](./advanced/unsafe) -->
   <!-- - [GPU programming](./advanced/gpu) -->
 - [PART V: APPLY MOJO](./apply/apply.md)
-  - [31 Calendar app in Mojo](./apply/calendar.md)
-  - [32 Matrix library in Mojo](./apply/matrix.md)
+  - [32 Calendar app in Mojo](./apply/calendar.md)
+  - [33 Matrix library in Mojo](./apply/matrix.md)
 - [PART VI: EXTEND MOJO](./extend/extend)
-  - [33 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
-  - [34 Linear algebra](./extend/linamo) (With the library linamo)
+  - [34 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
+  - [35 Linear algebra](./extend/linamo) (With the library linamo)
   - [Afterword](./extend/afterword)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
-  <!-- - [Use Mojo in Python](./interop/Mojo4python) -->
   <!-- - [C interoperability](./interop/cinterop) -->
   <!-- - [MLIR interoperability](./interop/mlir) -->
 - [PART VII: MISCELLANEOUS](./misc/misc)

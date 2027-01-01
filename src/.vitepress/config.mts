@@ -563,6 +563,10 @@ export default defineConfig({
             {
               text: '30 Lifetimes and origins',
               link: '/advanced/lifetimes'
+            },
+            {
+              text: '31 Use Mojo in Python',
+              link: '/advanced/mojo4py'
             }
           ]
         },
@@ -571,11 +575,11 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '31 Calendar app in Mojo',
+              text: '32 Calendar app in Mojo',
               link: '/apply/calendar'
             },
             {
-              text: '32 Matrix library in Mojo',
+              text: '33 Matrix library in Mojo',
               link: '/apply/matrix'
             },
           ]
@@ -585,11 +589,11 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '33 Arbitrary-precision numbers',
+              text: '34 Arbitrary-precision numbers',
               link: '/extend/decimo'
             },
             {
-              text: '34 Linear algebra',
+              text: '35 Linear algebra',
               link: '/extend/linamo'
             },
             {

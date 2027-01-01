@@ -789,6 +789,6 @@ developed, which will allow us to replace the Python libraries with their Mojo
 counterparts. This will help us to reduce the performance overhead of using
 Python in Mojo and make our code more portable.
 
-In the long term, most Python libraries will have their Mojo counterparts. You can already write Python extension modules in Mojo instead of C, C++, or Rust. Since v25.4 (June 2025), when the feature came out as a preview, Python code can call Mojo functions. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual. However, even then, we may still want to use Python for some specific tasks because of its rich ecosystem and ease of use.
+In the long term, most Python libraries will have their Mojo counterparts. You can already write Python extension modules in Mojo instead of C, C++, or Rust. Since v25.4 (June 2025), when the feature came out as a preview, Python code can call Mojo functions. We will see how in Chapter [Use Mojo in Python](../advanced/mojo4py.md). However, even then, we may still want to use Python for some specific tasks because of its rich ecosystem and ease of use.
 
 Whether Mojo itself will become a superset of Python is a different question, which the background box in Chapter [Introduction](../intro.md) discusses.

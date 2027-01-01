@@ -120,4 +120,6 @@ because the Mojo compiler will call the move constructor if the variable is not
 used after the assignment. So, you should always define the same behavior for
 both.
 
+[A wrong index in Mojo also stops Python](../advanced/mojo4py#calls-and-errors): Do you know that an index out of range in a Mojo function ends the whole Python program that calls it, and that `except` cannot prevent this?
+
 [Historical keywords of references conventions](../advanced/references#conventions-of-references): Do you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find them in the background box of Section [Conventions of references](../advanced/references#conventions-of-references), with the versions of Mojo when they were introduced, deprecated, and removed. For example, `read` was renamed to `imm`, and the old name was removed in Mojo v1.1.0.
