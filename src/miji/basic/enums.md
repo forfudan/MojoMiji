@@ -227,7 +227,7 @@ The numbers 1 to 7 are written out in `number()`, so the mapping is visible in t
 
 ### Traits of an enum
 
-Every enum conforms to the following traits automatically, so you do not need to list them as you do for a struct (see Section [Copy and compare structs](../basic/structs#copy-and-compare-structs)):
+Every enum conforms to the following traits automatically, so you do not need to list them as you do for a struct (see Section [Copy and compare structs](../basic/structs#copy-and-compare-structs) of Chapter Structs):
 
 | Trait                     | What it gives you                                      |
 | ------------------------- | ------------------------------------------------------ |
