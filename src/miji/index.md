@@ -9,7 +9,7 @@ by ***Yuhao Zhu (朱宇浩)***
 
 ::: warning Notes
 
-This Miji is compatible with Mojo v1.2.0 (2026-10-22).
+This Miji is compatible with Mojo v1.3.0 (2026-12-17).
 
 For the example programs featured in this Miji, you can find them in the
 [GitHub repository](https://github.com/forfudan/my-first-mojo-project).
@@ -42,29 +42,30 @@ For the example programs featured in this Miji, you can find them in the
   - [16 Error handling and raises](./basic/errors) (Exceptions)
   - [17 Structs](./basic/structs) (Similar to classes in Python)
   - [18 Pattern matching](./basic/matching) (`match` and `case`)
-  - [19 Modules and packages](./basic/packages) (Modular programming)
-  <!-- [20 Docstrings](./basic/docstrings) (Documenting your code) -->
-  - [20 Use Python in Mojo](./basic/py4mojo) (Your Python code can still be
+  - [19 Enums and unions](./basic/enums) (`enum` and `union`)
+  - [20 Modules and packages](./basic/packages) (Modular programming)
+  <!-- [21 Docstrings](./basic/docstrings) (Documenting your code) -->
+  - [21 Use Python in Mojo](./basic/py4mojo) (Your Python code can still be
     used!)
 - [PART IV: ADVANCED MOJO](./advanced/advanced)
-  - [21 Data type - SIMD](./advanced/simd) (The first-class `SIMD` type)
-  - [22 Parameterization](./advanced/parameterization)
+  - [22 Data type - SIMD](./advanced/simd) (The first-class `SIMD` type)
+  - [23 Parameterization](./advanced/parameterization)
   <!-- - [Closures and higher-order functions](./advanced/closure) -->
-  - [23 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
-  - [24 Generic and traits](./advanced/generic)
-  - [25 Ownership](./advanced/ownership) (The ownership system)
-  - [26 References and pointers](./advanced/references) (The borrowing system)
-  - [27 Lifetimes and origins](./advanced/lifetimes) (The lifetime system)
+  - [24 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
+  - [25 Generic and traits](./advanced/generic)
+  - [26 Ownership](./advanced/ownership) (The ownership system)
+  - [27 References and pointers](./advanced/references) (The borrowing system)
+  - [28 Lifetimes and origins](./advanced/lifetimes) (The lifetime system)
   <!-- - [Unsafe Mojo](./advanced/unsafe) -->
   <!-- - [GPU programming](./advanced/gpu) -->
 - [PART V: APPLY MOJO](./apply/apply.md) (Let's use Mojo to program something
   useful)
-  - [28 Calendar app in Mojo](./apply/calendar.md) (A command-line calendar app)
-  - [29 Matrix library in Mojo](./apply/matrix.md) (A simple matrix library)
+  - [29 Calendar app in Mojo](./apply/calendar.md) (A command-line calendar app)
+  - [30 Matrix library in Mojo](./apply/matrix.md) (A simple matrix library)
 - [PART VI: EXTEND MOJO](./extend/extend)
-  - [30 Arbitrary-precision numbers](./extend/decimo) (A library for
+  - [31 Arbitrary-precision numbers](./extend/decimo) (A library for
     arbitrary-precision integers and decimals)
-  - [31 Multi-dimensional arrays](./extend/numojo) (A library for numerical
+  - [32 Multi-dimensional arrays](./extend/numojo) (A library for numerical
     computing and NDArray)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [Use Mojo in Python](./interop/Mojo4python) -->

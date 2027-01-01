@@ -1,0 +1,174 @@
+// Memory diagrams for the Miji.
+//
+// A fenced block with the language `memory` is drawn as an SVG figure of boxes
+// and arrows by <MemoryLayout> (MemoryLayout.vue). This plugin parses the block
+// at build time (parse.js) and replaces the fence with the component; the
+// layout is computed in layout.js. A mistake in a block stops the build with
+// the file and the line. A block with the language `values` is a simpler kind
+// of figure, with no addresses; it is described further down, and is read by
+// values-parse.js and placed by values-layout.js.
+//
+// How to write a figure
+// ---------------------
+//
+//   ```memory
+//   title: List in memory
+//
+//   [stack] metadata of `me: List[UInt8]`
+//   Field   | _storage {cols=2}   | _len {rows=2}
+//   Part    | pointer             | capacity
+//   Value   | 17ca81f8 {#ptr .hl} | 5        | 5
+//
+//   [heap] the elements
+//   Element | 89 {#e0} | 117 | 104
+//
+//   ptr -> e0 : holds the address of the first element
+//   ```
+//
+// - `title: ...` is the caption under the figure (optional).
+// - `[stack] caption`, `[heap] caption` or `[block] caption` starts a block.
+//   A stack block has a grey background, a heap block a tinted one, and a
+//   plain block none. Blocks are stacked from top to bottom. The caption goes
+//   above the boxes, or below them if an arrow would cross it there.
+// - `Label | cell | cell ...` is a row of boxes. The label is drawn on the
+//   left. The cells need not line up in the source; widths are computed. A
+//   `|` at the end of a row is ignored, as in a Markdown table.
+// - Options go in braces at the end of a cell: `cols=N` and `rows=N` (like
+//   colspan and rowspan in HTML), `#id` (to point an arrow at it), and `.hl`
+//   (shade the box). Braces with no option in them, as in `{1, 2}`, are text.
+//   A blank cell is an empty box. Write `\|` for a bar.
+// - Every row of a block must cover the same number of columns, and no two
+//   cells may cover the same place.
+// - `name | a | | | b {cols=8}` is a row of variable names. Written before
+//   the rows of boxes, it goes above them, each name with a bracket under it;
+//   written after them, as the last row of the block, it goes below them,
+//   with the bracket over it. A block can have one of each. It takes `cols=N`
+//   only, and may not be wider than the boxes.
+// - `from -> to` draws an arrow between two cell ids. Add `via below` or
+//   `via above` for an arrow within one block, and `: text` for a label.
+//   Between two blocks the arrow goes down or up by itself. An arrow leaves
+//   and enters at the edge of the grid, so its cells must be in the row on
+//   that edge: the bottom row for `via below`, the top row for `via above`,
+//   and for an arrow down, the bottom row of the upper block and the top row
+//   of the lower one.
+// - Text between backticks is drawn in the code colour. `//` at the start of
+//   a line or after a space starts a comment, unless it is between backticks.
+//
+// What it cannot draw: blocks side by side, arrows that skip a block or must
+// avoid boxes, text on more than one line, and links or Markdown in boxes. A
+// `memory` block cannot be put in a `::: code-group`.
+//
+// How to write a values figure
+// ----------------------------
+//
+// A values figure shows values as boxes of fields, and pointers as arrows from
+// a field to the value it points at, without addresses or bytes. You say what
+// is in each value and where the arrows go; the figure places the values.
+//
+//   ```values
+//   title: after `var b = names^`, the list belongs to `b`
+//
+//   [stack]
+//   names: List[String] {.moved}
+//     pointer {#p} | capacity: 2 | length: 2
+//   b: List[String]
+//     pointer {#q} | capacity: 2 | length: 2
+//
+//   [heap] the elements
+//   {#elems}
+//     `"Ann"` | `"Bob"`
+//
+//   p -> elems
+//   q -> elems : the same buffer
+//   ```
+//
+// - `title: ...` is the caption under the figure (optional).
+// - `[stack] caption` or `[names] caption` starts the top section, and
+//   `[heap] caption` the heap section below it. A figure has at most one of
+//   each. `[names]` is for the names of Python: write each name as a value
+//   with no rows, and it is drawn as a small tag.
+// - A line at column 0 is the caption line of a value, such as
+//   `b: List[String]`. The caption goes above or below the box, or to its
+//   left, wherever no arrow runs. Options go in braces at the end: `#id`,
+//   `.moved` (a value that has been moved out of: it is greyed and dashed,
+//   and so are its arrows) and `.hl` (shade all its fields). Without `#id`,
+//   the value's id is the first name in its caption, here `b`. A line of
+//   only `{#elems}` is a value with no caption.
+// - The indented lines under a caption line are the rows of the value's box,
+//   in the same syntax as the rows of a memory figure, but with no label:
+//   `cell | cell ...`, with `cols=N`, `rows=N`, `#id` and `.hl`. Write field
+//   names in full, as in the source code: pointer, length, capacity.
+// - `from -> to` draws an arrow from a cell id, or from the id of a name tag,
+//   to the id of a heap value or of a cell in its top row. A cell that an
+//   arrow leaves must be in the bottom row of its value. Add `: text` for a
+//   label next to the arrowhead.
+// - The top section is the top layer. A heap value goes one layer below the
+//   lowest value that points at it, and values that nothing points at go in
+//   the first heap layer. An arrow that skips a layer goes down between the
+//   values of that layer.
+// - Comments and backticks work as in a memory figure.
+//
+// What it cannot draw: arrows that go up or sideways, such as a pointer back
+// to a value above it or to another value of the same layer, pointers into
+// the top section, arrows within one value, and values that are placed by
+// hand. Like a memory figure, it cannot be put in a `::: code-group`.
+//
+// This must be the first `md.use` in config.mts: the Miji's "miji-code-group"
+// rule wraps every fence in a code group, and this rule has to take the
+// memory and values fences away before that.
+import fs from "node:fs"
+import { parseMemory } from "./parse.js"
+import { layout } from "./layout.js"
+import { parseValues } from "./values-parse.js"
+import { layoutValues } from "./values-layout.js"
+
+// The two languages, each with its parser and its layout.
+const kinds = {
+  memory: { parse: parseMemory, layout },
+  values: { parse: parseValues, layout: layoutValues },
+}
+
+const escapeAttr = (s) =>
+  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+// The lines before the Markdown that markdown-it sees, i.e. the frontmatter.
+// VitePress strips it and puts the rest in env.content.
+function linesBefore(env) {
+  try {
+    const raw = fs.readFileSync(env.realPath ?? env.path, "utf8")
+    if (typeof env.content !== "string" || !raw.endsWith(env.content)) return 0
+    return raw.slice(0, raw.length - env.content.length).split("\n").length - 1
+  } catch {
+    return 0
+  }
+}
+
+export default function memoryPlugin(md, { component = "MemoryLayout" } = {}) {
+  md.core.ruler.push("memory-layout", (state) => {
+    let group = false
+    let offset
+    for (const token of state.tokens) {
+      if (token.type === "container_code-group_open") group = true
+      if (token.type === "container_code-group_close") group = false
+      const lang = token.info.trim().split(/\s+/)[0]
+      if (token.type !== "fence" || !Object.hasOwn(kinds, lang)) continue
+      offset ??= linesBefore(state.env || {})
+      // map[0] is the fence line, counted from 0.
+      const firstLine = (token.map?.[0] ?? 0) + 2 + offset
+      let spec
+      try {
+        if (group) throw new Error(`${lang} diagram, line ${firstLine - 1}: a ${lang} block cannot be inside a ::: code-group`)
+        spec = kinds[lang].parse(token.content, { firstLine })
+        kinds[lang].layout(spec) // so that a figure that cannot be drawn names its file here
+      } catch (err) {
+        const file = state.env?.relativePath || state.env?.path || "a Markdown file"
+        err.message = `${file}: ${err.message}`
+        throw err
+      }
+      token.type = "html_block"
+      token.tag = ""
+      const kind = lang === "memory" ? "" : ` kind="${lang}"`
+      token.content = `<${component}${kind} spec="${escapeAttr(JSON.stringify(spec))}" />\n`
+    }
+  })
+}

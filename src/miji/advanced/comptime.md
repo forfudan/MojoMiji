@@ -328,7 +328,7 @@ The first loop creates four SIMDs of four different types, `SIMD[DType.int32, 1]
 
 ## `comptime match`
 
-Recall that we learned the `match` statement in Chapter [Pattern matching](../basic/matching.md). A `comptime match` statement works in the same way, but the subject must be known at compile time, and only the body of the matching case is kept. You can use `|` to combine patterns and `if` to add a guard:
+Recall that we learned the `match` statement in Chapter [Pattern matching](../basic/matching.md). A `comptime match` statement works in the same way, but the subject must be known at compile time, and only the body of the matching case is kept. You can use `|` to combine patterns and `if` to make a conditional case:
 
 ```mojo
 # src/advanced/comptime/size_class.mojo
@@ -364,7 +364,7 @@ empty small medium large
 floating-point boolean other
 ```
 
-In this example, `size_class[42]()` does not match the first two cases and is caught by the guard `n < 100`. Each copy of `size_class()` keeps only one `return` statement. When you compare one parameter with many values, `comptime match` is shorter and clearer than a long chain of `comptime if` and `elif`.
+In this example, `size_class[42]()` does not match the first two cases and is caught by the conditional case `case _ if n < 100:`. Each copy of `size_class()` keeps only one `return` statement. When you compare one parameter with many values, `comptime match` is shorter and clearer than a long chain of `comptime if` and `elif`.
 
 You can also match on a type, for example, to do something different when the type is `Int` or `String`. We will see this in Section [Conditions on types](../advanced/generic.md#conditions-on-types) of Chapter Generic and traits, because it needs type parameters.
 
@@ -464,7 +464,7 @@ def main():
     print("Number of fields:", info.field_count())
     comptime for i in range(info.field_count()):
         comptime name = info.field_names()[i]
-        print("  ", name, ":", info.field_at[i].name())
+        print("  ", name, ":", info.FieldAt[i].name())
 ```
 
 ```output mojo
@@ -475,21 +475,33 @@ Number of fields: 3
    price : SIMD[DType.float64, 1]
 ```
 
-In this example, `reflect[Book]` is a type that describes the struct `Book`, and we give it a short name `info` with `comptime`. `base_name()` returns the name of the struct (`name()` would also include the name of the module). `field_count()` returns the number of fields, `field_names()` returns their names, and `field_at[i]` describes the type of the `i`-th field. Note that `Int` and `Float64` are printed as SIMD types. This is because they are aliases of SIMD types, as we learned in Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd).
+In this example, `reflect[Book]` is a type that describes the struct `Book`, and we give it a short name `info` with `comptime`. `base_name()` returns the name of the struct (`name()` would also include the name of the module). `field_count()` returns the number of fields, `field_names()` returns their names, and `FieldAt[i]` describes the type of the `i`-th field. Before v1.3.0, it was called `field_at[i]`, which still works with a deprecation warning. Note that `Int` and `Float64` are printed as SIMD types. This is because they are aliases of SIMD types, as we learned in Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd).
 
 You may want to go one step further and print the values of the fields of a `Book` instance. This needs `info.field_ref[i](book)` and a check that the type of each field can be printed, i.e., `comptime if conforms_to(T, Writable)`, which we will learn in Section [Conditions on types](../advanced/generic.md#conditions-on-types) of Chapter Generic and traits. A real-world use of reflection is the command-line argument parser [ArgMojo](https://github.com/forfudan/argmojo): you declare a struct whose fields are the options of your program, and the library walks through the fields with `comptime for` to build the parser.
 
 ## Older spellings
 
-The `comptime` keyword is relatively new. If you read Mojo code that was written for Mojo v0.26 or earlier, you may see the following spellings. They were deprecated and then removed in Mojo v1.1.0, except for the last one, which still works:
+The `comptime` keyword is relatively new. If you read Mojo code that was written for Mojo v1.0 or earlier, you may see the following spellings. All of them except the last one were removed in Mojo v1.1.0. Before that, each of them gave a deprecation warning: `alias` from v0.26.1, and the other three from v0.26.2, the release that brought the new forms. The last one still works:
 
-| Old spelling          | New spelling            | Error message with Mojo v1.2.0                                                      |
+| Old spelling          | New spelling            | Error message with Mojo v1.3.0                                                      |
 | --------------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| `@parameter` + `if`   | `comptime if`           | `'if' statement does not support decorators`                                        |
-| `@parameter` + `for`  | `comptime for`          | `'for' statement does not support decorators`                                       |
+| `@parameter` + `if`   | `comptime if`           | `'if' statement does not support decorators; remove the decorator`                  |
+| `@parameter` + `for`  | `comptime for`          | `'for' statement does not support decorators; remove the decorator`                 |
 | `__comptime_assert`   | `comptime assert`       | `use of unknown declaration '__comptime_assert'`                                    |
-| `alias X = ...`       | `comptime X = ...`      | See Chapter [Modules, packages, and imports](../basic/packages.md#a-simple-example) |
+| `alias X = ...`       | `comptime X = ...`      | `expressions must not appear at file scope; move this into a function body`         |
 | `where (cond, "msg")` | `where cond else "msg"` | No error, still accepted                                                            |
+
+::: background Why `@parameter if` became `comptime if`
+
+Until Mojo v0.26.2, a compile-time `if` was written with a decorator, `@parameter`, followed by an ordinary `if`. The design proposal [Replace `@__parameter` with `comptime` Statement Modifier](https://github.com/modular/modular/blob/main/Mojo/proposals/parameter-to-comptime.md) (the file still says "Proposed", but the syntax shipped in v0.26.2) starts from the fact that the decorator "does not align with the existing `comptime` keyword" (see Chapter [Modules, packages, and imports](../basic/packages.md#a-simple-example)), and that `@parameter if` and `@parameter for` "are non-intuitive and require explanation to every newcomer to the Mojo ecosystem."
+
+The proposal also lists the spellings that lost. `if comptime x > 3:` was rejected, partly because it is unclear whether an `elif` below it is also evaluated at compile time. Putting `comptime` in front of the `if` makes it clear that the whole `if`/`elif` chain is. The proposal thought about asking for `comptime` before each `elif` too, admitting that "it'd be somewhat less confusing on the screen", but kept the old behavior. This is why `comptime elif` is an error. A decorator such as `@comptime` was rejected because "decorators cannot be applied to subexpressions". New keywords such as `comptime_if` and `comptime_unroll` were "a serious contender", but the team preferred not to add several keywords when `comptime` already existed. The proposal also noted that users of Zig already know `comptime if` and `comptime for`.
+
+The loop was the hardest case. The proposal admits that "`@parameter for` is not really a `for` loop — there is no iteration happening", because the compiler copies the body instead of looping. However, `unroll` is "also misleading, and no good compromise was found." It even says that the team "may revisit" the loop keyword if `comptime for` is not well received.
+
+`comptime if` and `comptime for` arrived in Mojo v0.26.2 (March 2026), next to the old forms. The release notes of v0.26.2 said that the old forms would be "deprecated soon", but the compiler of that release already warned about them. They were removed in v1.1.0. The proposal also said that the modifier would apply to `match` "once Mojo has it", and `comptime match` came in v1.2.0.
+
+:::
 
 ## Next step
 

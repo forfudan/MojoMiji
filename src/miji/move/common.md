@@ -431,6 +431,8 @@ between Mojo structs and Python classes. We will discuss more in Chapter
 | Define fields (attributes) | `var name: Type`                        | No declaration needed, optionally `name: Type` or `name = None` |
 | Define methods             | `def method(self):`                     | `def method(self):`                                             |
 
+If you wonder whether Mojo will ever get classes, see the box "Structs now, classes later?" in Section [What is a struct?](../basic/structs.md#what-is-a-struct) of Chapter [Structs](../basic/structs.md).
+
 ## Data types
 
 ### Basic data types

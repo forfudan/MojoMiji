@@ -176,6 +176,29 @@ lst1 = [[1, 2], [3, 4]]
 lst2 = [[100, 2], [3, 4]]
 ```
 
+The following figure shows `lst1` level by level. The pointer of the variable on the stack points to a block of two `List[Int]` values on the heap, and each of them points to its own block of integers. `lst1.copy()` copies every level, so a figure of `lst2` would look the same, but with blocks of its own. This is why `lst2[0][0] = 100` changes only `lst2`.
+
+```values
+title: `lst1: List[List[Int]]` has two levels on the heap
+
+[stack]
+lst1: List[List[Int]]
+  pointer {#p} | capacity: 2 | length: 2
+
+[heap]
+{#outer}
+  [0]: List[Int] {cols=3} | [1]: List[Int] {cols=3}
+  pointer {#q0} | capacity: 2 | length: 2 | pointer {#q1} | capacity: 2 | length: 2
+{#in0}
+  1 | 2
+{#in1}
+  3 | 4
+
+p -> outer
+q0 -> in0
+q1 -> in1
+```
+
 This is different from Python, where `lst1.copy()` creates a shallow copy of the
 list. In a shallow copy, the new list contains references to the same elements
 as the original list. Thus, modifying an element in the new list will also
@@ -207,6 +230,33 @@ lst2 = [[1, 2], [3, 4]]
 After modifying the copied list:
 lst1 = [[100, 2], [3, 4]]
 lst2 = [[100, 2], [3, 4]]
+```
+
+The following figure shows the Python lists at the end. `lst1.copy()` creates a new outer list, but its items refer to the same two inner lists as the items of `lst1`. The figure leaves out the block of item pointers of each list (see the tip in Section [Memory layout of List type](#memory-layout-of-list-type)).
+
+```values
+title: in Python, `lst1` and `lst2` share the inner lists
+
+[names] Python names
+lst1
+lst2
+
+[heap] objects
+list {#o1}
+  [0] {#a0} | [1] {#a1}
+list {#o2}
+  [0] {#b0} | [1] {#b1}
+list {#i0}
+  `[100, 2]` {.hl}
+list {#i1}
+  `[3, 4]`
+
+lst1 -> o1
+lst2 -> o2
+a0 -> i0
+a1 -> i1
+b0 -> i0
+b1 -> i1
 ```
 
 Thus, Mojo's `copy()` method creates a deep copy of the list, just like Python's
@@ -359,9 +409,9 @@ a message that names the line you wrote:
 Assert Error: index 9 is out of bounds, valid range is 0 to 4
 ```
 
-::: details History: lists did not always check bounds
+::: background Lists did not always check bounds
 
-Before Mojo v1.0.0, a list did not look at the index you handed it. The program
+Before Mojo v1.0.0b1, a list did not look at the index you handed it. The program
 below ran without complaint and printed a number:
 
 ```mojo
@@ -378,8 +428,10 @@ there. That memory belonged to something else, and the `item += 100` on the next
 line wrote into it. To get the checks you had to ask for them yourself, with
 `mojo run -D ASSERT=all`.
 
-Mojo v1.0.0 turned the checks on by default, and dropping negative indices is
+Mojo v1.0.0b1 turned the checks on by default, and dropping negative indices is
 what made them cheap enough to leave on. The two changes came together.
+
+The proposal [Bounds checking and removing negative indexing](https://github.com/modular/modular/blob/main/Mojo/proposals/bounds-checking.md) explains the link. It starts with: "Negative indexing prevents us from enabling bounds checking by default." To support `x[-1]`, every index operation had to check whether the index is negative. On the CPU this extra branch is "cheap but not free", and on the GPU it is "actively harmful". Without negative indices, one rule is left, "any index outside `[0, len-1]` is invalid", and a single bounds check catches every bad index, negative ones included.
 
 You can still turn them off with `-D ASSERT=none` if you have measured that a
 hot loop pays for them, but that puts you back in the world above. On the GPU
@@ -910,33 +962,22 @@ Then Mojo will allocate a continuous block of memory on **heap** to store the ac
 
 The following figure illustrates how the `List` is stored in the memory. You can see that a continuous block of memory on the heap (from the address `17ca81f8` to `17ca81fc`) stores the actual values of the elements of the list. Each element is a `UInt8` value, and thus is of 1 byte long. The pointer on the stack stores the address of the first byte of the block of memory on the heap, which is `17ca81f8`.
 
-```console
-# Mojo Miji - Data types - List in memory
+```memory
+title: `me: List[UInt8]` keeps its metadata on the stack and its elements on the heap
 
-        local variable `me: List[UInt8] = [89, 117, 104, 97, 111]`
-            ↓  (meta data on stack)
-        ┌─────────────────────────────────┬────────────┐
-Field   │ _storage                        │ _len       │
-        ├────────────────┬────────────────┼────────────┤
-Part    │ pointer        │ capacity       │            │
-        ├────────────────┼────────────────┼────────────┤
-Type    │ Pointer[UInt8] │      Int       │     Int    │
-        ├────────────────┼────────────────┼────────────┤
-Value   │   17ca81f8     │       5        │      5     │
-        ├────────────────┼────────────────┼────────────┤
-Address │   26c6a89a     │   26c6a8a2     │  26c6a8aa  │
-        └────────────────┴────────────────┴────────────┘
-            │
-            ↓ (points to a continuous memory block on heap that stores the list elements)
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  89    │  117   │  104   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011001│01110101│01101000│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
+[stack] metadata of `var me: List[UInt8] = [89, 117, 104, 97, 111]`, 24 bytes
+Field | `_storage` {cols=2} | `_len` {rows=2}
+Part  | pointer | capacity
+Type  | Pointer[UInt8] | Int | Int
+Value | 17ca81f8 {#ptr .hl} | 5 | 5
+
+[heap] the elements, 5 bytes
+Element | 89 {#e0 .hl} | 117 | 104 | 97 | 111
+Type    | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
+Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+
+ptr -> e0 : holds the address of the first element
 ```
 
 Now we try to see what happens when we use list indexing to get a specific element from the list, for example, `me[0]`. Mojo will first check the `_len` field to see if the index is valid (i.e., `0 <= index < me._len`). If it is valid, Mojo will then calculate the address of the element by adding the index to the address stored in the pointer. In this case, it will return the address of the first byte of the block of memory on the heap, which is `17ca81f8`. Then Mojo will de-reference this address to get the value of the element, which is `89` in this case.
@@ -963,10 +1004,30 @@ memory locations. This means that a Mojo's list is more memory-efficient than a
 Python's list, as it does not require additional dereferencing to access the
 values of the elements.
 
-If you are interested in the difference between the the memory layout of a list
-in Python and Mojo, you can refer to Chapter
-[Memory Layout of Mojo objects](../misc/layout.md) for more details, where I use
-abstract diagrams to compare the memory layouts of a list in Python and Mojo.
+The following figure shows the Python list `my_list = [0.125, 12.0, 12.625, -2.0, -12.0]` in CPython 3.15 on a 64-bit machine. The variable points to a list object, the list object points to a block of pointers, and each of these pointers points to a separate float object, which holds the value. In Mojo, a `List[Float64]` with the same elements has only two layers: the metadata on the stack and the eight-byte values on the heap.
+
+```memory
+title: A Python list of floats has three layers of pointers
+
+[block] the variable `my_list`
+Value | address of the list object {#v}
+
+[heap] the list object
+Field | refcount {#lo} | type | size | items | allocated
+Value | 1 | `list` | 5 | 104366fa0 {#items .hl} | 6
+
+[heap] the block of item pointers
+Item  | 0 {#i0} | 1 | 2 | 3 | 4 | (spare)
+Value | 1041d7030 {#p0 .hl} | 1041d6fb0 | ... | ... | ... | |
+
+[heap] the float object of `my_list[0]`
+Field | refcount {#f} | type | value
+Value | ... | `float` | 0.125
+
+v -> lo
+items -> i0
+p0 -> f
+```
 
 :::
 
@@ -1066,9 +1127,13 @@ features of `List`, you add a type annotation to force a list constructor.
 
 :::
 
-::: details `InlineArray` was renamed to `Array`
+::: background Why `[1, 2, 3]` stopped being a `List`
 
-The `Array` type is not new. Until v1.0.0 it was called `InlineArray`, its element-type parameter was `ElementType` rather than `T`, and its length parameter was `size` rather than `length`. So `InlineArray[ElementType=Int, size=3]` is today's `Array[T=Int, length=3]`. The old name was kept as an alias in v1.0.0 and removed in v1.1.0.
+In Python, `[1, 2, 3]` is a `list`, and from Mojo v25.4 (June 2025) it was a `List` in Mojo too. The design document [Collection Literal Design](https://github.com/modular/modular/blob/main/Mojo/proposals/collection-literal-design.md) (May 2025) set the rule: if Mojo knows which type is expected, it builds that type from the literal, and "otherwise it will default to the corresponding standard library type", i.e., `List`, `Set`, or `Dict`. The document was already careful about needless lists: if a function asks for a fixed-size array, passing it `[1, 2, 3]` "shouldn't create a List and copy it."
+
+Mojo v1.0.0 (August 2026) changed the default for list literals. The changelog says that Mojo "now picks `Array` (instead of `List`) as the default type to construct from a list expression, eliminating implicit heap allocations." To make asking for a `List` easier, the same release lets you leave out the element type, e.g., `var b: List = [1.0, 2.0, 3.0]`.
+
+The same release also renamed the type. Until v1.0.0, `Array` was called `InlineArray`, its element-type parameter was `ElementType` rather than `T`, and its length parameter was `size` rather than `length`. So `InlineArray[ElementType=Int, size=3]` is today's `Array[T=Int, length=3]`. The changelog lists the new name under the highlight "One name, and one type, per concept". The old name was kept as an alias in v1.0.0 and removed in v1.1.0.
 
 :::
 
@@ -1094,20 +1159,14 @@ There is no `capacity()` to print, because there is nothing to print: an
 compiler knows this without asking the object. The whole value is 5 bytes long
 and it sits on the stack:
 
-```console
-# Mojo Miji - Data types - Array in memory
+```memory
+title: `me: Array[UInt8, 5]` is the five elements themselves, with nothing on the heap
 
-        local variable `me: Array[UInt8, 5] = [89, 117, 104, 97, 111]`
-            ↓  (the elements themselves, on stack, nothing on heap)
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  89    │  117   │  104   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011001│01110101│01101000│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │26c6a89a│26c6a89b│26c6a89c│26c6a89d│26c6a89e│
-        └────────┴────────┴────────┴────────┴────────┘
+[stack] local variable `var me: Array[UInt8, 5] = [89, 117, 104, 97, 111]`
+Element | 89 | 117 | 104 | 97 | 111
+Type    | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
+Address | 26c6a89a | 26c6a89b | 26c6a89c | 26c6a89d | 26c6a89e
 ```
 
 Compare this with the figure of the `List` in the previous section and you will
@@ -1125,12 +1184,7 @@ time and it is small; use a `List` when you do not, or when it is not.
 
 ::: info Stack, heap, and which to choose
 
-If the words "stack" and "heap" are not yet familiar, Chapter
-[Memory Layout of Mojo objects](../misc/layout.md) walks through them with
-diagrams. The short version: the stack is fast, automatically cleaned up, and
-limited in size, so it suits small values whose size is known while compiling;
-the heap is flexible and larger, at the cost of an allocation, so it suits
-values that grow.
+If the words "stack" and "heap" are not yet familiar, here is the short version: the stack is fast, automatically cleaned up, and limited in size, so it suits small values whose size is known while compiling. The heap is flexible and larger, at the cost of an allocation, so it suits values that grow. We will come back to them in Chapter [Ownership](../advanced/ownership).
 
 :::
 

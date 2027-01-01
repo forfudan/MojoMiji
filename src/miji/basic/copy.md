@@ -49,9 +49,7 @@ The copy behavior is defined in the **copy constructor** of the type, written
 implementation of copy for you. Note that the argument name must be `copy` so as
 to be a legal copy constructor.
 
-The `copy()` method performs a deep copy for composite types (e.g., lists,
-structs). This means that the values on the heap, instead of pointers, will be
-recursively copied to the new object.
+The `copy()` method performs a deep copy for composite types (e.g., lists, structs). This means that every level is copied: a new list gets its own block of elements on the heap, and each element is copied in turn. There is one exception that you do not see: a copied `String` shares its bytes with the original, and it gets bytes of its own only when one of the two is changed (see Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)). Either way, changing the copy never changes the original.
 
 :::
 
@@ -182,18 +180,17 @@ like integers and strings. This is because Python caches small integers and
 short strings for performance reasons. However, for composite types like lists,
 Python always creates a new object when using the `copy()` method.
 
-::: tip Before Mojo v0.25.6
+::: background Why copies became explicit
 
-Before Mojo v0.25.6 (2025-09-22), the assignment operator `=` always performed a
-copy operation, regardless of the type of the variable. This means that `b = a`
-was equivalent to `b = a.copy()` and we do not need to call the `copy()` method
-for explicit copy.
+Before Mojo v0.25.6 (2025-09-22), almost every type was implicitly copyable. The trait `Copyable` meant "can be copied with `=`", and a second trait, `ExplicitlyCopyable`, was for types that could only be copied with `.copy()`. So `var b = a` copied a whole list, just as `var b = a.copy()` does today.
 
-However, this behavior has been changed from Mojo v0.25.6 where explicit copy
-and implicit copy are distinguished. Now, you have to use the `copy()` method
-for explicit copy, and the assignment operator `=` only performs implicit copy
-for types that are "cheap" to copy. We will discuss implicit copy in the next
-section.
+The [release notes of v0.25.6](https://mojolang.org/releases/v0.25.6/) describe the problem as "a long-standing issue with Mojo effectively forcing implicit copyability upon all types": a type that could only be copied explicitly could not be used with all of the standard library. There is also a cost you cannot see. With implicit copies, a plain `=` may copy a large list without any sign in the code.
+
+Mojo v0.25.6 swapped the default: "This swaps the default behavior from being implicitly copyable to being only explicitly copyable." `Copyable` now means "can be copied with `.copy()`", and a type must opt in with the marker trait `ImplicitlyCopyable` before `=` may copy it. The notes expect "fewer performance and correctness issues caused by accidental implicit copies". Because `List` and `Dict` are used everywhere, an implicit copy of them was only a warning in v0.25.6, and became an error later.
+
+Users had argued for a similar design before. In December 2024, a thread on the Modular forum, [Do the traits for copyability need revisiting?](https://forum.modular.com/t/do-the-traits-for-copyability-need-revisiting/380), suggested that `Copyable` should mean explicit copying, because "implicit copyability is nothing more than syntactic sugar". Other users replied that generic code still needs to tell cheap copies from expensive ones. The thread does not say whether it shaped the final design.
+
+If you read Mojo code from before September 2025, a plain `var b = a` on a list is a copy. Today it is an error, and you write `a.copy()`, or move the list with `a^`.
 
 :::
 
@@ -334,13 +331,7 @@ the same thing. This is not true. They call two different functions of a type:
 - `var b = a.copy()` calls the **`copy()` method** of the type, which is
   written as `copy(self) -> Self`.
 
-If you do not write these two functions yourself, Mojo will create them for
-you. The copy constructor copies the value of each field of the object, one by
-one. The `copy()` method simply calls the copy constructor. This is why the two
-ways always give the same result for the built-in types. It is also why a copy
-of a built-in type is always a deep copy: each field is copied in the same way,
-and this repeats for the fields of the fields, until every value on the heap
-has been copied.
+If you do not write these two functions yourself, Mojo will create them for you. The copy constructor copies the value of each field of the object, one by one. The `copy()` method simply calls the copy constructor. This is why the two ways always give the same result for the built-in types. It is also why a copy of a built-in type behaves like a deep copy: each field is copied in the same way, and this repeats for the fields of the fields. Note that a `String` saves some work here: the copy shares the bytes of the original until one of the two is changed.
 
 You can also write these two functions yourself. If you do so, you have to make
 sure that they behave in the same way. Mojo does not check this for you. The
@@ -451,6 +442,38 @@ c[0] = 1
 `a` and `b` share the same list, so changing `b` also changes `a`. `c` has its
 own list, so changing `c` does not affect the other two.
 
+The following figure shows the three variables after `b.data[][0] = 999`. The `data` fields of `a` and `b` point to the same block on the heap, which holds the count of users and the list. (A second count, for weak pointers, is left out of the figure.) The list of `c` is in a block of its own, with a count of 1.
+
+```values
+title: `a` and `b` share one list, while `c` has its own
+
+[stack]
+a: Buffer
+  data {#ad}
+b: Buffer
+  data {#bd}
+c: Buffer
+  data {#cd}
+
+[heap]
+shared block {#shared}
+  count: 2 {rows=2} | List[Int] {cols=3}
+  pointer {#sp} | capacity: 3 | length: 3
+block of `c` {#own}
+  count: 1 {rows=2} | List[Int] {cols=3}
+  pointer {#op} | capacity: 3 | length: 3
+{#se}
+  999 {.hl} | 2 | 3
+{#oe}
+  1 | 2 | 3
+
+ad -> shared
+bd -> shared
+cd -> own
+sp -> se
+op -> oe
+```
+
 Note that only the `copy()` method is written by hand. The copy constructor is
 still created by Mojo, and it copies the `ArcPointer` field as it is. That is
 already the shallow copy we want.
@@ -524,22 +547,15 @@ Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you ra
 
 :::
 
-::: warning The compiler no longer rewrites a copy for you
+::: warning Using a variable after moving it is an error
 
-There used to be a convenience here that has been taken away, and it is worth
-knowing about because it silently changes what old code does.
-
-If you moved a value with `^` and then used the original variable again, the
-compiler used to notice, and quietly rewrite the move into a copy followed by a
-move, so that both variables stayed valid. Since **Mojo v1.0.0**, it does not.
-Using a variable after you moved out of it is now simply an error. Try to run
-the following code:
+After you move a list, a string, or another composite value out of a variable with `^`, the variable has no value. Using it again is an error, and the compiler tells you so. Try to run the following code:
 
 ```mojo
 def main():
     var a = [1,2,3]
-    var b = a^   # `a` is still yours afterwards
-    print(a)
+    var b = a^   # `a` is moved into `b` and has no value afterwards
+    print(a)     # Error: use of uninitialized value 'a'
 ```
 
 The fix is to say what you meant. If you want both variables to stay alive,
@@ -576,6 +592,25 @@ def main():
 ```output mojo
 lst2 = 1, 2, 3, 
 str2 = Hello
+```
+
+The following figure shows the list after `var lst2 = lst1^`. `lst2` now holds the pointer, the capacity, and the length that `lst1` held, while the elements stay where they are on the heap. Nothing is allocated or copied on the heap. `lst1` is drawn in gray because its value has been moved out.
+
+```values
+title: after `var lst2 = lst1^`, the elements belong to `lst2`
+
+[stack]
+lst1: List[Int] {.moved}
+  pointer {#p1} | capacity: 3 | length: 3
+lst2: List[Int]
+  pointer {#p2} | capacity: 3 | length: 3
+
+[heap]
+{#e}
+  1 | 2 | 3
+
+p1 -> e
+p2 -> e
 ```
 
 However, if you try to access the original variable `lst1` after the move
@@ -797,6 +832,27 @@ lst2 = 1, 2, 3,
 Changing lst1[0] to -1
 lst1 = -1, 2, 3, 
 lst2 = 1, 2, 3,
+```
+
+The following figure shows the two lists after `lst1[0] = -1`. Each list has its own block of elements on the heap, so the change goes into the block of `lst1` only.
+
+```values
+title: after `lst1[0] = -1`, only the elements of `lst1` change
+
+[stack]
+lst1: List[Int]
+  pointer {#p1} | capacity: 3 | length: 3
+lst2: List[Int]
+  pointer {#p2} | capacity: 3 | length: 3
+
+[heap]
+{#e1}
+  -1 {.hl} | 2 | 3
+{#e2}
+  1 | 2 | 3
+
+p1 -> e1
+p2 -> e2
 ```
 
 To summarize, in Mojo, when you assign a value from one variable to another, it

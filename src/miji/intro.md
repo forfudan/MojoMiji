@@ -4,18 +4,17 @@
 > about control.  
 > -- Yuhao Zhu, *Gate of Heaven*
 
-Mojo is a new programming language developed by Modular, a company founded by
-[Chris Lattner](https://www.nondot.org/sabre/), the creator of Swift and LLVM.
-The language was made known to the public in 2023 and it has been open-sourcing
-its [standard library](https://github.com/modular/modular) gradually since early
-2024. Mojo is initially designed to be a superset of the Python programming
-language, incorporating modern features such as static typing, ownership,
-traits, and meta-programming. These enhancements allow Python users to
-transition easily while benefiting from increased execution speed and enhanced
-safety. In the long term, it can be fully compatible with Python syntax and
-ecosystem. In early 2025, this objective shifted toward making Mojo a
-programming language that uses Python's syntax and interacts seamlessly with
-Python code.
+Mojo is a new programming language developed by Modular, a company founded by [Chris Lattner](https://www.nondot.org/sabre/), the creator of Swift and LLVM. The language was made known to the public in 2023 and it has been open-sourcing its [standard library](https://github.com/modular/modular) gradually since early 2024. Mojo was first described as a future superset of the Python programming language, with modern features such as static typing, ownership, traits, and meta-programming, so that Python users could move to it easily and gain speed and safety. In October 2024, Modular changed this wording: Mojo is to use Python's syntax and to work seamlessly with Python code. The box below tells the story.
+
+::: background Is Mojo a superset of Python?
+
+For its first years, Modular described Mojo as a future superset of Python. Until October 2024, the page [Why Mojo](https://github.com/modular/modular/blob/a4c8e2208d480aa46745702f60bcdb3369ccbb0e/docs/why-mojo.md) said that "the right *long-term goal* for Mojo is to provide a **superset of Python** (that is, to make Mojo compatible with existing Python programs)".
+
+In October 2024, Modular changed the wording in its docs, "to provide more context than the word 'superset' can communicate alone" ([commit](https://github.com/modular/modular/commit/cb307d0f57bb07b37528e8f6e2c859a1e07db941)). The long-term goal became to adopt the "**syntax of Python**", and the vision became "the best way to extend Python". In August 2025, Modular published a [vision document](https://mojolang.org/project/vision/) and a [roadmap](https://mojolang.org/project/roadmap/). The vision calls Mojo a "Member of the Python family" that "adopts Python's syntax and should feel familiar to Python developers", and says that its "primary focus is on building features that unlock high-performance, portable compute—not on quickly achieving surface-level Python compatibility." The roadmap is careful about the rest: "Mojo may or may not evolve into a full superset of Python, and it's okay if it doesn't."
+
+On the forum, in the thread [Mojo as a Python superset](https://forum.modular.com/t/mojo-as-a-python-superset/2490) (November 2025), Chris Lattner said that the goal is still there: "it is still a goal for Mojo to grow into an effective superset of Python, it will just take time", but "we are just not prioritizing work to enable this." He took up the old `object` type, which another user had brought up, as an example. Because "the core type system wasn't ready yet", it "led to an unending stream of bug reports". Building the type system first, he wrote, avoids "exposing a false promise of compatibility far ahead of when it will actually work well." He also thinks that "people overindex on what 'superset' means. C++ is considered a superset of C even though it isn't literally source compatible." In the same thread, a community member wrote that being a superset "is also quite hard, and I personally think it was too strong of a choice of wording."
+
+:::
 
 I started to use Mojo at the early stage of its development in early 2024.
 Later, I participated in the development of the
@@ -69,7 +68,7 @@ conceptual models, or definitions as in a conventional tutorial. Instead, it
 tries to provide **additional** insights, tips, conceptual models that are not
 present in the official documentation but would be helpful for understanding
 Mojo from a Pythonista's perspective, e.g.,
-[quaternary system of variable](./basic/variables#conceptual-model-of-mojo-variable),
+[quaternary system of variable](./basic/variables#conceptual-model-of-mojo-variables),
 [four statuses of ownership](./advanced/ownership#four-statuses-of-ownership),
 etc. You can read this Miji as a **complementary** resource to the
 [official Mojo manual](https://mojolang.org/docs/manual/).
@@ -153,9 +152,7 @@ aim to open that door by the end of 2026.
 That said, Mojo is still a young language. Parts of it outside the stable core,
 such as the standard library and the tooling, will keep changing.
 
-Two releases have followed v1.0. v1.1.0 (17 September 2026) removed old syntax
-that v1.0 had deprecated, such as `alias` and the `read` keyword. v1.2.0 (22
-October 2026) added pattern matching. This Miji follows v1.2.0.
+Three releases have followed v1.0. v1.1.0 (17 September 2026) removed old syntax that v1.0 had deprecated, such as `alias` and the `read` keyword. v1.2.0 (22 October 2026) added pattern matching. v1.3.0 (17 December 2026) added enums and unions, and `except` clauses for specific types of errors. This Miji follows v1.3.0.
 
 Therefore, this Miji is expected to be updated continuously over a long period
 (around five years). Many of the examples and explanations in this Miji may

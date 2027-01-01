@@ -193,20 +193,15 @@ error: cannot construct a value with parametric type: 'StringLiteral[_]'
 
 :::
 
-::: details String literals were not materialized before Mojo v25.5
+::: background Why `var h = "Hello"` used to stay a `StringLiteral`
 
-Before Mojo v25.5, `StringLiteral` was the exception in this table: it was
-**not** converted into `String` automatically. A variable declared as
-`var h = "Hello, World!"` stayed a `StringLiteral`, and you had to write
-`String("Hello, World!")` or `var h: String = "Hello, World!"` before you could
-use string methods such as `format()` on it.
+Before Mojo v25.5 (2025-08-05), `StringLiteral` was the exception in the table above: it was **not** converted into a `String`. A variable declared as `var h = "Hello, World!"` stayed a `StringLiteral`, and you had to write `String("Hello, World!")` or `var h: String = "Hello, World!"` before you could use string methods such as `format()` on it.
 
-The reason given at the time was memory efficiency: creating a `String` meant
-allocating memory on the heap, and the compiler did not want to do that behind
-your back. That reason no longer applies, because a modern `String` built from a
-literal does not allocate anything either. We explain why in Section
-[String literals and String](../basic/string#string-literals-and-string) of
-Chapter [String](../basic/string).
+In November 2024, a user reported in [issue #3820](https://github.com/modular/modular/issues/3820) that `s = s + " " + s` failed with "failed to legalize operation", an error that means nothing to a Python user. Chris Lattner replied that this was "/really/ old code". He sketched the fix: `StringLiteral` should stand for the text of the literal at compile time, with no run-time form of its own, and at run time it should turn into a `String` by default, "so that `var x = "foo"` produces a mutable string value".
+
+The design proposal [Fixing Simple Literals in Mojo](https://github.com/modular/modular/blob/main/Mojo/proposals/fixing-simple-literals.md) (March 2025) worked this out for integer, float and string literals. It keeps the value of a literal as a parameter of its type, not as a field, and that is why the `StringLiteral` struct above has no fields. The proposal also admits that `StringLiteral` "doesn't materialize to `String` for historical reasons", and calls the failure on basic string literals "pretty embarrassing".
+
+Mojo v25.5 made the change. Its [release notes](https://mojolang.org/releases/v0.25.5/) say that a `StringLiteral` "now automatically materializes to a `String` when used at runtime". Such a `String` "initially points to static constant memory, and does not perform any allocation until the first mutation", so the new default costs nothing until you change the string. We explain how this works in Section [String literals and String](../basic/string#string-literals-and-string) of Chapter [String](../basic/string).
 
 :::
 

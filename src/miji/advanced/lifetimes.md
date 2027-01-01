@@ -173,6 +173,16 @@ This policy is both safe and efficient:
 
 :::
 
+::: background Why Mojo destroys values at their last use
+
+Mojo made this choice before its first public release in May 2023. The [changelog of April 2023](https://mojolang.org/releases/2023-04/), which introduced destructors, says that they run "as soon as possible" after the last use of a value, so they are "not suitable for use in C++-style RAII patterns (use the `with` statement for that […])". In other words, if you need something to happen at a fixed point, such as closing a file or releasing a lock, use `with`, as you would in Python.
+
+The reasons are in the design document [Value ownership design for Mojo](https://github.com/modular/modular/blob/main/Mojo/proposals/value-ownership.md), written in January 2023. It asked where a local variable should be destroyed, and listed two options: "End of scope, ala C++ (and I think Rust)", or "After last use, ala Swift and Val". It chose the second one: "It reduces memory use, and I haven't seen it cause problems in practice". It also gave a reason that has to do with ownership: "you want (e.g.) immutable borrows to die early so you can form mutable borrows in other statements." The document admitted the cost, too: early destruction "could be surprising to C++ programmers". Its answer was Python's `with` statement. A later note in the document says that the idea "was pushed forward during implementation to the 'ASAP' model that Mojo uses."
+
+The Modular blog post [Mojo vs. Rust: is Mojo faster than Rust?](https://www.modular.com/blog/mojo-vs-rust-is-mojo-faster-than-rust) by Jack Clayton (February 2024) shows the practical side. In AI work, "freeing an object early can mean deallocating a GPU tensor earlier, therefore fitting a larger model in GPU RAM."
+
+:::
+
 ## Object lifetime vs binding lifetime
 
 I believe that, if you understand the previous example, you already have some basic understanding of the concept of lifetime. Now, let's discuss the two types of lifetime: Object lifetime and binding lifetime.
@@ -421,6 +431,16 @@ var e = Pointer[T=String, origin=origin_of(a)](to=a)
 # You manually specify that the origin of the variable `e` is the variable `a`
 # by using the `origin_of()` function
 ```
+
+::: background Why it is called an origin, not a lifetime
+
+Until Mojo v24.6 (December 2024), the type `Origin` was called `Lifetime`, and `origin_of()` was called `__lifetime_of()`. The name came from Rust. In the words of the proposal [Resyntaxing argument conventions and References](https://github.com/modular/modular/blob/main/Mojo/proposals/resyntaxing-arg-conventions-and-refs.md), "We chose the word 'Lifetime' for this concept following Rust's lead when the feature was being prototyped."
+
+The same proposal explains why the name did not fit. The lifetime of a value is the stretch of code in which it can be used, and it can have holes: a variable can be destroyed after its last use and get a new value later. Moreover, because of ASAP destruction, the references to a value change where Mojo destroys it. What the parameter really records is where a reference might point, its "provenance". The proposal chose **`Origin`**, "a short and specific word that we can define in a uniquely-Mojo way", after weighing `Memory`, `Region`, `Target`, and `Provenance`, the last of which it found "verbose and technical".
+
+The [v24.6 changelog](https://mojolang.org/releases/v0.24.6/) sums it up in one sentence: the new name makes clear that these parameters "indicate where a reference is derived from, not the more complicated notion of where a variable is initialized and destroyed." The operator `__origin_of()` became the function `origin_of()` in v0.25.7. This is why this chapter needs both words: the lifetime is how long a value lives, and the origin is where a reference comes from.
+
+:::
 
 ## Manual lifetime management and annotation
 
@@ -704,26 +724,21 @@ def main():
     print(dangling())
 ```
 
-The compiler stops us:
+The compiler stops us. The message is long, and the following lines are the ones that matter:
 
 ```console
-error: cannot implicitly convert 'StringSpan[origin_of(local)]' value to 'StaticString'
+error: invalid call to '__init__': lacking evidence to prove correctness
     return StringSpan(local)     # local dies at the end of this function
            ~~~~~~~~~~^~~~~~~
-note: 'StaticString' is aka 'StringSpan[ImmStaticOrigin]'
+...
+note: constraint declared here needs evidence for 'identical(origin_of(local["bytes"]), ImmStaticOrigin) and identical(origin_of(local["bytes"]), ImmStaticOrigin)': ...
 ```
 
-Read this error message slowly, because it tells us two useful things at once.
+Read the note slowly, because it tells us two useful things at once.
 
-First, `StringSpan(local)` has the type `StringSpan[origin_of(local)]`. This is
-the origin being inferred: the compiler knows that this view belongs to `local`,
-and it has written that fact into the type without us asking.
+First, `StringSpan(local)` has the origin `origin_of(local["bytes"])`. This is the origin being inferred: the compiler knows that this view belongs to the bytes inside `local`, and it has written that fact into the type without us asking. Since v1.3.0, this is an interior origin, a part of `local` rather than the whole variable, see Section [What interior origins buy you](../advanced/references#what-interior-origins-buy-you).
 
-Second, `StaticString` is just a nickname for `StringSpan[ImmStaticOrigin]`,
-that is, a string span whose origin is the whole program. So our function
-promised a view that lives forever, and we tried to hand it a view that dies at
-the end of the function. The two origins do not match, and the conversion is
-refused.
+Second, `StaticString` is just a nickname for `StringSpan[ImmStaticOrigin]`, that is, a string span whose origin is the whole program. So our function promised a view that lives forever, and we tried to hand it a view that dies at the end of the function. The compiler cannot prove that the two origins are identical, and the conversion is refused.
 
 The right way to write such a function is to tie the origin of the result to the
 origin of the argument, so that the caller's own variable is what keeps the
@@ -732,16 +747,18 @@ result alive:
 ```mojo
 # src/basic/string/string_first_word.mojo
 def first_word(text: StringSpan) -> StringSpan[text.origin]:
-    var idx = text.find(" ")
-    if idx == -1:
-        return text
-    return text[byte=0:idx]
+    if case .some(idx) = text.find(" "):
+        return text[byte=0:idx]
+    return text
 
 def main():
     var sentence = String("Mojo is a fast language")
     print(first_word(sentence))
     print(first_word("hello world"))
+    print(first_word("Mojo"))
 ```
+
+Note that `text.find(" ")` returns an `Optional[Int]`: the index of the first space, or nothing if there is no space. The line `if case .some(idx) = ...` takes the index out when there is one, see Chapter [Pattern matching](../basic/matching). Before v1.3.0, `find()` returned `-1` when nothing was found, as it does in Python.
 
 The return type `StringSpan[text.origin]` says: "whatever this view is looking at, it is the same thing that `text` is looking at". It is the same idea as the `ref[a, b]` syntax that we saw above, written for a view type instead of for a reference. Note that `text.origin` is the origin of the characters that `text` looks at, not the origin of the argument `text` itself. Thus, do not write `StringSpan[origin_of(text)]` here.
 

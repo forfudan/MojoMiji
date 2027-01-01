@@ -58,7 +58,7 @@ A **Mojo object** is an abstract object in memory with three attributes:
 1. Value
 
 For example, the integer `1` is a Mojo object with type `Int`, value `1`, and an
-address in memory (let's say, `0x26c6a89a`). The string `"Hello, world!"` is
+address in memory (let's say, `0x26c6a898`). The string `"Hello, world!"` is
 another Mojo object with type `String`, value `"Hello, world!"`, and another
 address in memory (let's say, `0x26c6b00f`).
 
@@ -66,16 +66,13 @@ Then, a Mojo variable can be defined as a **mapping** from a **name** to an
 **object**. More intuitively, the variable name is a label that is stuck onto a
 Mojo object. See the following illustration:
 
-```console
-# Mojo Miji - Basic - Variables - Mojo variables and objects
+```memory
+title: A variable maps a name to an object
 
-             variable name
-                  ↓
-   ┌────────────────────────────────┐
-   │     Mojo object (abstract)     │
-   ├──────────┬─────────┬───────────┤
-   │   type   │  value  │  address  │
-   └──────────┴─────────┴───────────┘
+[block]
+name      | variable name {cols=3}
+Object    | Mojo object (abstract) {cols=3}
+Attribute | type | value | address
 ```
 
 This approach is consistent with the quaternary system introduced above. The
@@ -117,54 +114,40 @@ system introduced above. You can choose either one according to your preference.
 Now, let's take a look at a concrete example of a variable in Mojo and how it is
 laid out in memory:
 
-The variable is of name `a`, of type `Int`, of address `0x26c6a89a`, and of
-value `123456789`. Since the `Int` type is 64-bit (8-byte) long, it actually
-occupies the space from `0x26c6a89a` to `0x26c6a8a1`. The value `123456789` is
-stored in the memory space in a binary format, which is
-`00000000 00000000 00000000 00000000 00000000 00000000 00000101 00000101` (in
-little-endian format).
+The variable is of name `a`, of type `Int`, of address `0x26c6a898`, and of value `123456789`. Since the `Int` type is 64 bits (8 bytes) long, it actually occupies the space from `0x26c6a898` to `0x26c6a89f`. In hexadecimal, `123456789` is `0x075BCD15`. Mojo stores it in **little-endian** order, i.e., the lowest byte comes first, so the eight bytes are `00010101 11001101 01011011 00000111 00000000 00000000 00000000 00000000`.
 
 So the memory layout of the variable `a` can be illustrated as follows:
 
-```console
-# Mojo Miji - Basic - Variables
-                  local variable `a` (Int type, 64 bits or 8 bytes)
-                    ↓  (stored on stack at address 0x26c6a89a in little-endian format)
-               ┌───────────────────────────────────────────────────────────────────────────────────────┐
-Name           │                                           a                                           │
-               ├───────────────────────────────────────────────────────────────────────────────────────┤
-Type           │                                          Int                                          │
-               ├───────────────────────────────────────────────────────────────────────────────────────┤
-Value          │                                       123456789                                       │
-               ├──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┤
-Value (binary) │ 00000000 │ 00000000 │ 00000000 │ 00000000 │ 00000111 │ 01011011 │ 11001101 │ 00010101 │
-               ├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
-Address        │0x26c6a89a│0x26c6a89b│0x26c6a89c│0x26c6a89d│0x26c6a89e│0x26c6a89f│0x26c6a8a0│0x26c6a8a1│
-               └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+```memory
+title: `var a: Int = 123456789` takes 8 bytes on the stack, lowest byte first
+
+[stack] local variable `a`
+Name           | `a` {cols=8}
+Type           | Int {cols=8}
+Value          | 123456789 {cols=8}
+Value (binary) | 00010101 {.hl} | 11001101 | 01011011 | 00000111 | 00000000 | 00000000 | 00000000 | 00000000
+Address        | 0x26c6a898 | 0x26c6a899 | 0x26c6a89a | 0x26c6a89b | 0x26c6a89c | 0x26c6a89d | 0x26c6a89e | 0x26c6a89f
 ```
 
 ---
 
 If we view the variable from the object-oriented perspective, then it is a
 mapping from the name `a` to a Mojo object. The object is of type `Int`, value
-`123456789`, and address `0x26c6a89a`. See the following illustration:
+`123456789`, and address `0x26c6a898`. See the following illustration:
 
-```console
-# Mojo Miji - Basic - Variables
+```memory
+title: The variable `a` from the object-oriented perspective
 
-                       variable name: a
-                             ↓
-   ┌────────────────────────────────────────────────────┐
-   │               Mojo object (abstract)               │
-   ├───────────┬──────────────────┬─────────────────────┤
-   │ type: Int │ value: 123456789 │ address: 0x26c6a89a │
-   └───────────┴──────────────────┴─────────────────────┘
+[block]
+name      | variable name: `a` {cols=3}
+Object    | Mojo object (abstract) {cols=3}
+Attribute | type: Int | value: 123456789 | address: 0x26c6a898
 ```
 
 ---
 
 If we view the variable from the safe-vault perspective, then it is a immovable
-safe vault with name `a` and type `Int` at address `0x26c6a89a`, and it contains
+safe vault with name `a` and type `Int` at address `0x26c6a898`, and it contains
 the value `123456789`. See the following illustration:
 
 ![Variable a as a vault](/graphs/variable_vault_a_int_123456789.jpg)
@@ -246,16 +229,13 @@ following system:
 
 See the following abstract representation of a variable in Python:
 
-```console
-# Mojo Miji - Basic - Variables - Python variables
+```memory
+title: A Python variable maps a name to an object
 
-           variable name
-                 ↓
-   ┌─────────────────────────────┐
-   │   Python object (abstract)  │
-   ├──────────┬─────────┬────────┤
-   │   type   │  value  │   ID   │
-   └──────────┴─────────┴────────┘
+[block]
+name      | variable name {cols=3}
+Object    | Python object (abstract) {cols=3}
+Attribute | type | value | ID
 ```
 
 At a glance, this quaternary system is very similar to that of Mojo's variable,
@@ -335,6 +315,25 @@ When you do `c = b`, Python does the following things:
 1. Create another label with the name `c` and stick it onto the same object.
    Note that there are now three labels (`a`, `b`, and `c`) on the same object.
 
+The following figure shows the three names and the object at this point. Each name is a label that refers to the object, and the object itself holds the type and the value.
+
+```values
+title: after `c = b`, three names refer to one `int` object
+
+[names] Python names
+a
+b
+c
+
+[heap] objects
+{#one}
+  type: int | value: 1
+
+a -> one
+b -> one
+c -> one
+```
+
 When you do `print(a is b)`, Python checks whether the two labels `a` and `b`
 refer to the same object in memory. Since they do, it prints `True`.
 
@@ -345,6 +344,27 @@ When you do `a = "Hello world!"`, Python does the following things:
 1. Remove the label `a` from the first object (with type `int` and value `1`)
    and stick it onto the new object (with value `"Hello world!"`). Note that the
    labels `b` and `c` are still stuck onto the first object.
+
+Now the names refer to two objects:
+
+```values
+title: after `a = "Hello world!"`, `a` refers to a new `str` object
+
+[names] Python names
+a
+b
+c
+
+[heap] objects
+{#hello}
+  type: str | value: `"Hello world!"`
+{#one}
+  type: int | value: 1
+
+a -> hello
+b -> one
+c -> one
+```
 
 When you do `print(a, b, c)`, Python retrieves the values of the objects that
 the labels `a`, `b`, and `c` refer to, and prints them. It prints
@@ -624,14 +644,14 @@ When you assign a value into the variable later, then we can say that the
 variable is **initialized**.
 
 See the following two figures. If you declare a variable with `var a: Int`, then
-Mojo will create a space in the memory at the address `0x26c6a89a` (for
+Mojo will create a space in the memory at the address `0x26c6a898` (for
 example). It is like that you buy a new vault without putting anything inside
 it. It is **uninitialized**.
 
 ![Uninitialized variable](/graphs/variable_uninitialized.jpg)
 
 When you use the syntax `a = 123456789`, then Mojo will store the value
-`123456789` in the memory space at the address `0x26c6a89a`. It is like that you
+`123456789` in the memory space at the address `0x26c6a898`. It is like that you
 put the value `123456789` into the vault. Now the variable `a` is
 **initialized**.
 
@@ -722,24 +742,15 @@ def main():
     a = 2       # From now on: just assign to it.
 ```
 
-:::: details The history of the optional `var`
+:::: background The history of the optional `var`
 
 Mojo has changed its mind about `var` twice.
 
-In early versions, Mojo followed Rust: `let` declared an immutable variable and
-`var` a mutable one. The `let` keyword was removed in v24.4 (2024-06-07). You
-can find the discussion in
-[let and var Keywords #120](https://github.com/modular/modular/discussions/120).
+In early versions, Mojo followed Swift: `let` declared an immutable variable and `var` a mutable one. In December 2023, Chris Lattner proposed to drop `let` in [Simplifying Mojo🔥 - let's get rid of let](https://github.com/modular/modular/blob/main/Mojo/proposals/remove-let-decls.md). His reasons included that named immutable variables are a new idea for Python programmers, that the name `let` had caused a lot of "heat and debate" (see [let and var Keywords #120](https://github.com/modular/modular/discussions/120)), and that the Swift and Rust design brings no performance benefit. The keyword went away in steps during 2024 and was gone from the language in v24.4 (2024-06-07).
 
-From v24.5 (2024-09-13), `var` became **optional**, so that Mojo code could look
-exactly like Python code. Many Magicians thought this was not a good move, for
-the reason you will see in Section
-[Re-declaring variables in nested scopes](#re-declaring-variables-in-nested-scopes):
-when declaration and re-assignment share one syntax, the compiler cannot tell
-which one you meant, and neither can the reader.
+Inside a `def`, `var` was already optional, as in Python. From v24.5 (2024-09-13), it became optional inside `fn` as well (the old keyword for functions, see Chapter [Functions](../basic/functions.md)), to make `fn` and `def` "more similar", as the [release notes](https://mojolang.org/releases/v0.24.5/) put it. Many Magicians did not like the result, for the reason you will see in Section [Re-declaring variables in nested scopes](#re-declaring-variables-in-nested-scopes): when declaration and re-assignment share one syntax, the compiler cannot tell which one you meant, and neither can the reader. In June 2026, a forum thread asked for [an option to require explicit var declarations](https://forum.modular.com/t/provide-an-option-to-require-explicit-var-declarations/3207).
 
-From v1.0.0 (2026-08-11), Mojo agreed and put `var` back, first with a
-warning. Since v1.1.0 (2026-09-17), omitting it is an error.
+In July 2026, Brad Larson of the Modular team announced on the forum, in [Requiring var for variable declarations](https://forum.modular.com/t/requiring-var-for-variable-declarations/3351), that `var` would be required. He named "silent variable redefinitions on typos" and "issues with variable scope" as the reasons, and wrote that the team wanted "only one way to declare new variables in 1.0", while knowing that many people liked the Python-like way. He left a door open: the old behavior could come back later "as an additive change post-1.0". The plan was a warning in the next nightly and an error before 1.0. In the end, Mojo v1.0.0 (2026-08-11) made a missing `var` a warning, under the heading "Explicit over implicit" in its [release notes](https://mojolang.org/releases/v1.0.0/), and v1.1.0 (2026-09-17) made it an [error](https://mojolang.org/releases/v1.1.0/).
 
 If you read older Mojo code, or older versions of this Miji, you will meet the
 following form. It no longer compiles:
@@ -980,6 +991,18 @@ str1 and str2 has the same address: False
 
 As you can see, even though `a` and `b` have the same value, they are stored in
 different memory locations. The same applies to `str1` and `str2`.
+
+The following figure shows `a` and `b` after `var b = a`. Compare it with the figures in Section [Construction, re-assignment, and use of Python variables](#construction-re-assignment-and-use-of-python-variables). In Python, `b` is a second name for the same object. In Mojo, `b` is a second variable that owns its own value, so changing `b` later does not change `a`.
+
+```values
+title: in Mojo, `var b = a` gives `b` its own copy of the value
+
+[stack]
+a: Int
+  1
+b: Int
+  1
+```
 
 When in Mojo, do as Magicians do: be aware of the underground differences
 between Python and Mojo variables, and always remember that

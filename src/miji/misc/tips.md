@@ -125,4 +125,4 @@ because the Mojo compiler will call the move constructor if the variable is not
 used after the assignment. So, you should always define the same behavior for
 both.
 
-[Historical keywords of references conventions](../advanced/references#conventions-of-references): Do you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find the historical keywords and the versions of Mojo when they were introduced, deprecated, and removed. For example, `read` was renamed to `imm`, and the old name was removed in Mojo v1.1.0.
+[Historical keywords of references conventions](../advanced/references#conventions-of-references): Do you know that the keywords `imm`, `mut`, and `var` were not always the keywords used to define the ownership and mutability of function arguments? You can find them in the background box of Section [Conventions of references](../advanced/references#conventions-of-references), with the versions of Mojo when they were introduced, deprecated, and removed. For example, `read` was renamed to `imm`, and the old name was removed in Mojo v1.1.0.

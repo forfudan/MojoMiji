@@ -283,7 +283,7 @@ def main():
     var ptr2 = s2._ptr_or_data  # Unsafe pointer to the string
 
     print(s1)
-    print("My meta data is store at the address", String(Pointer(to=s1)))
+    print("My meta data is store at the address", String(ImmPointer(to=s1)))
     print("My first letter is stored at the address ", ptr1)
     for i in range(66):
         # Print each character of the string literal unsafely
@@ -462,13 +462,10 @@ copies every letter into them.
 :::: details Evidence: `StringSlice` was renamed to `StringSpan` in Mojo v1.0.0
 
 If you read older code, older tutorials, or older versions of this Miji, you
-will see the name `StringSlice` instead of `StringSpan`. They are the same type:
-it was renamed in Mojo v1.0.0 so that it matches the other non-owning view types
-such as `Span`. The old name still works, because the standard library keeps it
-around as an alias:
+will see the name `StringSlice` instead of `StringSpan`. They are the same type: it was renamed in Mojo v1.0.0 so that it matches the other non-owning view types such as `Span`. The old name still works, because the standard library keeps it around as an alias. Since v1.3.0, the alias is deprecated, and using it gives the warning `'StringSlice' is deprecated, use 'StringSpan' instead`.
 
 ```mojo
-# Mojo standard library
+# Mojo standard library (v1.2.0)
 # https://github.com/modular/modular/blob/main/Mojo/stdlib/std/collections/string/string_span.mojo
 
 comptime StringSlice = StringSpan
@@ -840,18 +837,15 @@ around it.
 
 :::
 
-::: info characters vs code points
+::: background Why Mojo avoids the word "character"
 
-Do you know that in early versions of Mojo, we use "characters" (`Char` type) to
-stand for a meaningful unit of text corresponding to a single Unicode code
-point? However, in the latest versions of Mojo, it is changed to "code points"
-(`Codepoint` type) to refer to the same concept. This change is made to align
-with the Unicode terminology because a character can also be composed of
-multiple code points, such as "grapheme clusters".
+Mojo has changed both the name of one step through a string and its size.
 
-You can read more about this change in the article
-[Unicode Text Segmentation](https://www.unicode.org/reports/tr29/) and
-[PR #3988: String, ASCII, Unicode, UTF, Graphemes](https://github.com/modular/modular/pull/3988).
+Mojo v25.1 (February 2025) added a type called `Char`, which, in the words of the changelog, "represents a single Unicode character", and a method `chars()` to iterate over a string. Six weeks later, Mojo v25.2 renamed it to `Codepoint`, "to better capture its intended purpose of storing a single Unicode codepoint", and `chars()` became `codepoints()`. The problem was the word "character": a code point is not always what a reader sees as one character, as you will see in Section [Grapheme clusters](#grapheme-clusters).
+
+Also in February 2025, a community member opened [PR #3988: String, ASCII, Unicode, UTF, Graphemes](https://github.com/modular/modular/pull/3988), a proposal on how Mojo strings should deal with bytes, code points, and grapheme clusters. Note that this is a discussion, not a decision. As of January 2027, the pull request is still open.
+
+Mojo v1.0.0b1 (May 2026) added grapheme clusters: `graphemes()`, `count_graphemes()`, and the `[grapheme=...]` indexing. Mojo v1.0.0 then made them the default, so that `for c in my_string:` "produces what a user perceives as a single 'character' on screen". The changelog lists this among its highlights, under "Correct by default, even at the cost of convenience". Code points and bytes are still there, but you have to ask for them by name, e.g., `s.codepoints()` and `s.bytes()`.
 
 :::
 
@@ -876,7 +870,7 @@ def main():
 :::
 
 ```console
-error: `len(String/StringSlice)` is not supported because Mojo strings are UTF-8 encoded, so a single length is ambiguous: it could mean the number of UTF-8 bytes, the number of Unicode code points, or the number of user-visible characters (grapheme clusters). Use `s.byte_length()` or `len(s.bytes())` for the number of UTF-8 bytes, `len(s.codepoints())` for Unicode code points, or `len(s.graphemes())` for grapheme clusters.
+error: `len(String/StringSpan)` is not supported because Mojo strings are UTF-8 encoded, so a single length is ambiguous: it could mean the number of UTF-8 bytes, the number of Unicode code points, or the number of user-visible characters (grapheme clusters). Use `s.byte_length()` or `len(s.bytes())` for the number of UTF-8 bytes, `len(s.codepoints())` for Unicode code points, or `len(s.graphemes())` for grapheme clusters.
     print(len(s))
           ^~~
 ```
@@ -1045,7 +1039,9 @@ To get the last byte of a string, write `s[byte=s.byte_length() - 1]`.
 
 Many methods of Python's `str` work the same way in Mojo, such as `upper()`, `strip()`, `split()`, `startswith()` and `endswith()`. Since v1.2.0, the edge cases of `startswith()` and `endswith()` also match Python's, e.g., an empty prefix or a negative start position. A tuple of prefixes is still not accepted.
 
-Python's `isspace()` is called `is_ascii_whitespace()` in Mojo. The old name still works, but it gives a deprecation warning.
+Python's `isspace()` is called `is_ascii_whitespace()` in Mojo. The old name was removed in v1.3.0.
+
+Be careful with `find()` and `rfind()`. In Python, they return `-1` if the substring is not found. Since v1.3.0, Mojo returns an `Optional[Int]` instead, which holds either the position or nothing. A check such as `s.find(x) == -1` still compiles, but it is never true. Write `if case .some(i) = s.find(x):` instead, which we will see in Section [`if case` statement](../basic/matching#if-case-statement) of Chapter Pattern matching.
 
 :::
 
@@ -1146,12 +1142,7 @@ Yes, just be more specific about what you want to do. In Mojo, the term
 counting, or iterating, Mojo uses more explicit terms like "bytes", "code
 points" or "grapheme clusters".
 
-In the old versions of Mojo, there is a `Char` type that represents a single
-code point, but it is deprecated in the latest versions because it leads to
-confusion. Some people may think that it is a grapheme cluster, some may think
-that it is a code point, the rest may think that it is a ASCII character (`char`
-in C). Thus, from Mojo v25.1, the `Char` type is replaced by the `Codepoint`
-type, which is more explicit and clear.
+Old versions of Mojo had a `Char` type that represented a single code point. It was added in Mojo v25.1 and renamed to `Codepoint` in v25.2 (see the box under Section [Which unit are you iterating over?](#which-unit-are-you-iterating-over)). The old name could lead to confusion: some people may think that it is a grapheme cluster, some may think that it is a code point, the rest may think that it is an ASCII character (`char` in C). `Codepoint` is more explicit and clear.
 
 :::
 
@@ -1244,15 +1235,13 @@ The following example shows how `"abc"` is stored in the memory as a Mojo's
 `String` type. Note that "a", "b", and "c" are of the same code in ASCII and
 Unicode, and each of them is represented by one byte in UTF-8 encoding.
 
-```console
-# Mojo Miji - Data types - Internal representation of String "abc"
-                    ┌──────────┬──────────┬──────────┐
-Character           │    a     │     b    │     c    │
-                    ├──────────┼──────────┼──────────┤
-Unicode code point  │   97     │    98    │    99    │
-                    ├──────────┼──────────┼──────────┤
-In memory (binary)  │ 00111101 │ 00111101 │ 00111101 │
-                    └──────────┴──────────┴──────────┘
+```memory
+title: `"abc"` takes three bytes, one per character
+
+[block]
+Character          | a | b | c
+Unicode code point | 97 | 98 | 99
+In memory (binary) | 01100001 | 01100010 | 01100011
 ```
 
 Remember that, in the rules, "a valid UTF-8 character must starts with `0` for
@@ -1271,33 +1260,31 @@ characters in total: 2 Chinese characters, 6 Latin letters with or without
 signs, 1 Emoji, and 1 national flag (on some devices, this may not shown
 correctly but instead two letters).
 
-However, they requires more than 10 bytes to be stored in the memory. Actually,
-it might be more complicated than you may have thought. Let's take a look at the
-internal representation of this string in Mojo in the following graphic:
+However, they require more than 10 bytes to be stored in the memory. Actually, it might be more complicated than you may have thought. Let's take a look at the internal representation of this string in Mojo. It takes 26 bytes, so we split it into two figures, one for "你好shìjiè" and one for "😀🇨🇳":
 
-```console
-# Mojo Miji - Data types - Internal representation of String "你好shìjiè😀🇨🇳"
-                        ┌────────────────────────────────┬────────────────────────────────┬──────────┬──────────┬─────────────────────┬──────────┬──────────┬─────────────────────┬───────────────────────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────┐
-Grapheme cluster        │                你              │               好               │    s     │    h     │          ì          │    j     │    i     │          è          │                    😀                     │                                          🇨🇳                                           │
-                        ├────────────────────────────────┼────────────────────────────────┼──────────┼──────────┼─────────────────────┼──────────┼──────────┼─────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┬───────────────────────────────────────────┤
-Code point (readable)   │                你              │               好               │    s     │    h     │          ì          │    j     │    i     │          è          │                    😀                     │                   🇨                      │                   🇳                      │
-                        ├────────────────────────────────┼────────────────────────────────┼──────────┼──────────┼─────────────────────┼──────────┼──────────┼─────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┤
-Unicode (hex)           │               U+4F60           │              U+597D            │  U+0073  │  U+0068  │       U+00EC        │  U+006A  │  U+0069  │        U+00E8       │                 U+1F600                   │                 U+1F1E8                   │                 U+1F1F3                   │
-                        ├──────────┬──────────┬──────────┼──────────┬──────────┬──────────┼──────────┼──────────┼──────────┬──────────┼──────────┼──────────┼──────────┬──────────┼──────────┬──────────┬──────────┬──────────┼──────────┬──────────┬──────────┬──────────┼──────────┬──────────┬──────────┬──────────┤
-Byte view (decimal)     │   228    │    189   │   160    │   229    │   165    │    189   │   115    │   104    │   195    │    172   │    106   │    105   │    195   │    168   │   240    │   159    │   152    │   128    │   240    │    159   │    135   │    168   │    240   │    159   │    135   │    179   │
-                        ├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
-Bit (binary)            │ 11100100 │ 10111101 │ 10100000 │ 11100101 │ 10100101 │ 10111101 │ 01110011 │ 01101000 │ 11000011 │ 10101100 │ 01101010 │ 01101001 │ 11000011 │ 10101000 │ 11110000 │ 10011111 │ 10011000 │ 10000000 │ 11110000 │ 10011111 │ 10000111 │ 10101000 │ 11110000 │ 10011111 │ 10000111 │ 10110011 │
-                        └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+```memory
+title: `"你好shìjiè"`: 8 characters in 14 bytes
+
+[block]
+Grapheme cluster | 你 {cols=3} | 好 {cols=3} | s | h | ì {cols=2} | j | i | è {cols=2}
+Code point       | 你 {cols=3} | 好 {cols=3} | s | h | ì {cols=2} | j | i | è {cols=2}
+Unicode (hex)    | U+4F60 {cols=3} | U+597D {cols=3} | U+0073 | U+0068 | U+00EC {cols=2} | U+006A | U+0069 | U+00E8 {cols=2}
+Byte (decimal)   | 228 | 189 | 160 | 229 | 165 | 189 | 115 | 104 | 195 | 172 | 106 | 105 | 195 | 168
+```
+
+```memory
+title: `"😀🇨🇳"`: 2 characters in 12 bytes
+
+[block]
+Grapheme cluster | 😀 {cols=4} | 🇨🇳 {cols=8}
+Code point       | 😀 {cols=4} | 🇨 (C) {cols=4} | 🇳 (N) {cols=4}
+Unicode (hex)    | U+1F600 {cols=4} | U+1F1E8 {cols=4} | U+1F1F3 {cols=4}
+Byte (decimal)   | 240 | 159 | 152 | 128 | 240 | 159 | 135 | 168 | 240 | 159 | 135 | 179
 ```
 
 Okay, let's explain it from the bottom to the top.
 
-- **Byte (binary)**: This row shows the sequence of bytes in the memory, which
-  is a contiguous sequence of `UInt8` values. Each byte is represented by 8 bits
-  (0s and 1s).
-- **Byte view (decimal)**: This row shows the decimal values of each byte, which
-  are the `UInt8` values in the memory. For example, the first byte is `228`,
-  which is `11100100` in binary.
+- **Byte (decimal)**: This row shows the sequence of bytes in the memory, which is a contiguous sequence of `UInt8` values, written in decimal. For example, the first byte is `228`, which is `11100100` in binary. You can see all 26 bytes in binary in the next section.
 - **Unicode (hex)**: This row shows the Unicode code points of each character in
   hexadecimal format. You can see that each Unicode is composed of one or more
   bytes from below. The mapping from bytes to Unicode code points is determined
@@ -1385,11 +1372,11 @@ A `String` in Mojo is 24 bytes big on a 64-bit machine, no matter how long the
 text is. Those 24 bytes are three machine words, and depending on the situation
 they are used in one of three different ways:
 
-| Form         | When it is used                             | What the 24 bytes hold                           | Any memory allocated? |
-| ------------ | ------------------------------------------- | ------------------------------------------------ | --------------------- |
-| **Inline**   | The text is at most 23 bytes long           | The text itself, plus its length                 | No                    |
-| **Constant** | The text comes from a string literal        | Where the letters sit in your compiled program   | No                    |
-| **Owned**    | After the string has been modified or grown | Where the letters sit on the heap, plus capacity | Yes                   |
+| Form         | When it is used                                                       | What the 24 bytes hold                           | Any memory allocated? |
+| ------------ | --------------------------------------------------------------------- | ------------------------------------------------ | --------------------- |
+| **Inline**   | The text is built or changed at run time and is at most 23 bytes long | The text itself, plus its length                 | No                    |
+| **Constant** | The text comes from a string literal                                  | Where the letters sit in your compiled program   | No                    |
+| **Owned**    | The text is built or changed at run time and is longer than 23 bytes  | Where the letters sit on the heap, plus capacity | Yes                   |
 
 The **inline** form is the one we met in Chapter
 [Structs](../basic/structs#memory-layout-of-struct): a short string simply lives
@@ -1401,10 +1388,45 @@ The **constant** form is the one we demonstrated at the beginning of this
 chapter, in Section [String literals and String](#string-literals-and-string): a
 `String` built from a literal just remembers where the letters already are.
 
-The **owned** form is the one that most closely matches what a Python `str`
-does. Note that Mojo only moves into this form when it has to, that is, when you
-modify the string. This is why `var a = "Hello"` costs nothing, while
-`a += ", world!"` is where the real work happens.
+The **owned** form is the one that most closely matches what a Python `str` does. Note that Mojo only leaves the constant form when it has to, that is, when you change the string. This is why `var a = "Hello"` costs nothing, while `a += ", world!"` is where the real work happens: the letters are copied into the inline form, or, if the text is longer than 23 bytes, into a new block on the heap.
+
+The following figure shows the three forms. The addresses come from one run on Mojo v1.3.0 and change from run to run.
+
+```memory
+title: Three ways a `String` uses its 24 bytes
+
+[stack] inline: `a` after `var a = String("Hi")` and `a += "!"`
+Byte    | 0 | 1 | 2 | 3 to 22 | 23
+Meaning | H | i | ! | room for more text | flags and length
+Value   | 0x48 | 0x69 | 0x21 | | 0x83 {.hl}
+
+[stack] constant: `c` after `var c = String("Hi")`
+Word    | 0 | 1 | 2
+Meaning | address of the text | length | flags, no capacity
+Value   | 143804140 {#cp} | 2 | 0x2000000000000000 {.hl}
+
+[block] the literal `"Hi"` in the data of the program
+Character | H {#ch} | i | NUL
+Address   | 143804140 | 143804141 | 143804142
+
+[stack] owned: `b` after `var b = String("Yuhao Zihong Mengzexianke")` and `b += "!"`
+Word    | 0 | 1 | 2
+Meaning | address of the text | length | flags and capacity
+Value   | 100f6c008 {#bp} | 26 | 0x4000000000000007 {.hl}
+
+[heap] the text, with room for 56 bytes
+Character | Y {#bh} | u | h | ... | ! | (free)
+Address   | 100f6c008 | 100f6c009 | 100f6c00a | ... | 100f6c021 | ...
+
+cp -> ch
+bp -> bh
+```
+
+The top byte of the 24 bytes, i.e., the highest byte of the third word, holds the flags that tell the forms apart:
+
+- In the inline form, it is `0x83`. The flag `0x80` says "inline", and the lowest five bits hold the length, `3`. The other 23 bytes are room for the text.
+- In the constant form, it is `0x20`, a flag that says the text is followed by a zero byte (`NUL`). The first word points into the data of your program, where the compiler put the letters of the literal. Nothing is allocated, so there is no capacity.
+- In the owned form, it is `0x40`, a flag that says the text is in a reference-counted block on the heap. This means that a copy of the `String` shares the block, and the bytes are copied only when one of the two is changed. The rest of the third word is the capacity in units of 8 bytes: `7`, i.e., 56 bytes for a text of 26 bytes.
 
 ::: info Further reading
 
@@ -1415,9 +1437,9 @@ walks through the layout byte by byte.
 
 :::
 
-::: details How `String` got to this shape
+::: background How `String` got to this shape
 
-Earlier editions of this chapter opened with a warning that everything you were about to read might change next month. That warning has been retired: the Mojo API has been stable since **v1.0.0**. Later releases only made small changes to `String` (v1.2.0 made `StringSpan` read-only and renamed `isspace()`). What follows is the trail it left, in case you meet older code or older writing about Mojo.
+Earlier editions of this chapter opened with a warning that everything you were about to read might change next month. That warning has been retired: the Mojo API has been stable since **v1.0.0**. Later releases only made small changes to `String`: v1.2.0 made `StringSpan` read-only and renamed `isspace()`, and v1.3.0 removed the old name and made `find()` return an `Optional`. What follows is the trail it left, in case you meet older code or older writing about Mojo.
 
 For years `String` was the most argued-over type in the language. Should a
 string be a sequence of bytes, of code points, or of grapheme clusters? Should
@@ -1431,7 +1453,6 @@ is the first of them:
 
 - [Proposal on fixing simple literals](https://github.com/modular/modular/blob/main/Mojo/proposals/fixing-simple-literals.md),
   which explains why a string literal turns into a `String` at run time.
-- [PR #3988: String, ASCII, Unicode, UTF, Graphemes](https://github.com/modular/modular/pull/3988),
-  the long discussion behind the byte-based design this chapter describes.
+- [PR #3988: String, ASCII, Unicode, UTF, Graphemes](https://github.com/modular/modular/pull/3988), a long discussion of the same questions. It is a proposal by a community member, still open as of January 2027.
 
 :::

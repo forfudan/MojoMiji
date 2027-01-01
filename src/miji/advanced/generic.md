@@ -162,7 +162,7 @@ But in the code above, the requirements are specified in **English**, which is n
 
 ::: warning No fields in traits
 
-As of Mojo v1.2.0, you cannot define a field in a trait. If you try, the compiler reports `traits do not support 'var' fields; use 'comptime' to declare associated types`. Thus, a trait lists methods (it can also hold `comptime` members, which we do not cover here).
+As of Mojo v1.3.0, you cannot define a field in a trait. If you try, the compiler reports `traits do not support 'var' fields; use 'comptime' to declare associated types`. Thus, a trait lists methods (it can also hold `comptime` members, which we do not cover here).
 
 That explains why, in our example, we have to define a method `get_name()` in the trait and in all structs. It is because we cannot use `animal.name` directly in the generic function.
 
@@ -326,13 +326,15 @@ def main() raises:
     who_says_what(wia)
 ```
 
-::: tip Implicit trait conformance before Mojo v25.5
-
 In the code in `src/advanced/generic/favorite_food_with_trait.mojo`, we explicitly put the trait name `Animal` in the parentheses after the struct name, like `struct Cat(Animal):`, `struct Bird(Animal):`, `struct Human(Animal):`. This is called **explicit conformance**. It means that the `Cat` struct explicitly declares that it conforms to the `Animal` trait.
 
-In historical Mojo versions before v25.5, explicit conformance was **optional**. You could also write the struct without explicitly declaring the trait, like `struct Cat:`, `struct Bird:`, and `struct Human:`. If a struct implemented all the methods defined in the `Animal` trait, the Mojo compiler would **automatically** add the trait information to the struct for you. This is called **implicit conformance**.
+::: background Why conformance became explicit
 
-Mojo v25.4 deprecated implicit conformance with a warning, and Mojo v25.5 removed it. Now, if you write `struct Cat:` and pass a `Cat` to `who_says_what()`, the compiler reports `argument type 'Cat' does not conform to trait 'Animal'`.
+In Mojo versions before v25.5, naming the trait after the struct name was optional. You could also write `struct Cat:`, `struct Bird:`, and `struct Human:`. If a struct had all the methods of the `Animal` trait, the compiler added the conformance for you. This is called **implicit conformance**, and it is close to how a `typing.Protocol` works in Python.
+
+The design proposal [Trait Composition](https://github.com/modular/modular/blob/main/Mojo/proposals/trait_composition.md) explains what implicit conformance was mostly used for. Mojo could not yet write `Copyable & Comparable`, so the standard library defined empty traits that only combined other traits, e.g., `trait _CopyableComparable(Copyable, Comparable): ...`, and let types conform to them implicitly. A survey on March 11, 2025 found that "out of 161 instances of implicit conformances, 117 were found to be empty traits". The proposal calls implicit conformance "a workaround for trait composition", and expects the `&` operator to "facilitate the future removal of implicit conformance".
+
+That is the order in which it happened. Mojo v25.3 added `&`, which you will see in Section [Use multiple traits for one type in functions](#use-multiple-traits-for-one-type-in-functions). Mojo v25.4 deprecated implicit conformance, and its [release notes](https://mojolang.org/releases/v0.25.4/) advise you to "replace empty, non-load-bearing traits with trait compositions". Mojo v25.5 removed it. Now, if you write `struct Cat:` and pass a `Cat` to `who_says_what()`, the compiler reports `argument type 'Cat' does not conform to trait 'Animal'`.
 
 :::
 
@@ -528,7 +530,7 @@ def main() raises:
 
 Note that we do not need to define the `mysterious_number()` function anymore, because it is now combined into the `who_says_what()` function. The output is identical to the previous example.
 
-::: tip Combining traits before Mojo v25.3
+::: background How `Comparable` changed shape
 
 Before Mojo v25.3, combining multiple traits *ad hoc* in a type parameter declaration was not possible. You had to first declare a new trait that combines all the required methods from the other traits. For example, the built-in `Comparable` trait **was** defined as:
 
@@ -547,6 +549,8 @@ trait Comparable(
 
 From Mojo v25.3, you can use the `&` operator to combine multiple traits in a type parameter declaration, which is more concise and readable.
 
+The design proposal [Trait Composition](https://github.com/modular/modular/blob/main/Mojo/proposals/trait_composition.md) explains the choice of `&`. A type must meet the requirements of all the traits at once, so "a 'conjunction' related operator is more appropriate". The proposal rejected `and`, which short-circuits in ordinary code, and a plain comma, which already separates parameters. There is no `|` for traits either: a type that satisfies `T1 | T2` "may not satisfy either `T1` or `T2` in whole", so there is not much one could do with it.
+
 Due to this change, from Mojo v25.4, the built-in `Comparable` trait became a trait alias of the combined traits:
 
 ```mojo
@@ -556,10 +560,10 @@ alias Comparable = EqualityComparable & LessThanComparable & GreaterThanComparab
 """A type which can be compared with other instances of itself."""
 ```
 
-Note that, from Mojo v0.25.7, `Comparable` is no longer a trait alias of the combined traits, but a standalone, regular trait. In Mojo v1.2.0, it inherits from the `Equatable` trait (formerly `EqualityComparable`) and provides default implementations for three of its four methods:
+Note that, from Mojo v0.25.7, `Comparable` is no longer a trait alias of the combined traits, but a standalone, regular trait. In Mojo v1.3.0, it inherits from the `Equatable` trait (formerly `EqualityComparable`) and provides default implementations for three of its four methods:
 
 ```mojo
-# Mojo v1.2.0 standard library
+# Mojo v1.3.0 standard library
 # Mojo/stdlib/std/builtin/comparable.mojo
 # Some code omitted for brevity
 trait Comparable(Equatable):
@@ -575,6 +579,8 @@ trait Comparable(Equatable):
     def __ge__(self, rhs: Self) -> Bool:
         return not self < rhs
 ```
+
+Mojo v0.25.7 also removed four of the traits that each stood for one operator, such as `LessThanComparable`. The [release notes](https://mojolang.org/releases/v0.25.7/) give the reason in one line: "It is extremely rare that a type would only implement one of these, so one can just use `Comparable` instead."
 
 :::
 
@@ -891,7 +897,7 @@ The Mojo developers cannot write a separate `abs()` function for every type of n
 First, it provides a built-in trait called `Absable`, which requires the type to implement the dunder method `__abs__()` that returns the absolute value (or magnitude, distance from zero) of the number. A simple illustration of the `Absable` trait is as follows:
 
 ```mojo
-# Mojo v1.2.0 standard library
+# Mojo v1.3.0 standard library
 # Mojo/stdlib/std/math/math.mojo
 # Some code omitted for brevity
 trait Absable:
@@ -902,7 +908,7 @@ trait Absable:
 Then, it provides a built-in function `abs()` that takes any type that conforms to the `Absable` trait and calls the `__abs__()` method to get the absolute value. A simple illustration of the `abs()` function is as follows:
 
 ```mojo
-# Mojo v1.2.0 standard library
+# Mojo v1.3.0 standard library
 # Mojo/stdlib/std/math/math.mojo
 # Some code omitted for brevity
 def abs[T: Absable](value: T) -> T:
@@ -912,7 +918,7 @@ def abs[T: Absable](value: T) -> T:
 Finally, it defines the dunder method `__abs__()` in each type that supports a model of absolute value. For example, `Int` is an alias of `Scalar[DType.int]` (see Chapter [Types](../basic/types.md)), and the `SIMD` type conforms to the `Absable` trait as follows:
 
 ```mojo
-# Mojo v1.2.0 standard library
+# Mojo v1.3.0 standard library
 # Mojo/stdlib/std/simd.mojo
 # Some code omitted for brevity
 struct SIMD[dtype: DType, length: SIMDLength](
@@ -1083,7 +1089,7 @@ Below is a table summarizing the most common dunder methods, the operators they 
 | `__truediv__()`                            |                | `/`               | Division                           |
 | `__floordiv__()`                           |                | `//`              | Floor division                     |
 | `__mod__()`                                |                | `%`               | Modulus                            |
-| `__pow__()`                                | `Powable`      | `**`              | Power                              |
+| `__pow__()`                                |                | `**`              | Power                              |
 | `__gt__()`                                 | `Comparable`   | `>`               | Greater than                       |
 | `__ge__()`                                 | `Comparable`   | `>=`              | Greater than or equal to           |
 | `__lt__()`                                 | `Comparable`   | `<`               | Less than                          |
@@ -1095,6 +1101,6 @@ Below is a table summarizing the most common dunder methods, the operators they 
 | `__init__(out self, *, copy: Self)`        | `Copyable`     | `y = x.copy()`    | Copy the value to another variable |
 | `__init__(out self, *, deinit move: Self)` | `Movable`      | `y = x^`          | Move the value to another variable |
 
-An operator works as soon as you define its dunder method, even if your struct does not declare the trait. The trait only matters when your type is passed to generic code. For example, `**` works with `__pow__()` alone, but the built-in function `pow()` requires the type to conform to `Powable`. The exception is `!=`: if your struct defines only `__eq__()`, then `==` works but `!=` does not, because the default `__ne__()` comes from the `Equatable` trait.
+An operator works as soon as you define its dunder method, even if your struct does not declare the trait. The trait only matters when your type is passed to generic code. For example, `<` works with `__lt__()` alone, but the built-in function `sort()` can sort a list of your type without a comparison function only if the type conforms to `Comparable`. The exception is `!=`: if your struct defines only `__eq__()`, then `==` works but `!=` does not, because the default `__ne__()` comes from the `Equatable` trait.
 
 Note that `y = x` copies the value only if the type conforms to the `ImplicitlyCopyable` trait. For a type that is only `Copyable`, you have to write `y = x.copy()`.

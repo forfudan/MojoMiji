@@ -1092,12 +1092,12 @@ So we write `var triangle = Triangle(3, 4, 5)` and `var invalid_triangle = Trian
 The next error message is about the try-except statement:
 
 ```console
-error: expected ':' after 'except'
+error: use of unknown declaration 'ValueError'
     except ValueError as e:
-                      ^
+           ^~~~~~~~~~
 ```
 
-The reason is simple: Mojo does not support the `as` keyword in the `except` clause. So we change the line to:
+We have just seen the reason: Mojo has no `ValueError`. Since Mojo v1.3.0, the form `except T as e` itself is fine, so we could write `except Error as e:`. Because `Error` is the only type of error that our code raises, we can also leave out the type and write `except e:`, which catches any error. We will discuss typed `except` clauses in Chapter [Error handling and raises](../basic/errors). So we change the line to:
 
 ```mojo
 except e:
@@ -1213,7 +1213,7 @@ def main() raises:
 ```output mojo
 Creating a valid triangle with sides 3, 4, and 5:
 Triangle(a=3.0, b=4.0, c=5.0)
-Area: 6.000000000005082
+Area: 6.0
 Perimeter: 12.0
 
 Creating an invalid triangle with sides 1, 2, and 3:
@@ -1316,8 +1316,6 @@ Error: The lengths of sides do not form a valid triangle.
 Compiling and running the code with `pixi run mojo src/move/triangle.mojo`
 generates no error messages.
 
-You may notice that the area is `6.000000000005082` in Mojo but `6.0` in Python. In Mojo, `x ** 0.5` is not exactly rounded, so the result is a tiny bit off. If you need a square root, use `sqrt()` from `std.math`, which gives exactly `6.0`.
-
 This example is more complex than the previous ones, you may need some more time
 and effort to understand and adapt to the differences between Python and Mojo.
 But it is a good starting point to learn how to write Mojo code and how to use
@@ -1335,13 +1333,13 @@ example.
 | Attributes                         | No declaration needed     | Declared in struct definition with keyword `var`                |
 | Argument of the type itself        | `self`                    | `self`, but following the keyword `out`                         |
 | Parameter vs argument in docstring | `Parameters` in docstring | `Args` in docstring                                             |
-| Exception classes                  | Several built-in classes  | `Error` is the only built-in exception class                    |
+| Exception classes                  | Several built-in classes  | A few (`Error`, `IOError`, …), no `ValueError`                  |
 | New variables                      | Created by assignment     | Declared with the keyword `var`                                 |
 | Functions that raise errors        | No marker needed          | Marked with the keyword `raises`                                |
 | `print()` calls                    | `__str__()` method        | The trait `Writable` (default output, or your own `write_to()`) |
 | `__str__()` is used for            | `print()` and `str()`     | Nothing, it is an ordinary method                               |
 | Trait names                        | Not applicable            | Must be explicitly included in the struct signature             |
-| `as` in except statement           | Supported                 | Not supported                                                   |
+| `as` in except statement           | Supported                 | Supported since v1.3.0 (`except Error as e`)                    |
 
 :::
 

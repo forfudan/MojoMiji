@@ -26,7 +26,7 @@ This chapter covers the following topics:
 - Pattern matching: `match`-`case` statement
 - The `for` loops
 - The `while` loops
-- Other keywords: `break`, `continue`, etc
+- Other keywords: `break`, `continue`, `guard`, etc
 - Iteration, iterables, and iterators
 - Exercises
 
@@ -561,7 +561,7 @@ The syntax is the same as in Python:
 - `_` is the **wildcard**. It matches anything, so it works like the `else` of an `if`-`elif` chain. Put it last.
 - Only the first matching case runs. There is no "fall through" to the next case.
 
-Note that `respond()` returns a `String`, so every possible input must lead to a `return`. Without the `case _`, the compiler stops with the error `return expected at end of function with results`, just as with the non-exhaustive `if`-`elif` chain in Section [Non-exhaustive conditionals](#non-exhaustive-conditionals).
+Note that `respond()` returns a `String`, so every possible input must lead to a `return`. Without the `case _`, the compiler warns `'match' is not exhaustive; add a '_' case` and then stops with the error `return expected at end of function with results`, just as with the non-exhaustive `if`-`elif` chain in Section [Non-exhaustive conditionals](#non-exhaustive-conditionals).
 
 ---
 
@@ -607,14 +607,14 @@ This one line actually does two things:
 
 The `match` statement extends this idea. A name in a pattern matches anything, and it **binds** that part of the value to the name, so that you can use it in the block of the case. The only difference from `var` is that the name is read-only. For example, `case (0, y):` matches any tuple of two values whose first value is `0`, and it binds the second value to `y`.
 
-You can also add an `if` condition after a pattern. This is called a **guard**: the case only matches if the condition is also true.
+You can also add an `if` condition after a pattern. Such a case is called a **conditional case**: it matches only if the pattern matches and the condition is also true. If the condition is false, Mojo goes on to try the next case. Python and Rust call this condition a "guard". In this Miji, we do not use that word for it, because Mojo has a separate `guard` statement (see Section [`guard` statement](../basic/matching#guard-statement) of Chapter Pattern matching).
 
 The next example matches a pair of coordinates `(px, py)`:
 
 ::: code-group
 
 ```mojo
-# src/basic/control/match_tuples_and_guards.mojo
+# src/basic/control/match_tuples_and_conditional_cases.mojo
 def where_is(px: Int, py: Int) -> String:
     match (px, py):
         case (0, 0):
@@ -646,7 +646,7 @@ somewhere else
 ```
 
 ```python
-# src/basic/control/match_tuples_and_guards.py
+# src/basic/control/match_tuples_and_conditional_cases.py
 def where_is(px: int, py: int) -> str:
     match (px, py):
         case (0, 0):
@@ -682,17 +682,13 @@ somewhere else
 
 :::
 
-In the case `(0, y)`, the first value must be `0`, and the second value can be anything; it is bound to the name `y`. In the case `(x, y) if x == y`, both values are bound, and the guard checks that they are equal.
+In the case `(0, y)`, the first value must be `0`, and the second value can be anything; it is bound to the name `y`. In the conditional case `(x, y) if x == y`, both values are bound, and the condition checks that they are equal.
 
 Note that a tuple pattern must have as many parts as the value. In Python, `case (x, y):` simply does not match a tuple of three values, and Python goes on to the next case. In Mojo, the length of a tuple is part of its type, so this is a compile error: `cannot match value of 'Tuple[Int, Int, Int]' of 3 elements against a pattern with 2 elements`.
 
-::: warning Negative numbers and variables in a pattern
+::: warning Variables in a pattern
 
-Two things work differently from what you may expect.
-
-A negative number is not accepted as a pattern. `case -2:` gives `error: expression is not a valid match pattern; use '==' to compare against its value`. Write `case == -2:` instead. (Python accepts `case -2:`.)
-
-A plain name is always a new binding, never a comparison with an existing variable. In the code below, `case limit:` does not compare `n` with `limit`. It matches every value and binds it to a new name `limit`. To compare with a variable, write `case == limit:`.
+A plain name in a pattern works differently from what you may expect. It is always a new binding, never a comparison with an existing variable. In the code below, `case limit:` does not compare `n` with `limit`. It matches every value and binds it to a new name `limit`. To compare with a variable, write `case == limit:`.
 
 ```mojo
 var limit = 10
@@ -978,7 +974,7 @@ In Mojo, the `break` statement will only exit the **innermost** loop
 Python's behavior. Let's see an example:
 
 ```mojo
-# src/basic/control/break_and_else_statement_in_for_loop.mojo
+# src/basic/control/break_in_nested_loops.mojo
 def main():
     var my_list = [1, 2, 3, 4, 5]
     for i in my_list:
@@ -1049,6 +1045,25 @@ only the odd numbers are printed along with their squares.
 Note that, the `continue` keyword only skips some iterations of the loop, but
 not the entire loop. Therefore, the loop is still considered to have completed
 successfully, and the `else:` block is executed after the loop.
+
+Since v1.3.0, you can also write such a check with the `guard` statement. Instead of saying "if the number is even, skip it", it says "the number must be odd, or else skip this iteration". Python does not have such a statement, so you would write `if ...: continue` as above. Let's rewrite the example with the `guard` statement:
+
+```mojo
+# src/basic/control/guard_in_for_loop.mojo
+def main():
+    var my_list = [1, 2, 3, 4, 5]
+    for i in my_list:
+        guard i % 2 == 1 else: continue  # Skip even numbers
+        print(i, "*", i, "=", i * i)
+```
+
+```output mojo
+1 * 1 = 1
+3 * 3 = 9
+5 * 5 = 25
+```
+
+Note that the block after `else:` must leave the normal flow of the code, e.g., with `continue`, `break`, or `return`. When this block has only one statement, you can put it on the same line as `guard`, as in the example above. The `guard` statement is most useful with patterns, which we will discuss in Section [`guard` statement](../basic/matching#guard-statement) of Chapter Pattern matching.
 
 ### `range()` function
 
@@ -1860,13 +1875,13 @@ Since a iterator has a `__iter__()` method that returns itself, we say that
 **an iterator is also an iterable**. This is why you can also use a for loop to
 iterate over an iterator.
 
-::: tip Iterator protocol change in Mojo v1.0.0b1
+::: background Why a Mojo loop ends with an error
 
-Before Mojo v1.0.0b1, iterators were also required to implement a
-`__has_next__()` method, which returned a boolean indicating whether more
-elements were available. From v1.0.0b1 onward, `__has_next__()` has been
-removed, and `__next__()` now raises a `StopIteration` error to signal the end
-of the iteration.
+When Mojo v25.5 (August 2025) added the `Iterator` trait, an iterator needed two methods, `__next__()` and `__has_next__()`, and `__has_next__()` told the loop whether another element was left. The changelog said that this was based on Python's `Iterator`, "diverging slightly due to constraints present in Mojo today".
+
+Mojo v0.26.1 (January 2026) removed `__has_next__()`. Since then, `__next__()` raises a `StopIteration` error when there is nothing left, as in Python. The changelog gives three reasons: this "follows Python precedent better, is more convenient to implement, and can be a minor performance win in some cases."
+
+If you come from Python, you may wonder whether raising an error at the end of every loop is slow. According to the Mojo Manual, it is cheap. The page [Errors and error handling](https://mojolang.org/docs/manual/errors/) says that Mojo represents errors "as alternate return values from functions", and that "Mojo errors don't require expensive call stack unwinding, so their runtime overhead is as low as returning and checking an extra `Bool`."
 
 :::
 
@@ -2025,7 +2040,7 @@ to print more than 93 Fibonacci numbers, you will get an a wrong value for the
 We have discussed the integer overflow issue in Chapter
 [Data types](../basic/types#integer-overflow). If you really want to print more
 than 93 Fibonacci numbers, you can use the `BigInt` type, which is discussed in
-Chapter [Arbitrary-precision integers](../extend/decimo).
+Section [Compute with BigInt](../extend/decimo#compute-with-bigint) of Chapter [Arbitrary-precision numbers](../extend/decimo).
 
 To properly this issue, you can raise and error or print a warning message if
 the input number is greater than 93. For example, you can modify the

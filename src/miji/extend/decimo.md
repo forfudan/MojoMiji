@@ -1,74 +1,76 @@
 # Arbitrary-precision numbers
 
-As discussed in Chapter [Things that are different](../move/different.md) and Chapter
-[Data Types](../basic/types#integers), Mojo's built-in integer types are
-fixed-width integers, while Python's built-in `int` type is an
-arbitrary-precision integer. This means that you need to be careful when using
-Mojo's built-in integer types, as they can overflow and lead to unexpected
-results.
+> If both can be halved, halve them. If not, set down the numbers of the denominator and the numerator, subtract the smaller from the larger, and keep subtracting one from the other, to find their equal number.  
+> 可半者半之；不可半者，副置分母、子之數，以少減多，更相減損，求其等也。  
+> -- *Jiu-Zhang Suan-Shu 九章算術 (The Nine Chapters on the Mathematical Art)*
 
-Sometimes, you may still need to use arbitrary-precision integers or decimals in
-Mojo, especially for financial calculations or scientific computing where
-precision is crucial. During migrating my Python code to Mojo, I found that I
-need such numeric types, so I implemented them in the `decimo` package. The
-`decimo` package provides a comprehensive library for arbitrary-precision
-decimal and integer mathematics in Mojo.
+In Python, you rarely think about how big a number can be. The type `int` never overflows, `decimal.Decimal` keeps money exact to the cent, and `fractions.Fraction` keeps one third as one third. Mojo's built-in numbers are different. As we have seen in Chapter [Data types](../basic/types.md), `Int` and `Float64` are fixed-width types of 64 bits. They are fast, but an `Int` silently overflows, and a `Float64` silently rounds.
 
-This chapter will cover the following topics:
+In this chapter, we will use [Decimo](https://decimo.mojo-lang.com), a library of arbitrary-precision numbers written in pure Mojo, to get Python's behavior back when we need it. The chapter follows one thread: a fixed-width integer cannot hold every integer, so we need big integers; a binary number cannot hold 1/10 exactly, so we need decimal numbers; and a decimal number cannot hold 1/3 exactly, so we need fractions. Each step has a counterpart in Python:
 
-- [Overflow of integers](#overflow-of-integers)
-- [Inexact floating-point numbers](#inexact-floating-point-numbers)
-- [Decimo library](#decimo-library)
-- [Core types](#core-types)
+| Python               | Mojo with decimo                   | Section                             |
+| -------------------- | ---------------------------------- | ----------------------------------- |
+| `int`                | `BigInt`, or its alias `BInt`      | [Big integers](#big-integers)       |
+| `decimal.Decimal`    | `BigDecimal`, `BDec`, or `Decimal` | [Exact decimals](#exact-decimals)   |
+| `fractions.Fraction` | `Rational`, or `Frac`              | [Exact fractions](#exact-fractions) |
 
-## Overflow of integers
+This chapter covers the following topics:
 
-The built-in integral types in Mojo may overflow if the result of an operation
-exceeds the minimum or maximum value that the type can hold. Let's use a simple
-example to illustrate the overflow issue of integral types in Mojo:
+- How to install decimo in your project.
+- How to compute with big integers, and where Mojo divides integers differently from Python.
+- How to compute with exact decimal numbers, choose the precision, and round the results.
+- How to compute with exact fractions, and solve a system of linear equations without rounding errors.
+- How to choose a number type for your task.
 
-```mojo
+## Install decimo
+
+Decimo is published on the channel modular-community. To use it, make sure that the channel is in the `channels` list of your `pixi.toml`, and then add the package:
+
+```toml
+[workspace]
+channels = ["https://conda.modular.com/max", "https://repo.prefix.dev/modular-community", "conda-forge"]
+```
+
+```bash
+pixi add "decimo>=0.17.0,<0.18.0"
+```
+
+Version 0.17.0 is the release that works with Mojo v1.3.0. Pinning a range like this, rather than writing `decimo = "*"`, keeps a future release of the library from quietly breaking your project. The example project `my-first-mojo-project` already has decimo, and the code of this chapter is in its folder `src/extend/decimo`.
+
+## Big integers
+
+### Overflow of integers
+
+Recall from Section [Integer overflow](../basic/types.md#integer-overflow) of Chapter [Data types](../basic/types.md) that an `Int` wraps around when a result is too big for 64 bits. There is no error and no warning. Let's multiply two integers in Mojo and in Python:
+
+::: code-group
+
+```mojo norun
+# src/extend/decimo/int_overflow.mojo
+from decimo import BigInt
+
+
 def main():
-    var a = Int(1234567890123456789)
-    var b = Int(12)
+    var a = 1234567890123456789
+    var b = 12
     print(a, "*", b, "=", a * b)
+    print(a, "*", b, "=", BigInt(a) * BigInt(b))
+    print(a, "*", b, "=", BigInt(a * b))
 ```
 
 ```output mojo
 1234567890123456789 * 12 = -3631929392228070148
+1234567890123456789 * 12 = 14814814681481481468
+1234567890123456789 * 12 = -3631929392228070148
 ```
 
-This does not make any sense, two positive integers multiplied together should
-not yield a negative integer. The only reason is that the result of the
-multiplication (14814814681481481468) exceeds the maximum value that a 64-bit
-signed integer can hold (9223372036854775807).
-
-This error is quite common, yet detrimental. Why? Because it is not caught by
-the compiler or during the run time. You may never notice it if, for example, it
-is one of the ten thousands of intermediate steps in a long calculation.
-
-There are three ways to avoid this issue:
-
-1. Use even larger integer types, such as `Int128` or `Int256`, which can hold
-   larger values without overflow. However, this is not always useful, as these
-   types still have a maximum value.
-1. Add more checks in your code to ensure that the values do not exceed the
-   maximum value of the integer type you are using. This can be cumbersome and
-   error-prone, especially for complex calculations.
-1. Use an arbitrary-precision integer type that can hold any value without
-   overflow. This is the safest solution, but may be slower than using
-   fixed-width integers.
-
-Python chooses the third option. The built-in `int` type in Python is an
-arbitrary-precision integer type, which means it can hold any value without
-overflow. This is why you can run the above code in Python and get the correct
-result:
-
 ```python
+# src/extend/decimo/int_overflow.py
 def main():
     a = 1234567890123456789
     b = 12
     print(a, "*", b, "=", a * b)
+
 
 main()
 ```
@@ -77,388 +79,657 @@ main()
 1234567890123456789 * 12 = 14814814681481481468
 ```
 
-This kind of arbitrary-precision integer type is usually called a
-**"big integer"** or **"big number"**. It is a common feature in many
-programming languages, including Python, Java, and C#.
+:::
 
-If you want to use arbitrary-precision integers in Mojo, then you should
-implement your own big integer type or use a third-party library that provides
-such functionality. `decimo` is one such library that provides
-arbitrary-precision integers. We can re-write the above example using the
-`decimo.BigInt` type as follows:
+The first line of the Mojo output is wrong: the product of two positive integers is negative. This is because the true result, 14814814681481481468, is bigger than the maximum of `Int`, 9223372036854775807. The second line converts both numbers into `BigInt` before the multiplication, and it gives the same result as Python.
+
+The third line is a trap: `BigInt(a * b)` computes `a * b` first, as an `Int`, and only then converts the wrong result into a `BigInt`. This is the same mistake as in Section [Exercises on integer types](../basic/types.md#exercises-on-integer-types) of Chapter [Data types](../basic/types.md), where `Int128(x ** 5)` overflows before the conversion. Thus, always convert the numbers **before** the operation.
+
+### Compute with BigInt
+
+In the exercise of Chapter [Control flows](../basic/control.md#print-fibonacci-sequence), we printed the Fibonacci numbers with `Int`, and we had to stop at the 93rd one. Counting from F(0) = 0, the 94th number is F(93) = 12200160415121876738, which is bigger than the maximum of `Int`. With `BigInt`, we can drop this limit. The following function returns the n-th Fibonacci number:
+
+::: code-group
 
 ```mojo norun
+# src/extend/decimo/fibonacci_bigint.mojo
 from decimo import BigInt
 
 
+def fibonacci(n: Int) -> BigInt:
+    """Returns the n-th Fibonacci number, starting from F(0) = 0."""
+    var prev = BigInt(0)
+    var curr = BigInt(1)
+    for _ in range(n):
+        prev, curr = curr.copy(), prev + curr
+    return prev^
+
+
 def main():
-    var a = Int(1234567890123456789)
-    var b = Int(12)
-    print(a, "*", b, "=", BigInt(a) * BigInt(b))
-```
-
-This will give you the correct result:
-
-```console
-1234567890123456789 * 12 = 14814814681481481468
-```
-
-You can actually work on more extreme cases, for example, calculating the power
-of `a` to `b`:
-
-```mojo norun
-from decimo import BigInt
-
-def main() raises:
-    var a = Int(1234567890123456789)
-    var b = Int(12)
-    print(a, "**", b, "=", BigInt(a) ** BigInt(b))
-```
-
-When you run this code, you will get the following result:
-
-```console
-1234567890123456789 ** 12 = 12536598767934098837011289671595456457885541576391566217874996122697055512637259324480105568130484327376910432118088483145279663445798477902348851871108361672220924450351951840609761138957964307683784160819562366959121
-```
-
-## Inexact floating-point numbers
-
-We are living in a world of decimal numbers. Some theories suggest that the
-decimal system is more natural for humans, as we have ten fingers. However,
-computers are built on binary systems, which means they use base-2 numbers. This
-leads to some interesting challenges when it comes to representing decimal
-numbers in binary. More specifically, some decimal numbers cannot be represented
-exactly in binary, which leads to inexact floating-point numbers.
-
-Why would this happen? A quick answer is the following rule:
-
-"In a base-N system, fractions can be represented exactly if and only if the
-denominator of the fraction is a product of the prime factors of N."
-
-I am not going to provide a mathematical proof here. You can read
-[this page](https://en.wikipedia.org/wiki/Decimal_representation) if you are
-interested. This rule has the following implications:
-
-1. In base-10 (decimal) system, fractions can be represented exactly if and only
-   if the denominator is a product of the prime factors of 10, which are 2 and
-   5.
-1. In base-2 (binary) system, fractions can be represented exactly if and only
-   if the denominator is a product of the prime factors of 2, which is just 2
-   itself.
-
-This means that some finite decimal numbers cannot be represented exactly in
-binary. For example, the decimal number `0.1` is a fraction of `1/10`. Since the
-denominator `10` is a product of the prime factors `2` and `5`, it can be
-represented exactly in decimal. However, it cannot be represented exactly in
-binary due to the existence of the prime factor `5` in the denominator.
-
-If you want to store the decimal value `0.1` in the binary format, you can only
-approximate it. In binary, the decimal value `0.1` is represented as an infinite
-repeating fraction
-`0b0.00011001100110011001100110011001100110011001100110011...`, which cannot be
-represented exactly in a finite number of bits.
-
-This leads to rounding errors when you perform arithmetic operations with such
-numbers. Usually, the errors are very small and can be ignored in most cases.
-However, as the intermediate results accumulate, these errors can grow and lead
-to significant inaccuracies in the final result.
-
----
-
-On the other hand, floating-point numbers are represented in **fixed-width**
-binary formats. Thus, they also have a limited range and a limited precision:
-
-1. A limited range means that floating-point numbers can only represent a finite
-   set of values. For example, the `Float64` type in Mojo can represent numbers
-   from approximately `-1.7976931348623157e+308` to `1.7976931348623157e+308`.
-1. A limited precision means that floating-point numbers can only represent a
-   finite number of significant digits. For example, the `Float64` type in Mojo
-   can represent numbers with up to 15-17 significant digits. The larger the
-   number is, the fewer significant digits it can represent.
-
----
-
-These two factors combined lead to the inexactness of floating-point numbers.
-Let's use a simple example to illustrate the inexactness of floating-point
-numbers in Mojo:
-
-```mojo
-def main():
-    var a: Float64 = 1.23456789  # Cannot be represented exactly in binary
-    var b: Float64 = 3.1415926
-
-    print(
-        a, "* 10.0**8 =", a * 10.0**8
-    )  # The correct result should be 123456789.0
-    print(
-        b, "** 10 =", b**10
-    )  # The correct result should have around 70 digits after the decimal point
+    for n in [93, 94, 100]:
+        print("F(" + String(n) + ") =", fibonacci(n))
 ```
 
 ```output mojo
-1.23456789 * 10.0**8 = 123456788.99999999
-3.1415926 ** 10 = 93648.03150144957
+F(93) = 12200160415121876738
+F(94) = 19740274219868223167
+F(100) = 354224848179261915075
 ```
 
-The result suggests that the multiplication operation has lost some precision,
-and the result is not exact as expected.
+```python
+# src/extend/decimo/fibonacci_bigint.py
+def fibonacci(n: int) -> int:
+    """Returns the n-th Fibonacci number, starting from F(0) = 0."""
+    prev = 0
+    curr = 1
+    for _ in range(n):
+        prev, curr = curr, prev + curr
+    return prev
 
----
 
-Usually, we can ignore these small errors in most cases, as they are negligible
-compared to the magnitude of the numbers involved. However, in some cases, such
-as financial calculations or scientific computing, these errors can accumulate
-and lead to significant inaccuracies in the final result.
+def main():
+    for n in [93, 94, 100]:
+        print("F(" + str(n) + ") =", fibonacci(n))
 
-To avoid these issues, we can use arbitrary-precision decimal types that can
-represent decimal numbers exactly without rounding errors. The decimal types
-usually store the decimal numbers as a list of digits ranging from 0 to 9, along
-with a scale factor that indicates the position of the decimal point. It
-conducts arithmetic operations on the digits directly, just like how we do it in
-elementary school, which avoids the rounding errors caused by floating-point
-numbers.
 
-In Python, this decimal type is provided by the built-in `decimal` module as the
-`Decimal` type. In Mojo, you can use the `BigDecimal` type from the `decimo`
-package, which is an arbitrary-precision decimal type that can represent decimal
-numbers exactly without rounding errors. For example, the above example can be
-rewritten using the `decimo.BigDecimal` type as follows:
+main()
+```
+
+```output python
+F(93) = 12200160415121876738
+F(94) = 19740274219868223167
+F(100) = 354224848179261915075
+```
+
+:::
+
+The Mojo code is almost the same as the Python code. A `BigInt` works with the operators that you know, e.g., `+`, `-`, `*`, `//`, `%`, `**`, and the comparisons, and you can mix it with an `Int`, e.g., `curr + 1` or `curr > 100`.
+
+There is one difference: we write `curr.copy()` instead of `curr`. A `BigInt` keeps its digits on the heap, like a `List`, so Mojo does not copy it implicitly. We have discussed this in Section [Implicitly copy values](../basic/copy.md#implicitly-copy-values) of Chapter [Copy and move](../basic/copy.md). For the same reason, the function returns `prev^`, which moves the value out instead of copying it.
+
+### Division of integers
+
+Python has two kinds of division. `/` is the true division, which always gives a `float`, and `//` is the floor division, which rounds down to an integer. Mojo's `//` and `%` behave the same as Python's, for both `Int` and `BigInt`. However, Mojo's `/` does not:
+
+::: code-group
 
 ```mojo norun
-# src/extend/decimo/decimal_type.mojo
+# src/extend/decimo/integer_division.mojo
+from decimo import BigInt
+
+
+def main() raises:
+    var x = -7
+    var y = 2
+    print(x / y, x // y, x % y)
+
+    var a = BigInt(-7)
+    var b = BigInt(2)
+    print(a / b, a // b, a % b)
+    print(a.truncate_divide(b), a.truncate_modulo(b))
+```
+
+```output mojo
+-3 -4 1
+-3 -4 1
+-3 -1
+```
+
+```python
+# src/extend/decimo/integer_division.py
+def main():
+    x = -7
+    y = 2
+    print(x / y, x // y, x % y)
+
+
+main()
+```
+
+```output python
+-3.5 -4 1
+```
+
+:::
+
+::: warning Division of integers - Mojo vs Python
+
+In Python, `-7 / 2` gives the float `-3.5`. In Mojo, `/` between two integer values gives an integer, rounded toward zero, so `x / y` gives `-3` when `x` is `-7` and `y` is `2`. This is true for both `Int` and `BigInt`. Note that `print(-7 / 2)` with literals prints `-3.5`, because the compiler computes it at compile time, as we will see in Section [Inexact floating-point numbers](#inexact-floating-point-numbers). If you want the result `-3.5`, convert the numbers first, e.g., `Float64(x) / Float64(y)`, or use the types in the next sections.
+
+:::
+
+`//` rounds toward negative infinity, so `-7 // 2` is `-4`, and `-7 % 2` is `1`, as in Python. If you need the division that rounds toward zero, e.g., to port code from C, `BigInt` has the methods `truncate_divide()` and `truncate_modulo()`, which give `-3` and `-1`.
+
+### Exercises on big integers
+
+::: tip Exercise: the factorial of 100
+
+Write a function `factorial(n: Int) -> BigInt` that computes `n! = 1 * 2 * ... * n` with a loop. Print `100!` and its number of digits. You can get the number of digits with the method `number_of_digits()` of `BigInt`. Compare the result with `math.factorial(100)` in Python.
+
+:::
+
+::: details Answer
+
+```mojo norun
+# src/extend/decimo/factorial_exercise.mojo
+from decimo import BigInt
+
+
+def factorial(n: Int) -> BigInt:
+    """Returns n! = 1 * 2 * ... * n."""
+    var result = BigInt(1)
+    for i in range(2, n + 1):
+        result *= i
+    return result^
+
+
+def main():
+    var f = factorial(100)
+    print(f)
+    print("100! has", f.number_of_digits(), "digits")
+```
+
+```output mojo
+93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000
+100! has 158 digits
+```
+
+`result *= i` multiplies a `BigInt` by an `Int`, so we do not need to convert `i`. Decimo also has a method for this, `BigInt(100).factorial()`.
+
+:::
+
+## Exact decimals
+
+### Inexact floating-point numbers
+
+We live in a world of decimal numbers, but computers store a `Float64` in binary. A fraction can be written with finitely many digits in base N only if the prime factors of its denominator are also prime factors of N. For example, 1/10 is exact in base 10, because $10 = 2 \times 5$. However, it is not exact in base 2, because 2 does not have the factor 5. In binary, 0.1 is 0.000110011001100... with the digits repeating forever, so a `Float64` keeps only the nearest value that fits in 64 bits.
+
+The small errors show up as soon as we compute with such numbers:
+
+::: code-group
+
+```mojo norun
+# src/extend/decimo/float_inexactness.mojo
+def main():
+    var a = 0.1
+    var b = 0.2
+    print(a + b)
+    print(a + b == 0.3)
+```
+
+```output mojo
+0.30000000000000004
+False
+```
+
+```python
+# src/extend/decimo/float_inexactness.py
+def main():
+    a = 0.1
+    b = 0.2
+    print(a + b)
+    print(a + b == 0.3)
+
+
+main()
+```
+
+```output python
+0.30000000000000004
+False
+```
+
+:::
+
+Note that we put the numbers into variables. If you write `print(0.1 + 0.2)` in Mojo, it prints `0.3`, because `0.1 + 0.2` contains only literals, and the compiler computes it at compile time with arbitrary precision, before it converts the result into a `Float64`. We have seen the same effect in the answer in Section [Exercises on integer types](../basic/types.md#exercises-on-integer-types) of Chapter [Data types](../basic/types.md). Python does not do this, so `print(0.1 + 0.2)` in Python prints `0.30000000000000004`.
+
+### The BigDecimal type
+
+A decimal type stores the digits in base 10, together with the position of the decimal point. It computes with the digits as we do on paper, so 0.1 stays exactly 0.1. Python has the type `Decimal` in the module `decimal`. Decimo has the type `BigDecimal`, which also has the aliases `BDec` and `Decimal`:
+
+::: code-group
+
+```mojo norun
+# src/extend/decimo/decimal_basics.mojo
 from decimo import BigDecimal
 
 
 def main() raises:
-    var a = BigDecimal("1.23456789")
-    var b = BigDecimal("3.1415926")
+    var a = BigDecimal("0.1")
+    var b = BigDecimal("0.2")
+    print(a + b)
+    print(a + b == BigDecimal("0.3"))
 
-    print(
-        a, "* 10**8 =", a * BigDecimal("10") ** BigDecimal("8")
-    )  # The correct result should be 123456789.0
-    print(
-        b, "** 10 =", b.power(BigDecimal(10), precision=100)
-    )  # The correct result should have around 70 digits after the decimal point
+    var f = 0.1
+    print(BigDecimal.from_float_scalar(f))
+
+    var one = BigDecimal(1)
+    var three = BigDecimal(3)
+    print(one / three)
+    print(one.true_divide(three, precision=50))
 ```
 
-When you run this code, you will get the following result:
-
-```console
-1.23456789 * 10**8 = 123456789.00000000
-3.1415926 ** 10 = 93648.0315014495481723968473176551378255326155968781378537537925281032037376
+```output mojo
+0.3
+True
+0.1000000000000000055511151231257827021181583404541015625
+0.3333333333333333333333333333
+0.33333333333333333333333333333333333333333333333333
 ```
 
-You can see that the result is exact as expected, and there are no rounding
-errors.
+```python
+# src/extend/decimo/decimal_basics.py
+from decimal import Decimal, getcontext
 
-## Decimo library
 
-[Decimo](https://decimo.mojo-lang.com) provides an arbitrary-precision
-decimal and integer mathematics library for Mojo, delivering exact calculations
-for financial modeling, scientific computing, and applications where
-floating-point approximation errors are unacceptable. Beyond basic arithmetic,
-the library includes advanced mathematical functions with guaranteed precision.
+def main():
+    a = Decimal("0.1")
+    b = Decimal("0.2")
+    print(a + b)
+    print(a + b == Decimal("0.3"))
 
-The core types are:
+    f = 0.1
+    print(Decimal(f))
 
-- An arbitrary-precision signed integer type (`BigInt`) supporting unlimited digits[^integer]. It is the Mojo counterpart of Python's `int`. It features comprehensive arithmetic operations, comparison functions, and supports extremely large integer calculations efficiently.
-- An arbitrary-precision decimal implementation `BigDecimal` allowing for calculations with unlimited digits and decimal places[^arbitrary]. It is the Mojo counterpart of Python's `decimal.Decimal`.
-- A 128-bit fixed-point decimal implementation (`Decimal128`) supporting up to 29 significant digits with a maximum of 28 decimal places[^fixed]. It features a complete set of mathematical functions including logarithms, exponentiation, roots, etc.
-- An arbitrary-precision binary floating-point type (`BigFloat`), written in pure Mojo, and an exact fraction type (`Rational`), which is the Mojo counterpart of Python's `fractions.Fraction`.
+    one = Decimal(1)
+    three = Decimal(3)
+    print(one / three)
+    getcontext().prec = 50
+    print(one / three)
 
-| type         | alias             | information                               | internal representation                 |
-| ------------ | ----------------- | ----------------------------------------- | --------------------------------------- |
-| `BigInt`     | `BInt`            | arbitrary-precision integer               | base-2^64 words, `Bool`                 |
-| `BigUInt`    | `BUInt`           | arbitrary-precision unsigned integer      | base-10^18 words                        |
-| `BigDecimal` | `BDec`, `Decimal` | arbitrary-precision decimal               | `BigUInt`, `Int`, `Bool`                |
-| `BigFloat`   | `BFlt`            | arbitrary-precision binary floating-point | `BigInt`, `Int`, `Int`, `Bool`, `UInt8` |
-| `Rational`   | `Frac`            | exact fraction                            | `BigInt`, `BigInt`                      |
-| `Decimal128` | `Dec128`          | 128-bit fixed-precision decimal           | `UInt32`, `UInt32`, `UInt32`, `UInt32`  |
 
-::: warning `Decimal` means something different now
+main()
+```
 
-If you are coming from an older version of decimo, note that the names have
-shifted. `Decimal` used to be the 128-bit fixed-point type; it is now an
-**alias for `BigDecimal`**, the arbitrary-precision one. The 128-bit type is
-called `Decimal128` (short alias `Dec128`), and the old `Dec` and `RM` aliases
-are gone. Where you used to write `RM`, write `RoundingMode`.
-
-Two more aliases are gone. `Integer` was removed in decimo v0.14.0, so write `BInt` or `BigInt` instead. `Float` was removed in decimo v0.16.0, when `BigFloat` became a type written in pure Mojo instead of a wrapper of the MPFR library. Write `BFlt` or `BigFloat` instead.
+```output python
+0.3
+True
+0.1000000000000000055511151231257827021181583404541015625
+0.3333333333333333333333333333
+0.33333333333333333333333333333333333333333333333333
+```
 
 :::
 
----
+In this example, we can see three things:
 
-Decimo is available in the
-[modular-community](https://repo.prefix.dev/modular-community) package
-repository. You can install it by adding a line to the dependency section of
-your `pixi.toml` file, and then running `pixi install`:
+1. A decimal created from a string, e.g., `BigDecimal("0.1")`, is exact, so `0.1 + 0.2` is exactly `0.3`.
+1. A decimal created from a float keeps the error of the float. In Python, `Decimal(0.1)` gives the long number in the third line, which is the true value of the float `0.1`. This is a common mistake in Python. Decimo does not let you make it by accident: `BigDecimal(f)` does not compile when `f` is a float, and you have to write `BigDecimal.from_float_scalar(f)` to say that you want the value of the float.
+1. A result may have too many digits, e.g., 1/3 never ends. Thus, both libraries round the result of every operator to 28 significant digits by default. In Python, you change the precision for all later operations with `getcontext().prec = 50`. In decimo, you give the precision to a single call, e.g., `one.true_divide(three, precision=50)`. Other methods also take the keyword `precision`, e.g., `sqrt()`, `power()`, and `log()`.
+
+::: warning Division of decimals - BigDecimal vs BigInt
+
+For decimals, `//` and `%` round toward zero, not toward negative infinity. For example, `BigDecimal(-7) // BigDecimal(2)` gives `-3`, and `BigDecimal(-7) % BigDecimal(2)` gives `-1`. This is the same as Python's `Decimal`, but different from `int` and `BigInt`. Note also that `/` gives `-3.5` for decimals, as in Python.
+
+:::
+
+### Round decimals
+
+Money is the most common use of decimals. Let's put 1000.00 in a bank at an interest rate of 5% per year for ten years, and round the balance to cents:
 
 ::: code-group
 
-```toml
-[dependencies]
-decimo = ">=0.16.0, <0.17.0"
+```mojo norun
+# src/extend/decimo/compound_interest.mojo
+from decimo import BigDecimal, RoundingMode
+
+
+def main() raises:
+    var balance = BigDecimal("1000.00")
+    var rate = BigDecimal("0.05")
+    for _ in range(10):
+        balance = balance * (1 + rate)
+    print(balance)
+    print(balance.round(2))
+
+    var price = BigDecimal("2.665")
+    print(price.round(2))
+    print(price.round(2, RoundingMode.ROUND_HALF_UP))
+```
+
+```output mojo
+1628.8946267774414062500000
+1628.89
+2.66
+2.67
+```
+
+```python
+# src/extend/decimo/compound_interest.py
+from decimal import ROUND_HALF_UP, Decimal
+
+
+def main():
+    balance = Decimal("1000.00")
+    rate = Decimal("0.05")
+    for _ in range(10):
+        balance = balance * (1 + rate)
+    print(balance)
+    print(round(balance, 2))
+
+    price = Decimal("2.665")
+    print(round(price, 2))
+    print(price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+main()
+```
+
+```output python
+1628.8946267774414062500000
+1628.89
+2.66
+2.67
 ```
 
 :::
 
-Version 0.16.0 is the release that works with Mojo v1.2.0. Pinning a range like
-this, rather than writing `decimo = "*"`, keeps a future release of the library
-from quietly breaking your project.
+After ten years, the balance has 26 significant digits. This is fewer than 28, so `*` has not rounded it yet. If you need an exact product with any number of digits, use the method `multiply()`, which never rounds. `round(2)` rounds it to two decimal places, i.e., to cents. You can also write `round(balance, 2)`, as in Python. However, Python's `round()` does not take a rounding mode, so the Python code uses `quantize()` for the last line.
 
-## Core types
+The last two lines show how a tie is rounded. Both decimo and Python round `2.665` to `2.66` by default, not `2.67`, because they round a tie to the even digit. This is called **banker's rounding**, and it avoids a bias when many numbers are rounded. If you want to round a tie up, as you learned at school, give the rounding mode `RoundingMode.ROUND_HALF_UP`. Decimo uses the same names as Python, e.g., `ROUND_DOWN`, `ROUND_UP`, `ROUND_HALF_EVEN`, `ROUND_CEILING`, and `ROUND_FLOOR`.
 
-### BigInt type
+### Exercises on decimals
 
-The `BigInt` type stores the magnitude of an integer in base 2^64, i.e., each word is a `UInt64`, and keeps the sign in a separate `Bool`. This is similar to the design of GMP's `mpz`, and it makes the arithmetic fast. The conversion to and from decimal strings is done for you, so you still read and write the numbers in base 10. `BigInt` provides both floor division (round toward negative infinity) and truncate division (round toward zero) semantics, enabling precise handling of division operations with correct mathematical behavior regardless of operand signs.
+::: tip Exercise: split a bill
 
-The `BigInt` type is similar to the `int` type in Python.
+Three friends share a bill of 100.00. Write a function `split_bill(total: BigDecimal, n: Int) raises -> List[BigDecimal]` that splits the total into `n` parts in cents. The parts must add up to the total exactly, so one of them has to take the extra cent.
 
-Here is a comprehensive quick-start guide showcasing each major function of the
-`BigInt` type.
+Hint: round `total / n` down to cents with `RoundingMode.ROUND_DOWN`, and give the rest to the last person.
 
-```mojo norun
-from decimo import BigInt, BInt
-# BInt is an alias for BigInt
+:::
 
-def main() raises:
-    # === Construction ===
-    var a = BigInt("12345678901234567890")     # From string
-    var b = BInt(12345)                        # From integer
-
-    # === Basic Arithmetic ===
-    print(a + b)                               # 12345678901234580235
-    print(a - b)                               # 12345678901234555545
-    print(a * b)                               # 152407406035740740602050
-
-    # === Division Operations ===
-    print(a // b)                              # Floor division: 1000054994024671
-    print(a.truncate_divide(b))                # Truncate division: 1000054994024671
-    print(a % b)                               # Modulo: 4395
-
-    # === Power Operation ===
-    print(BInt(2).power(10))                   # Power: 1024
-    print(BInt(2) ** 10)                       # Power with `**`: 1024
-
-    # === Comparison ===
-    print(a > b)                               # Greater than: True
-    print(a == BInt("12345678901234567890"))   # Equality: True
-    print(a.is_zero())                         # Check for zero: False
-
-    # === Type Conversions ===
-    print(String(a))                           # To string: 12345678901234567890
-
-    # === Sign Handling ===
-    print(-a)                                  # Negation: -12345678901234567890
-    print(abs(BInt("-12345678901234567890")))  # Absolute value
-    print(a.is_negative())                     # Check if negative: False
-```
-
-### BigDecimal type
-
-The `BigDecimal` type can represent arbitrary-precision decimal values. It is
-similar to the `decimal` type in the Python's built-in `decimal` module.
-
-Here are some examples showcasing the arbitrary-precision feature of the
-`BigDecimal` type.
+::: details Answer
 
 ```mojo norun
-from decimo import BDec
+# src/extend/decimo/split_bill_exercise.mojo
+from decimo import BigDecimal, RoundingMode
+
+
+def split_bill(total: BigDecimal, n: Int) raises -> List[BigDecimal]:
+    """Splits `total` into `n` parts in cents, which add up to `total`."""
+    var share = (total / n).round(2, RoundingMode.ROUND_DOWN)
+    var parts = List[BigDecimal]()
+    for _ in range(n - 1):
+        parts.append(share.copy())
+    parts.append(total - share * (n - 1))  # The rest goes to the last one
+    return parts^
 
 
 def main() raises:
-    var PRECISION = 100
-    var a = BDec("123456789.123456789")
-    var b = BDec("1234.56789")
-    print(a.sqrt(precision=PRECISION))
-    # 11111.11106611111096943055498174930232833813065468909453818857935956641682120364106016272519460988485
-    print(a.power(b, precision=PRECISION))
-    # 3.346361102419080234023813540078946868219632448203078657310495672766009862564151996325555496759911132E+9989
-    print(a.log(b, precision=PRECISION))
-    # 2.617330026656548299907884356415293977170848626010103229392408225981962436022623783231699264341492664
+    var total = BigDecimal("100.00")
+    var parts = split_bill(total, 3)
+    var paid = BigDecimal("0.00")
+    for part in parts:
+        print(part)
+        paid += part
+    print("Paid:", paid)
 ```
 
-### Decimal128 type
+```output mojo
+33.33
+33.33
+33.34
+Paid: 100.00
+```
 
-The `Decimal128` type can represent values with up to 29 significant digits and a
-maximum of 28 digits after the decimal point. When a value exceeds the maximum
-representable value (`2^96 - 1`), Decimo either raises an error or rounds the
-value to fit within these constraints. For example, the significant digits of
-`8.8888888888888888888888888888` (29 eights total with 28 after the decimal
-point) exceeds the maximum representable value (`2^96 - 1`) and is automatically
-rounded to `8.888888888888888888888888889` (28 eights total with 27 after the
-decimal point). Decimo's `Decimal128` type is similar to `System.Decimal`
-(C#/.NET), `rust_decimal` in Rust, `DECIMAL/NUMERIC` in SQL Server, etc.
+`share.copy()` is needed, because a `BigDecimal` is not implicitly copyable, just like a `BigInt`. In the last part, `share * (n - 1)` is 66.66, and `100.00 - 66.66` gives 33.34, so the parts add up to exactly 100.00.
 
-Here is a comprehensive quick-start guide showcasing each major function of the
-`Decimal128` type.
+:::
+
+## Exact fractions
+
+### The Rational type
+
+A decimal number still cannot hold 1/3 exactly, because 3 is not a factor of 10. A fraction can: it keeps the numerator and the denominator as two integers. Python has the type `Fraction` in the module `fractions`. Decimo has the type `Rational`, which also has the alias `Frac`:
+
+::: code-group
 
 ```mojo norun
-from decimo import Decimal128, RoundingMode
-# Dec128 is an alias for Decimal128
+# src/extend/decimo/fractions_basics.mojo
+from decimo import BigDecimal, Rational
+
 
 def main() raises:
-    # === Construction ===
-    var a = Decimal128("123.45")                       # From string
-    var b = Decimal128(123)                            # From integer
-    var c = Decimal128(123, 2)                         # Integer with scale: 1.23
-    var d = Decimal128.from_float(3.14159)             # From floating-point
+    var a = Rational(1, 3)
+    var b = Rational(1, 6)
+    print(a + b)
+    print(a * 3 == 1)
+    print(Rational(3, -6))
 
-    # === Basic Arithmetic ===
-    print(a + b)                                       # 246.45
-    print(a - b)                                       # 0.45
-    print(a * b)                                       # 15184.35
-    print(a / b)                                       # 1.0036585365853658536585365854
-
-    # === Rounding & Precision ===
-    print(a.round(1))                                  # 123.4
-    print(a.quantize(Decimal128("0.01")))              # 123.45
-    print(a.round(0, RoundingMode.ROUND_DOWN))         # 123
-
-    # === Comparison ===
-    print(a > b)                                       # True
-    print(a == Decimal128("123.45"))                   # True
-    print(a.is_zero())                                 # False
-    print(Decimal128("0").is_zero())                   # True
-
-    # === Type Conversions ===
-    print(Float64(a))                                  # To float: 123.45
-    print(Int(a))                                      # To integer: 123
-    print(String(a))                                   # To string: 123.45
-    print(a.coefficient())                             # Coefficient: 12345
-    print(a.scale())                                   # Scale: 2
-
-    # === Mathematical Functions ===
-    print(Decimal128("2").sqrt())                      # 1.4142135623730950488016887242
-    print(Decimal128("100").root(3))                   # 4.6415888336127788924100763509
-    print(Decimal128("2.71828").ln())                  # 0.9999993273472820031578910055
-    print(Decimal128("10").log10())                    # 1
-    print(Decimal128("16").log(Decimal128("2")))       # 4
-    print(Decimal128("10").exp())                      # 22026.465794806716516957900645
-    print(Decimal128("2").power(10))                   # 1024
-
-    # === Sign Handling ===
-    print(-a)                                          # -123.45
-    print(abs(Decimal128("-123.45")))                  # 123.45
-    print(Decimal128("123.45").is_negative())          # False
-
-    # === Special Values ===
-    print(Decimal128.PI())                             # 3.1415926535897932384626433833
-    print(Decimal128.E())                              # 2.7182818284590452353602874714
-    print(Decimal128.ONE())                            # 1
-    print(Decimal128.ZERO())                           # 0
-    print(Decimal128.MAX())                            # 79228162514264337593543950335
-
-    # === Convenience Methods ===
-    print(Decimal128("123.400").is_integer())          # False
-    print(a.number_of_significant_digits())            # 5
-    print(Decimal128("12.34").to_string(scientific=True))  # 1.234E+1
+    var pi = Rational(BigDecimal.pi(30))
+    print(pi.limit_denominator(1000))
 ```
 
-This chapter shows only a small part of the library. See the
-[decimo user manual](https://decimo.mojo-lang.com) for the full API.
+```output mojo
+1/2
+True
+-1/2
+355/113
+```
 
-[^integer]: `BigInt` stores the magnitude in base 2^64 in little-endian order: each word is a `UInt64`, and the least significant word comes first. The unsigned type `BigUInt` stores the digits in base 10^18 instead. It is used inside `BigDecimal`.
-[^arbitrary]: Built on `BigUInt`, `BigDecimal` supports arbitrary precision for both the integer part and the fractional part, similar to `decimal` and `mpmath` in Python, or `java.math.BigDecimal` in Java.
-[^fixed]: See Section [Decimal128 type](#decimal128-type) for how `Decimal128` handles a value that does not fit.
+```python
+# src/extend/decimo/fractions_basics.py
+import math
+from fractions import Fraction
+
+
+def main():
+    a = Fraction(1, 3)
+    b = Fraction(1, 6)
+    print(a + b)
+    print(a * 3 == 1)
+    print(Fraction(3, -6))
+
+    pi = Fraction(math.pi)
+    print(pi.limit_denominator(1000))
+
+
+main()
+```
+
+```output python
+1/2
+True
+-1/2
+355/113
+```
+
+:::
+
+`Rational(1, 3)` is the fraction 1/3. Every fraction is kept in its lowest terms, with a positive denominator, so `Rational(3, -6)` becomes `-1/2`. The epigraph of this chapter is the rule for reducing a fraction in *The Nine Chapters on the Mathematical Art*: subtract the smaller number from the larger one again and again, until the two are equal, and then divide both the numerator and the denominator by it. We now call it the Euclidean algorithm for the greatest common divisor.
+
+The last line finds the fraction closest to pi whose denominator is at most 1000. The answer, 355/113, was already known to ZU Chongzhi 祖沖之 in the fifth century. In Mojo, we create the fraction from a `BigDecimal` with 30 digits of pi. In Python, we create it from the float `math.pi`. Both give the same answer.
+
+### Solve a linear system exactly
+
+In Section [The linamo library](../apply/matrix.md#the-linamo-library) of Chapter [Matrix library in Mojo](../apply/matrix.md), we solved a problem from *The Nine Chapters on the Mathematical Art* with linamo. It printed 9.25, a number a little more than 4.25, and a number a little less than 2.75. The exact answer is 37/4, 17/4, and 11/4. The small errors come from `Float64`. Let's see this with a simple version of Gaussian elimination, which is how the book solves the problem:
+
+::: code-group
+
+```mojo norun
+# src/extend/decimo/linear_system_float.mojo
+def main():
+    # 3x + 2y + z = 39, 2x + 3y + z = 34, x + 2y + 3z = 26
+    # Each row holds the coefficients and the right-hand side
+    var m: List[List[Float64]] = [
+        [3.0, 2.0, 1.0, 39.0],
+        [2.0, 3.0, 1.0, 34.0],
+        [1.0, 2.0, 3.0, 26.0],
+    ]
+    var n = len(m)
+
+    # Elimination: make zeros below the diagonal
+    for col in range(n):
+        for row in range(col + 1, n):
+            var factor = m[row][col] / m[col][col]
+            for k in range(col, n + 1):
+                m[row][k] -= factor * m[col][k]
+
+    # Back substitution: solve from the last row upwards
+    var x: List[Float64] = [0.0, 0.0, 0.0]
+    for row in range(n - 1, -1, -1):
+        var total = m[row][n]
+        for k in range(row + 1, n):
+            total -= m[row][k] * x[k]
+        x[row] = total / m[row][row]
+
+    print(x[0], x[1], x[2])
+```
+
+```output mojo
+9.25 4.250000000000001 2.749999999999999
+```
+
+```python
+# src/extend/decimo/linear_system_float.py
+def main():
+    # 3x + 2y + z = 39, 2x + 3y + z = 34, x + 2y + 3z = 26
+    # Each row holds the coefficients and the right-hand side
+    m = [
+        [3.0, 2.0, 1.0, 39.0],
+        [2.0, 3.0, 1.0, 34.0],
+        [1.0, 2.0, 3.0, 26.0],
+    ]
+    n = len(m)
+
+    # Elimination: make zeros below the diagonal
+    for col in range(n):
+        for row in range(col + 1, n):
+            factor = m[row][col] / m[col][col]
+            for k in range(col, n + 1):
+                m[row][k] -= factor * m[col][k]
+
+    # Back substitution: solve from the last row upwards
+    x = [0.0, 0.0, 0.0]
+    for row in range(n - 1, -1, -1):
+        total = m[row][n]
+        for k in range(row + 1, n):
+            total -= m[row][k] * x[k]
+        x[row] = total / m[row][row]
+
+    print(x[0], x[1], x[2])
+
+
+main()
+```
+
+```output python
+9.25 4.25 2.75
+```
+
+:::
+
+The code works in two steps:
+
+1. The elimination subtracts a multiple of one row from each row below it, so that the numbers below the diagonal become zero. The last row then has only one unknown, z.
+1. The back substitution solves the last row for z, puts z into the row above it to solve for y, and then does the same for x.
+
+The code uses only `List`, `for` loops, and `range()` with a negative step, which we have seen in Chapter [Control flows](../basic/control.md).
+
+::: info Same code, different results - Mojo vs Python
+
+You may notice that Python gives exactly 4.25 and 2.75, but Mojo does not. Python is not more exact here; it is only luckier. The Mojo compiler may turn `a -= b * c` into one instruction, the **fused multiply-add** (FMA), which rounds once instead of twice. This changes the last bit of some results. If you use `math.fma()` (available since Python 3.13) in Python for the same lines, you get the same results as in Mojo. Conversely, if you run the Mojo code with `mojo run --fp-mode contract=off`, which forbids the fusion, you get the same results as in Python. Either way, a `Float64` can be off in the last digit.
+
+:::
+
+::: tip Exercise: solve the system with fractions
+
+Change the code above so that it uses `Rational` instead of `Float64`, and prints `37/4 17/4 11/4`. Keep the steps of the elimination unchanged.
+
+Hint: you can write `[3, 2, 1, 39]` for a `List[Rational]`, because an `Int` converts to a `Rational` implicitly. Do not forget that a `Rational` is not implicitly copyable, and that every operation on `Rational` may raise an error, e.g., when you divide by zero.
+
+:::
+
+::: details Answer
+
+```mojo norun
+# src/extend/decimo/linear_system_rational_exercise.mojo
+from decimo import Rational
+
+
+def main() raises:
+    # 3x + 2y + z = 39, 2x + 3y + z = 34, x + 2y + 3z = 26
+    # Each row holds the coefficients and the right-hand side
+    var m: List[List[Rational]] = [
+        [3, 2, 1, 39],
+        [2, 3, 1, 34],
+        [1, 2, 3, 26],
+    ]
+    var n = len(m)
+
+    # Elimination: make zeros below the diagonal
+    for col in range(n):
+        for row in range(col + 1, n):
+            var factor = m[row][col] / m[col][col]
+            for k in range(col, n + 1):
+                m[row][k] -= factor * m[col][k]
+
+    # Back substitution: solve from the last row upwards
+    var x: List[Rational] = [0, 0, 0]
+    for row in range(n - 1, -1, -1):
+        var total = m[row][n].copy()
+        for k in range(row + 1, n):
+            total -= m[row][k] * x[k]
+        x[row] = total / m[row][row]
+
+    print(x[0], x[1], x[2])
+```
+
+```output mojo
+37/4 17/4 11/4
+```
+
+Apart from the import and the literals, e.g., `3` instead of `3.0`, only three things change: the element type, `.copy()` when we take a value out of the list, and `raises` on `main()`. The steps of the elimination are the same. This is the point of a type that behaves like a number: we change the type, and the same code gives the exact answer.
+
+:::
+
+## Which type to choose
+
+The types of decimo are slower than `Int` and `Float64`, because each value keeps its digits on the heap, and each operation works on many digits instead of one machine word. Thus, use the built-in types by default, and choose a type of decimo when you need its exactness:
+
+| You need                                      | Mojo                             | Python               |
+| --------------------------------------------- | -------------------------------- | -------------------- |
+| Fast integers whose range you know            | `Int`, `Int64`, `UInt8`, etc.    | `int`                |
+| Integers of any size                          | `BigInt` (`BInt`)                | `int`                |
+| Fast real numbers, where tiny errors are fine | `Float64`, `Float32`             | `float`              |
+| Exact decimal numbers, e.g., money            | `BigDecimal` (`BDec`, `Decimal`) | `decimal.Decimal`    |
+| Exact fractions                               | `Rational` (`Frac`)              | `fractions.Fraction` |
+| Decimal numbers in 128 bits                   | `Decimal128` (`Dec128`)          | none                 |
+| Binary floating-point numbers with more bits  | `BigFloat` (`BFlt`)              | none, see `mpmath`   |
+
+The last two types have no counterpart in Python's standard library:
+
+- `Decimal128` stores a decimal number in 128 bits, with 28 or 29 significant digits. Because it has a fixed size, it is faster than `BigDecimal`, but it can hold numbers only up to about $7.9 \times 10^{28}$. It is like `decimal` in C#.
+- `BigFloat` is a binary floating-point number like `Float64`, but you can choose how many **bits** it uses. By default, it uses 53 bits, the same as `Float64`, so `0.1 + 0.2` is not exact. With more bits, e.g., 200, it gives about 60 correct digits.
+
+Let's see both types in an example:
+
+```mojo norun
+# src/extend/decimo/other_types.mojo
+from decimo import BigFloat, Decimal128
+
+
+def main() raises:
+    var a = Decimal128("0.1")
+    var b = Decimal128("0.2")
+    print(a + b)
+    print(Decimal128(1) / Decimal128(3))
+    print(Decimal128.MAX())
+
+    var c = BigFloat("0.1")
+    var d = BigFloat("0.2")
+    print(c + d)
+    print(BigFloat(2).sqrt(200))
+```
+
+```output mojo
+0.3
+0.3333333333333333333333333333
+79228162514264337593543950335
+0.30000000000000004
+1.4142135623730950488016887242096980785696718753769480731766796
+```
+
+`Decimal128` gives `0.3` exactly and cuts 1/3 at 28 digits after the decimal point. `Decimal128.MAX()` is the largest value that it can hold. `BigFloat` with 53 bits gives the same `0.30000000000000004` as `Float64`, while `sqrt(200)` uses 200 bits and gives about 60 correct digits of the square root of 2.
+
+This chapter shows only a small part of decimo. For example, `BigDecimal` also has `sqrt()`, `exp()`, `ln()`, the trigonometric functions, and constants such as pi with any precision. See the [user manual of decimo](https://decimo.mojo-lang.com) for the full API.

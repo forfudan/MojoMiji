@@ -87,13 +87,15 @@ types in Python:
 | `UInt256`            | `decimo.UInt256` | 256-bit unsigned integer. Range: 0 to 2^256-1.              |
 | `decimo.BInt`        | `int`            | Arbitrary-precision. Binary (base 2^64) representation.     |
 
-::: details `Int` is an alias of `SIMD`
+Since **Mojo v1.0.0**, `Int` is not a type of its own any more: it is a name for `Scalar[DType.int]`, which is the same thing as `SIMD[DType.int, 1]`. You do not have to think about this most of the time, but it explains why the compiler sometimes talks about `SIMD` when you thought you were writing an `Int`. We come back to this in Section [Type of SIMD](../advanced/simd.md#type-of-simd) of Chapter [Data type - SIMD](../advanced/simd.md).
 
-Since **Mojo v1.0.0**, `Int` is not a type of its own any more: it is a name for
-`Scalar[DType.int]`, which is the same thing as `SIMD[DType.int, 1]`. You do not
-have to think about this most of the time, but it explains why the last two rows
-of the table below describe the same type, and why the compiler sometimes talks
-about `SIMD` when you thought you were writing an `Int`.
+::: background Why `Int` is not Python's `int`
+
+Python's `int` never overflows, so you may wonder why Mojo did not copy it. The design proposal [Canonicalize APIs around Int](https://github.com/modular/modular/blob/main/Mojo/proposals/canonicalize-int.md) (December 2025) answers with a quote from Chris Lattner: "Mojo is a performance oriented language, we want the defaults to be fast - so long as that doesn't sacrifice our goal to get to eventual memory safety." From this, the proposal concludes that "Mojo's `Int` will not be an arbitrary precision integer, and therefore it is not an equivalent of Python's `int`". It also says that `Int` operations do not check for overflow, because such checks "would be impractical for core numeric types" in code that needs to be fast.
+
+The same proposal also decided that lists should not take negative indices, because `Int` is not Python's `int` and the check would cost time. Mojo removed them in v1.0.0b1 (see the box "Lists did not always check bounds" in Chapter [Composite data types](../basic/composite.md)).
+
+How `Int` became an alias of `Scalar[DType.int]` in Mojo v1.0.0, which made some conversions stricter (see Section [Integer conversion](#integer-conversion)), is told in the box "How `Int` joined the SIMD family" in Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd).
 
 :::
 
@@ -138,7 +140,7 @@ annotation, you can use the following rules:
 
 ### Integer overflow
 
-Integral typIes in Mojo are of fixed size, meaning that they can only hold
+Integral types in Mojo are of fixed size, meaning that they can only hold
 values within a specific range. If the value assigned to an integer variable
 exceeds the range of the specified type, you may encounter either an error or an
 overflow. For example, if you try to assign the value 256 to a variable of type

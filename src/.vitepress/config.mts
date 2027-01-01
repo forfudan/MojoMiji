@@ -5,6 +5,7 @@ import path from "node:path"
 import tailwind from "tailwindcss"
 import autoprefixer from "autoprefixer"
 import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-icons'
+import memoryPlugin from "./theme/memory/markdown-it-memory.js"
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -19,6 +20,8 @@ export default defineConfig({
       dark: "material-theme-palenight",
     },
     config: (md) => {
+      // Memory diagrams (```memory). It must come first: see the plugin file.
+      md.use(memoryPlugin)
       md.use(mdFootnote, groupIconMdPlugin)
 
       // --- a header line on every code block ---------------------------------
@@ -301,12 +304,10 @@ export default defineConfig({
 
       // Two containers of our own, on top of VitePress's
       // info / tip / warning / danger / details.
-      //   ::: python   -- how the same thing is done in Python
-      //   ::: version  -- what changed in which Mojo release
-      for (const [name, fallback] of [
-        ["python", "COMING FROM PYTHON"],
-        ["version", "MOJO VERSIONS"],
-      ]) {
+      //   ::: python                -- how the same thing is done in Python
+      //   ::: background Some title -- optional history: why Mojo is the way
+      //                                it is, with links to the discussions
+      for (const [name, fallback] of [["python", "COMING FROM PYTHON"]]) {
         md.use(mdContainer, name, {
           render(tokens, idx) {
             const token = tokens[idx]
@@ -318,6 +319,21 @@ export default defineConfig({
           },
         })
       }
+
+      // A background box is closed until the reader opens it, like details,
+      // because it is never needed to follow the chapter. Its summary line
+      // reads "BACKGROUND · <its own title>".
+      md.use(mdContainer, "background", {
+        render(tokens, idx) {
+          const token = tokens[idx]
+          if (token.nesting !== 1) return "</details>\n"
+          const title = token.info.trim().slice("background".length).trim()
+          const label = '<span class="background-label">BACKGROUND</span>'
+          return `<details class="background custom-block"><summary>${label}${
+            title ? ` · ${md.renderInline(title)}` : ""
+          }</summary>\n`
+        },
+      })
     }
   },
   head: [
@@ -456,10 +472,13 @@ export default defineConfig({
               text: '18 Pattern matching', link: '/miji/basic/matching',
             },
             {
-              text: "19 Modules and packages", link: '/miji/basic/packages',
+              text: '19 Enums and unions', link: '/miji/basic/enums',
             },
             {
-              text: '20 Use Python in Mojo', link: '/miji/basic/py4mojo',
+              text: "20 Modules and packages", link: '/miji/basic/packages',
+            },
+            {
+              text: '21 Use Python in Mojo', link: '/miji/basic/py4mojo',
             }
           ],
         },
@@ -467,27 +486,27 @@ export default defineConfig({
           text: 'PART IV: ADVANCED MOJO', link: '/miji/advanced/advanced',
           items: [
             {
-              text: '21 Data type - SIMD', link: '/miji/advanced/simd',
+              text: '22 Data type - SIMD', link: '/miji/advanced/simd',
             },
             {
-              text: '22 Parameterization', link: '/miji/advanced/parameterization',
+              text: '23 Parameterization', link: '/miji/advanced/parameterization',
             },
             {
-              text: '23 Compile-time programming', link: '/miji/advanced/comptime',
+              text: '24 Compile-time programming', link: '/miji/advanced/comptime',
             },
             {
-              text: '24 Generic and traits', link: '/miji/advanced/generic',
+              text: '25 Generic and traits', link: '/miji/advanced/generic',
             },
             {
-              text: '25 Ownership',
+              text: '26 Ownership',
               link: '/miji/advanced/ownership'
             },
             {
-              text: '26 References and pointers',
+              text: '27 References and pointers',
               link: '/miji/advanced/references'
             },
             {
-              text: '27 Lifetimes and origins',
+              text: '28 Lifetimes and origins',
               link: '/miji/advanced/lifetimes'
             }
           ]
@@ -496,11 +515,11 @@ export default defineConfig({
           text: 'PART V: APPLY MOJO', link: '/miji/apply/apply',
           items: [
             {
-              text: '28 Calendar app in Mojo',
+              text: '29 Calendar app in Mojo',
               link: '/miji/apply/calendar'
             },
             {
-              text: '29 Matrix library in Mojo',
+              text: '30 Matrix library in Mojo',
               link: '/miji/apply/matrix'
             },
           ]
@@ -509,11 +528,11 @@ export default defineConfig({
           text: 'PART VI: EXTEND MOJO', link: '/miji/extend/extend',
           items: [
             {
-              text: '30 Arbitrary-precision numbers',
+              text: '31 Arbitrary-precision numbers',
               link: '/miji/extend/decimo'
             },
             {
-              text: '31 Multi-dimensional arrays',
+              text: '32 Multi-dimensional arrays',
               link: '/miji/extend/numojo'
             },
           ]
@@ -521,10 +540,6 @@ export default defineConfig({
         {
           text: 'PART VII: MISCELLANEOUS',
           items: [
-            // {
-            //   text: 'Memory layout of Mojo objects',
-            //   link: '/miji/misc/layout'
-            // },
             {
               text: 'Glossary of Mojo terms',
               link: '/miji/misc/glossary'

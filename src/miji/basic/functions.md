@@ -6,7 +6,16 @@
 Now we are familiar with variables in Mojo. This chapter continue with
 functions.
 
-[[toc]]
+This chapter covers the following topics:
+
+- Why we need functions
+- Declaration and usage of functions
+- Functions defined with `def`, and raising functions
+- The `main()` function and the REPL
+- Positional, keyword, and variadic arguments
+- Mutability of arguments, with the keywords `imm`, `mut`, and `var`
+- Function overloading
+- Lambda expressions and their type inference
 
 ## Code re-use
 
@@ -216,7 +225,7 @@ keyword, the compiler stops you:
 error: 'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'
 ```
 
-The rule spreads upwards: a function that **calls** a raising function is itself a raising function, so it needs `raises` too. Otherwise, you get `error: cannot call function that may raise in a context that cannot raise`. That is why you will see `def main() raises:` so often in this Miji. We will look at errors themselves in Chapter [Errors and exceptions](../basic/errors.md).
+The rule spreads upwards: a function that **calls** a raising function is itself a raising function, so it needs `raises` too. Otherwise, you get `error: cannot call function that may raise in a context that cannot raise`. That is why you will see `def main() raises:` so often in this Miji. We will look at errors themselves in Chapter [Error handling and raises](../basic/errors.md).
 
 ::: tip Which functions raise?
 
@@ -227,44 +236,32 @@ importing a Python module may raise. When in doubt, write the code without
 
 :::
 
-:::::: details The `fn` keyword (removed)
+::: background Why Mojo has only `def`
 
-Mojo used to have a second keyword for defining functions: `fn`. It is not
-present in Python. If you read Mojo code written before 2026, or older versions
-of this Miji, you will meet it everywhere:
+Mojo used to have a second keyword for defining functions: `fn`. It is not present in Python. If you read Mojo code written before mid-2026, or older versions of this Miji, you will meet it everywhere:
 
 ```mojo
 fn mysum(a: Int, b: Int) -> Int:
     return a + b
 ```
 
-The two keywords differed in their **defaults**:
+At first, the two keywords behaved differently. A `def` function was the loose, Pythonic one: its arguments could go without types, it was assumed to raise, so `raises` was never written, and assigning to an argument silently made a mutable copy of it. A `fn` function was the strict one: it had to declare `raises`, and its arguments were read-only.
 
-- A `fn` function had to declare `raises` explicitly, and its arguments were
-  read-only by default.
-- A `def` function was assumed to raise, so `raises` was never written, and
-  assigning to an argument silently made a mutable copy of it.
+These differences went away one at a time. Mojo v25.3 required types on `def` arguments, and Mojo v25.4 stopped making `def` arguments mutable. The design note [Mutable `def` arguments - removed](https://github.com/modular/modular/blob/main/Mojo/proposals/mutable-def-arguments.md) explains that the hidden copy behind them was a "known-broken model" that caused compiler bugs. After that, the only difference left was the implicit `raises`.
 
-That is, `def` was the loose, Pythonic one, and `fn` was the strict, Rust-like
-one. Choosing between them was mostly a matter of taste.
+In February 2026, the proposal [Remove fn from Mojo, def no longer implies raises](https://github.com/modular/modular/blob/main/Mojo/proposals/fn-to-def-migration.md) asked to drop `fn` and to make `def` non-raising by default. It says that the two keywords caused "confusion and friction", because "a common question is: 'When do I use `def`, and when do I use `fn`?'" It also says that error handling "is part of a function's contract", so a function that can raise should say so.
 
-Over several releases, `def` was tightened until the two behaved identically. Then, in v1.0.0b1, `fn` was deprecated, because a language does not need two keywords that mean the same thing. It has since been removed (an error since v1.0.0b2). Old code that uses it fails with `error: 'fn' has been removed; use 'def' instead`.
+The proposal was discussed on the [Modular forum](https://forum.modular.com/t/proposal-removing-fn-from-mojo-def-no-longer-implies-raises/2778). Two kinds of objections came up. One user asked to make `def` non-raising now but to keep `fn` until after v1.0, because it was too early to close "the door on having `def` be different than `fn`". Chris Lattner answered that the split "was well intentioned back when we had a bunch of behavioral differences, today it doesn't make sense IMO", and that if the distinction is needed later, "we can always invent a new function keyword" ([post 5](https://forum.modular.com/t/proposal-removing-fn-from-mojo-def-no-longer-implies-raises/2778/5)). Other users agreed to have one keyword, but would rather have kept `fn` than `def`, e.g., because `fn` "makes it clear at a glance that *this is not Python code*" ([post 12](https://forum.modular.com/t/proposal-removing-fn-from-mojo-def-no-longer-implies-raises/2778/12)).
 
-So: **write `def`, and read every `fn` you meet in old code as a `def`.**
+So: **write `def`, and read every `fn` you meet in old code as a `def`.** Some finer points, in case you are debugging old code:
 
-Some finer points of the older behaviour, in case you are debugging old code:
+- In Mojo v25.3 and earlier, a `fn` argument was immutable and assigning to it was a compile error, while assigning to a `def` argument created a mutable copy at a new address, leaving the caller's variable untouched.
+- From v25.4, `def` arguments are read-only too. The only remaining difference was the `raises` keyword.
+- From v0.26.2, `def` no longer raises implicitly, so `raises` is explicit for both, and `fn` is deprecated.
+- From v1.0.0b1, the compiler warns about `fn`.
+- From v1.0.0b2, `fn` is an error: `error: 'fn' has been removed; use 'def' instead`.
 
-- In Mojo v25.3, a `fn` argument was immutable and assigning to it was a compile
-  error, while assigning to a `def` argument created a mutable copy at a new
-  address, leaving the caller's variable untouched.
-- From v25.4, that difference was gone, and the only remaining difference was
-  the `raises` keyword.
-- From v0.26.2, `def` stopped implicitly raising, so `raises` became explicit
-  for both.
-- From v1.0.0b1, arguments became read-only by default for both, and `fn` was deprecated.
-- From v1.0.0b2, `fn` is an error.
-
-::::::
+:::
 
 ## `main()` function and REPL
 
@@ -739,12 +736,13 @@ This keyword has been renamed twice. It was `borrowed` before Mojo v24.6, then
 `read`, and since **Mojo v1.0.0** it is `imm`. There were other proposals along
 the way, such as `immut`.
 
-`read` was deprecated in v1.0.0 and removed in v1.1.0. Old code that uses it
-fails with:
+Mojo v1.0.0 made `imm` the preferred spelling, and v1.1.0 removed `read`. Old code that uses it fails with:
 
 ```console
 error: 'read' was removed; use 'imm'
 ```
+
+For the history of these keywords and the reasons behind each rename, see the collapsed box "How `borrowed` and `inout` became `imm` and `mut`" in Section [Conventions of references](../advanced/references.md#conventions-of-references) of Chapter [Reference system and pointers](../advanced/references.md).
 
 :::
 
@@ -830,14 +828,11 @@ First, you create variable with the name `x` and type `Int8,` and assign value
 at the address `16b6a8fb0` and store the value `5` as `00000101` (binary
 representation) at the address. See the following illustration.
 
-```console
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `var x: Int8 = 5` in `main()`
+Value   | | | 00000101 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 Next, you pass this value into the function `changeit()` with the `mut` keyword.
@@ -845,16 +840,12 @@ Mojo will then mark argument `a` as a **mutable** reference of `x`. The argument
 `a` is an alias of `x`, which means they are of the same type and has the same
 address `16b6a8fb0`. See the following illustration.
 
-```console
-                        argument `a` (Int8): Mutable reference of x
-                                 ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a` is passed with `mut`: it is `x` under another name
+name    | | | `a`
+Value   | | | 00000101 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 Then, you assign a value `10` to the `a`. Since `a` is marked as **mutable**,
@@ -862,16 +853,12 @@ this re-assignment of value is allowed. The new value `00001010` (binary
 representation of the integer 10) is then stored into the memory location at
 address `16b6a8fb0`. Now the updated illustration of the memory goes as follows.
 
-```console
-                        argument `a` (Int8): Mutable reference of x
-                                 ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00001010│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a = 10` in `changeit()` changes the byte of `x`
+name    | | | `a`
+Value   | | | 00001010 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
@@ -879,14 +866,11 @@ function. The argument `a` is no longer in scope and is destroyed. But `x` is
 still there and its value is now `10`. The final illustration of the memory is
 as follows:
 
-```console
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00001010│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] back in `main()`: `a` is gone, `x` is now 10
+Value   | | | 00001010 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 :::::: tip Compared to Rust
@@ -1030,14 +1014,11 @@ First, you create variable with the name `x` and type `Int8` and assign value
 at the address `16bb384f7`, and then store the value `5` as `00000101` (binary
 representation) at the address. See the following illustration.
 
-```console
-        ┌─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │
-        ├─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│
-        └─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `var x: Int8 = 5` in `main()`
+Value   | | | 00000101 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8
+name    | | | `x`
 ```
 
 Next, you pass this variable `x` into the function `changeit()` with the `var`
@@ -1046,16 +1027,12 @@ keyword. Mojo will then copy the value (`0b00000101`) to a new address
 These two variables are completely isolated from each other. See the following
 illustration.
 
-```console
-                                                                argument `a` (Int8)
-                                                                         ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │ 00000101│         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509│16bb38510│16bb38511│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a` is passed with `var`: a copy at a new address
+name    | | | | | | | `a`
+Value   | | | 00000101 | | | | 00000101 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
 ```
 
 Then, you re-assign a value `10` to the `a`. Since `a` is marked as **owned**,
@@ -1064,16 +1041,12 @@ allowed. The new value `00001010` (binary representation of the integer 10) is
 then stored into the memory location at address `16bb38510`. Now the updated
 illustration of the memory goes as follows.
 
-```console
-                                                                argument `a` (Int8)
-                                                                         ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │ 00001010│         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509│16bb38510│16bb38511│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a = 10` in `changeit()` changes only the copy
+name    | | | | | | | `a`
+Value   | | | 00000101 | | | | 00001010 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
@@ -1081,16 +1054,11 @@ function. The argument `a` is no longer in scope and is destroyed, so is the
 value owned by it. But `x` is still there and its value is still `5`. The final
 illustration of the memory is as follows:
 
-```console
-                                     The value is destroyed and the memory at the address is uninitialized
-                                                                         ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509│16bb38510│16bb38511│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] back in `main()`: `a` is destroyed, its byte is uninitialized
+Value   | | | 00000101 | | | |  | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
 ```
 
 ## Function overloading
@@ -1237,16 +1205,12 @@ Python lets you write a small, throw-away function inline with something called
 `def` keyword, but you do not need to bind it to an identifier. Since
 **Mojo v1.0.0**, Mojo also has it.
 
-The idea is the same as in Python: the body is a single expression, and there is
-no `return` keyword. Nevertheless, two things remain different, and both of
-them come from Mojo being a compiled language:
+The idea is the same as in Python: the body is a single expression, and there is no `return` keyword. Nevertheless, Mojo is a compiled language, so it has to know the types of the arguments and of the result. You can write them down exactly as in a `def` signature:
 
-1. The arguments are written in parentheses and carry types, exactly as in a
-   `def` signature.
-1. The return type is written after an arrow. If you leave it out, it defaults
-   to `None`.
+1. The arguments are written in parentheses and carry types.
+1. The return type is written after an arrow.
 
-See below for a comparison.
+Since **Mojo v1.3.0**, you can also leave some or all of the types out, and Mojo infers them from the context. We will come back to this in Section [Type inference of lambda expressions](#type-inference-of-lambda-expressions). For now, let's write all the types. See below for a comparison.
 
 ::: code-group
 
@@ -1328,10 +1292,7 @@ main()
 
 :::
 
-The function `apply_twice` takes in two arguments, the first one being a
-function and the second one being an integer. Note that, different from Python,
-we have to explicitly describe the function when it is used as an argument,
-e.g., what it takes in and what it returns.
+The function `apply_twice` takes in two arguments, the first one being a function and the second one being an integer. Note that, different from Python, we have to explicitly describe the function in the signature of `apply_twice()`, i.e., what it takes in and what it returns.
 
 So in the example, the code `def(Int) thin -> Int` in the signature of
 `apply_twice()` is how you describe the first argument: It is a function that
@@ -1347,5 +1308,95 @@ Just as in Python, a `lambda` is at its best when it is short enough to read at
 a glance. If you find yourself wanting a second line, write a `def`. Some geeks
 love compacting complicated logic into one-liners, which is cool, but tortures
 the reader. 😏
+
+:::
+
+### Type inference of lambda expressions
+
+Look at the last line of the example above again: `apply_twice(lambda (x: Int) -> Int: x + 1, 40)`. The signature of `apply_twice()` already says that `f` takes an `Int` and returns an `Int`, so writing the types once more in the lambda tells the compiler nothing new. Since **Mojo v1.3.0**, you can leave them out, and Mojo infers the missing types from the context. In other words, Mojo looks at the type that is expected at the place where you write the lambda. If you leave out all the argument types, you can also drop the parentheses, and the lambda looks exactly like Python's.
+
+This is especially handy with the `sort()` function of the standard library, which takes a list and a function that compares two elements. The function returns `True` if the first element should come before the second one. Let's see an example:
+
+::: code-group
+
+```mojo
+# src/basic/functions/lambda_type_inference.mojo
+def apply_twice(f: def(Int) thin -> Int, x: Int) -> Int:
+    return f(f(x))
+
+
+def main():
+    print(apply_twice(lambda (x: Int) -> Int: x + 1, 40))  # Fully typed
+    print(apply_twice(lambda (x: Int): x + 1, 40))  # Result type inferred
+    print(apply_twice(lambda x: x + 1, 40))  # No types at all
+
+    var numbers = [3, 1, 4, 2, 5]
+    sort(numbers, lambda (a, b): a > b)
+    print(numbers)
+```
+
+```output mojo
+42
+42
+42
+[5, 4, 3, 2, 1]
+```
+
+```python
+# src/basic/functions/lambda_type_inference.py
+def apply_twice(f, x: int) -> int:
+    return f(f(x))
+
+
+def main():
+    print(apply_twice(lambda x: x + 1, 40))
+
+    numbers = [3, 1, 4, 2, 5]
+    numbers.sort(key=lambda x: -x)
+    print(numbers)
+
+
+main()
+```
+
+```output python
+42
+[5, 4, 3, 2, 1]
+```
+
+:::
+
+In this example:
+
+1. The three calls of `apply_twice()` give the same result. In the second one, Mojo infers the result type `Int` from the expression `x + 1`. In the third one, Mojo infers both the argument type and the result type from the signature of `apply_twice()`.
+1. In `sort(numbers, lambda (a, b): a > b)`, Mojo knows that `numbers` is a list of `Int`, so `a` and `b` are `Int`, and the result of `a > b` is a `Bool`. Since `a > b` puts the bigger number first, the list is sorted in descending order.
+1. Python's `sort()` method takes a different kind of function: a "key" function that turns each element into the value to sort by. Thus, the Python code uses `key=lambda x: -x` to get the same order.
+
+You can also give the types of some arguments and leave out the others, e.g., `lambda (x: Int, y): x + y`, as long as the context tells Mojo the type of `y`.
+
+---
+
+However, type inference only works when there is a context. When you assign a lambda to a variable without a type annotation, there is no expected type for Mojo to look at, so you still have to write the argument types:
+
+```mojo
+# src/basic/functions/lambda_not_fully_typed.mojo
+def main():
+    var double = lambda x: x * 2
+    print(double(21))
+```
+
+Running this code gives you the following error:
+
+```console
+error: lambda is not fully typed, add missing type annotations on arguments and parameters
+    var double = lambda x: x * 2
+                 ^
+```
+
+The result type can still be inferred from the body, so `var double = lambda (x: Int): x * 2` is fine, and `double(21)` gives `42`. The same applies to a lambda that returns nothing: `lambda (x: Int): print(x)` has the result type `None`. Alternatively, you can give the variable a type, e.g., `var double: def(Int) thin -> Int = lambda x: x * 2`. The annotation is then the context, and Mojo takes the types of the lambda from it.
+
+::: warning Passing a lambda variable without a result type
+
+In Mojo v1.3.0, a lambda that is stored in a variable and has an inferred result type cannot yet be passed to an argument of a function type such as `def(Int) thin -> Int`. For example, with `var triple = lambda (x: Int): x * 3`, the call `apply_twice(triple, 3)` gives the error `TODO: function type conversions between closures not supported yet`. To work around it, write the result type, as in `lambda (x: Int) -> Int: x * 3`, or put the lambda directly in the call.
 
 :::

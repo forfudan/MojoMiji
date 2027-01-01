@@ -91,66 +91,17 @@ are stored contiguously in memory, and we want to add 1 to each element. In a
 **traditional approach**, we would iterate over each element and perform the
 addition one by one. The process would look like this:
 
-``` txt
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  89    │  117   │  104   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011001│01110101│01101000│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
-            ↓ (Iterator goes to me[0] and adds 1)
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  90    │  117   │  104   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011010│01110101│01101000│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
-                     ↓ (Iterator goes to me[1] and adds 1)
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  90    │  118   │  104   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011010│01110110│01101000│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
-                              ↓ (Iterator goes to me[2] and adds 1)
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  90    │  118   │  105   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011010│01110110│01101001│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
-    (Iterator goes to me[3] and adds 1) ↓ 
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  90    │  118   │  105   │  98    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011010│01110110│01101001│01100010│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
-            (Iterator goes to me[4] and adds 1) ↓
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  90    │  118   │  105   │  98    │  112   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011010│01110110│01101001│01100010│01110000│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
+```memory
+title: The loop adds 1 to one element at a time
+
+[heap] the elements of `me`, one row per step
+Address      | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+start        | 89 | 117 | 104 | 97 | 111
+`me[0] += 1` | 90 {.hl} | 117 | 104 | 97 | 111
+`me[1] += 1` | 90 | 118 {.hl} | 104 | 97 | 111
+`me[2] += 1` | 90 | 118 | 105 {.hl} | 97 | 111
+`me[3] += 1` | 90 | 118 | 105 | 98 {.hl} | 111
+`me[4] += 1` | 90 | 118 | 105 | 98 | 112 {.hl}
 ```
 
 After the iteration, the list `me` has the values `[90, 118, 105, 98, 112]`.
@@ -159,29 +110,24 @@ Now we switch to the idea of SIMD. Instead of iterating over each element one by
 one, we can use a single instruction, i.e., "to add 1", to multiple elements at
 once. The process would look like this:
 
-``` txt
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  89    │  117   │  104   │  97    │  111   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011001│01110101│01101000│01100001│01101111│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
-                              │
-                              │ (add 1)
-            ┌────────┬────────┼────────┬────────┐
-            ↓        ↓        ↓        ↓        ↓
-        ┌────────┬────────┬────────┬────────┬────────┐
-Element │  90    │  118   │  105   │  98    │  112   │
-        ├────────┼────────┼────────┼────────┼────────┤
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┤
-Value   │01011010│01110110│01101001│01100010│01110000│
-        ├────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-        └────────┴────────┴────────┴────────┴────────┘
+```memory
+title: One SIMD instruction adds 1 to all five elements at once
+
+[heap] the elements of `me` before
+Element | 89 | 117 | 104 | 97 | 111
+Value   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
+Address | 17ca81f8 {#s0} | 17ca81f9 {#s1} | 17ca81fa {#s2} | 17ca81fb {#s3} | 17ca81fc {#s4}
+
+[heap] the elements of `me` after
+Element | 90 {#t0 .hl} | 118 {#t1 .hl} | 105 {#t2 .hl} | 98 {#t3 .hl} | 112 {#t4 .hl}
+Value   | 01011010 | 01110110 | 01101001 | 01100010 | 01110000
+Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+
+s0 -> t0
+s1 -> t1
+s2 -> t2
+s3 -> t3
+s4 -> t4 : add 1
 ```
 
 Because the instruction "add 1" is applied to five elements at the same time,
@@ -314,32 +260,24 @@ values. These values are all random and unpredictable. You should never assume
 any specific value for them. In Mojo, we call that the values at these addresses
 are **uninitialized**. The memory block looks like this:
 
-```txt
-        local variable `simd_of_uint8` of type SIMD[DType.uint8, 8]
-            ↓ (allocate 8 bytes of contiguous memory on the stack)
-        ┌────────┬────────┬────────┬────────┬────────┬────────┬────────┬────────┐
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-Value   │00100001│00111010│00000011│00110110│00000000│00001100│01011001│00000000│
-        ├────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│17ca81fd│17ca81fe│17ca81ff│
-        └────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+```memory
+[stack] 8 bytes are allocated, and they still hold leftover values
+name    | `simd_of_uint8: SIMD[DType.uint8, 8]` {cols=8}
+Type    | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value   | 00100001 | 00111010 | 00000011 | 00110110 | 00000000 | 00001100 | 01011001 | 00000000
+Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc | 17ca81fd | 17ca81fe | 17ca81ff
 ```
 
 Next, the Mojo compiler will sequentially copy the values you provided in the
 constructor, i.e., `1`, `2`, `3`, and `4`, into the first four addresses of the
 memory, but in a binary format. Now, the memory block looks like this:
 
-```txt
-            1        2        3         4
-            ↓        ↓        ↓         ↓ (change the values at the first four addresses)
-        ┌────────┬────────┬────────┬────────┬────────┬────────┬────────┬────────┐
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-        ├────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-Value   │00000001│00000010│00000011│00000100│00000000│00001100│01011001│00000000│
-        ├────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-Address │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│17ca81fd│17ca81fe│17ca81ff│
-        └────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+```memory
+[stack] the values 1, 2, 3 and 4 are written into the first four bytes
+name    | `simd_of_uint8: SIMD[DType.uint8, 8]` {cols=8}
+Type    | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value   | 00000001 {.hl} | 00000010 {.hl} | 00000011 {.hl} | 00000100 {.hl} | 00000000 | 00001100 | 01011001 | 00000000
+Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc | 17ca81fd | 17ca81fe | 17ca81ff
 ```
 
 Note that the values of the first four addresses are modified according to the
@@ -402,11 +340,13 @@ You can see that there is more than one way to split the data into smaller SIMDs
 
 From v0.25.6, this is no longer allowed. You must provide exactly the same number of elements as the size you indicated. This change is made to help you avoid using uninitialized values inadvertently.
 
-Note that the compiler does not check it for you (as of Mojo v1.2.0). If the numbers do not match, the program compiles, but crashes at runtime with only `error: execution crashed` and a stack trace. To see the reason, run it again with assertions turned on, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. Then you will get:
+Note that the compiler does not check it for you (as of Mojo v1.3.0). If the numbers do not match, the program compiles, but crashes at runtime with only `error: execution crashed` and a stack trace. To see the reason, run it again with assertions turned on, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. Then you will get:
 
 ```console
 Assert Error: mismatch in the number of elements in the SIMD variadic constructor
 ```
+
+Since v1.3.0, there is a safer spelling: a list literal, e.g., `var a: SIMD[DType.int32, 4] = [1, 2, 3, 4]`. With a list literal, the compiler counts the elements for you. If you write `[1, 2, 3]` instead, the program does not compile, and the compiler reports `constraint failed: expected 4 elements in the SIMD list literal, found 3`.
 
 ::::::
 
@@ -522,6 +462,16 @@ you try to use `Bool` in a SIMD context.
 
 :::
 
+::: background How `Int` joined the SIMD family
+
+`Int` and `UInt` were not always SIMD types. Both used to be separate structs. Mojo v0.26.1 (January 2026) replaced the `UInt` struct with an alias of `Scalar[DType.uint]`, and v1.0.0 (August 2026) did the same for `Int`, which became `Scalar[DType.int]`.
+
+The release notes of v0.26.1 give a short reason: the change to `UInt` enables "more powerful generic programming over unsigned SIMD data types". The notes of v1.0.0 only say that "Duplicated *types* are consolidated too". A design proposal from December 2025, [Canonicalize APIs around `Int`](https://github.com/modular/modular/blob/main/Mojo/proposals/canonicalize-int.md), shows what kind of type `Int` was meant to be: an integer with a fixed width that is fast by default, and not an equivalent of Python's `int`. You can read more about this in the box "Why `Int` is not Python's `int`" in Chapter [Data types](../basic/types.md#integers).
+
+The proposal also mentions a longer-term project, "SIMD unification", which "aims to remove the dedicated `Int`, `UInt` and `Bool` types in favor of aliases to corresponding flavors of `Scalar`." `Int` and `UInt` have made the move. `Bool` has not, so it is still the exception in the warning above. The proposal gives no date for the rest.
+
+:::
+
 ::: tip `Float64()` vs `SIMD[DType.float64, 1]()`, which to use?
 
 If you look into the source code of the standard library, you will find that
@@ -592,6 +542,16 @@ constraint failed: Strict inequality is only defined for `Scalar`s; did you mean
 ```
 
 For element-wise comparisons, use the methods `lt()`, `le()`, `gt()`, `ge()`, `eq()`, and `ne()`. Moreover, `a == b` does not compare element-wise either. It returns a single `Bool`, which is `True` only if all elements are equal.
+
+:::
+
+::: background Why `a == b` gives one `Bool`
+
+Until Mojo v0.25.6 (September 2025), `a == b` on two SIMDs did what it does in NumPy: it returned a mask. This had a cost. A trait such as `Comparable` asks for an `__eq__()` that returns a `Bool`, so `SIMD`, and with it `Int8`, `Float64`, and the other numeric types, could not be used in generic code that asks for `Comparable` or `Equatable`. In the forum thread [Why is float not comparable](https://forum.modular.com/t/why-is-float-not-comparable/1479) (May 2025), a user found that a generic function bounded by `Comparable` refused `Float64`. The answer was: "due to a limitation in our current type system, SIMD is not Comparable." Chris Lattner replied that he would be "in favor of renaming the simd-returning comparisons", since "SIMD-returning comparisons are pretty rare".
+
+The design proposal [Making `SIMD` `Comparable`](https://github.com/modular/modular/blob/main/Mojo/proposals/simd-comparable.md) (August 2025) weighed two options. The first was to let comparison traits return anything that can become a `Bool`, which would keep the mask. The second, which was chosen, was to make the operators return a `Bool` and to move the element-wise versions into methods such as `eq()` and `lt()`. The proposal is open about the price: "the reduction semantics of `==` and `!=` might not fully align with some users' mental model of SIMD semantics". It chose this option because it "keeps the `*Comparable` trait system simpler" and lets `SIMD` be used "in generic algorithms and data structures like search and hashmaps."
+
+For `<` and `>`, an "all elements" rule would break the usual rule that `a < b` means `not a >= b`, and a lexicographic order would need "more or less arbitrary decisions", e.g., about `nan`. So the proposal restricted these operators to a single element, which is the error message you saw above. It adds that this "isn't a one-way door". In return, as the [release notes of v0.25.6](https://mojolang.org/releases/v0.25.6/) say, you can now put SIMD values in a `Set` or use them as keys of a `Dict`.
 
 :::
 

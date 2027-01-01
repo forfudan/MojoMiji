@@ -191,6 +191,16 @@ meant the standard library, nobody else could use those names. Now that they are
 all under `std`, you are free to write your own module called `math.mojo`, and
 it will not fight with anything.
 
+::: background Python made the opposite choice
+
+Python has met the same problem, and solved it the other way round. In Python 2, `import string` inside a package could mean the package's own `string.py` or the standard library's `string`. [PEP 328](https://peps.python.org/pep-0328/) complained that "more and more existing package internal modules suddenly shadow standard library modules by accident", and made a bare name always mean a top-level module. Since then, a module of your own package needs a leading dot, e.g., `from . import string`, or the full package name. This does not mean that the standard library always wins in Python. A top-level module can still be your own file: a `random.py` next to your script hides the standard library's `random`, because Python looks in the folder of the script first.
+
+Mojo used to follow Python here. The design proposal [Explicit Standard Library Imports](https://github.com/modular/modular/blob/main/Mojo/proposals/explicit-std-imports.md), written in December 2025 and published in March 2026, calls this asymmetry "backwards": "the 'closer' local module requires **more** syntax than the 'distant' standard library." It admits that modern Python does the same, but notes that Python's choice "was controversial in the Python community", and that languages designed after Python, such as Rust and Zig, chose differently. Its recommendation was to require the `std.` prefix. It also points to future modules, "perhaps common in name", "added to `std` over time".
+
+The change was announced on the Modular forum in [Heads up -- explicit std imports](https://forum.modular.com/t/heads-up-explicit-std-imports/2804) (March 2026). At first the old form only gave a warning, and it became an error in v1.0.0b2. Not everybody on the forum liked it. One forum member, "speaking as a Python developer", wrote that "`import std.memory` is C++ style, not Python." Another replied that the point is to make the standard library less "special": if `std` owned the bare names, every new module that Modular adds to it could break somebody's code.
+
+:::
+
 ::: warning If you are following an older tutorial
 
 Almost every piece of Mojo code written before 2026 uses the short form. When
@@ -334,24 +344,21 @@ will be replaced with the value `3.14159`.
 
 :::
 
-::: details `alias` vs `comptime`
+::: background Why `alias` became `comptime`
 
-Before Mojo v0.25.7, the keyword `alias` was used to define type aliases and
-value aliases. However, starting from v0.25.7, the `comptime` keyword is used
-instead of `alias` for defining both type aliases and value aliases. The reason
-for this change is that the `comptime` keyword more accurately reflects the fact
-that these aliases are evaluated at compile time, rather than being simple
-aliases that can be changed at runtime.
+Before Mojo v0.25.7, the keyword for these declarations was `alias`. In November 2025, the Mojo team announced the rename on the forum, in [Mojo change: renaming `alias` to `comptime`](https://forum.modular.com/t/mojo-change-renaming-alias-to-comptime/2430). The post says that `alias` "doesn't accurately describe what this feature does. It's not just creating aliases—it's performing compile-time computation and meta-programming." The word fits a type, e.g., `alias MyType = SomeType[T]`, but it "actively confuses" for a constant such as `alias SOLAR_MASS = 4 * PI * PI`. The post also points out that Mojo used `alias` for compile-time values but `@parameter` for the compile-time `if` and `for`, although they are related. The new word was borrowed from Zig, which "has used comptime successfully for years".
 
-You receive a warning if you use the `alias` keyword from Mojo v0.26.1. The keyword was removed in v1.1.0. Old code that uses it now fails with a confusing error, because the compiler no longer knows the word `alias` at all:
+The thread is long, and not everyone agreed. Forum members suggested `param`, `static`, and `@ct` instead, and one forum member wrote that `alias` has "the perfect amount of terminological strangeness", adding, "Sadly, that ship has sailed." Mojo v0.25.7 (November 2025) accepted both words, v0.26.1 began to warn on `alias`, and v1.1.0 removed it. As you will see in Chapter [Compile-time programming](../advanced/comptime.md#older-spellings), `@parameter if` and `@parameter for` were removed in the same release.
+
+:::
+
+Old code that uses `alias` now fails with a confusing error, because the compiler no longer knows the word at all:
 
 ```console
 error: expressions must not appear at file scope; move this into a function body
 alias PI = 3.14159
 ^
 ```
-
-:::
 
 The code for the `point.mojo` module is as follows:
 

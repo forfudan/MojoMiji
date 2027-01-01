@@ -1,7 +1,8 @@
 # Error handling and raises
 
-> Gold can't be pure and man can't be perfect.  
-> --  DAI Fugu 戴復古 (Song Dynasty)
+> No gold is perfectly pure, and no white jade is without a flaw.  
+> 黃金無足色，白璧有微瑕。  
+> -- DAI Fugu 戴復古 (Song Dynasty)
 
 <!--
 To do
@@ -25,7 +26,8 @@ handling mechanism in Mojo, including:
 - How to use the `raises` keyword in function signatures
 - How to raise an error using the `raise` keyword
 - How to handle errors using the `try` and `except` keywords
-- Why you should always explicitly propagate the error with additional context
+- How to handle different types of errors with several `except` clauses
+- When to add context to an error before you pass it on
 
 ## Errors are just messages
 
@@ -56,7 +58,7 @@ errors and "fixing" them, but rather about letting the users know that something
 is not right and they need to handle it themselves. If they do not handle it,
 the program will abort with the message that the programmer has provided.
 
-**The error messages in Mojo are represented by the built-in `Error` type**, which is actually composed of a pointer to a **string** and the length of it. If you are interested, you can check the source code of the `Error` struct in the [Mojo standard library](https://github.com/modular/modular/blob/main/Mojo/stdlib/std/builtin/error.mojo).
+**The error messages in Mojo are represented by the built-in `Error` type**, which is actually composed of a pointer to a **string** and the length of it. If you are interested, you can check the source code of the `Error` struct in the [Mojo standard library](https://github.com/modular/modular/blob/main/Mojo/stdlib/std/builtin/error.mojo). This is the default type of errors, but a function can also raise errors of other types, as we will see in Section [Handle different types of errors](#handle-different-types-of-errors).
 
 ## Result is a Blind Box
 
@@ -520,15 +522,176 @@ the remaining `try` block, the `else` block, and the `finally` block. If you
 find an **error**, you jump to the `except` block to handle it, and then
 continue with the `finally` block.
 
-::: warning Types of errors - Mojo vs Python
+## Handle different types of errors
 
-You may have noticed that in the above examples, the syntax of `except` block in Mojo is slightly different from that in Python. In Python, you can specify the type of error you want to catch in the `except` block, such as `except ValueError as e:`, `except OverflowError as e:`, `except ZeroDivisionError as e:`, etc. This allows you to handle different types of errors differently.
+In Python, you can write the type of the error after the keyword `except`, such as `except ValueError as e:` or `except ZeroDivisionError as e:`. With several `except` blocks, you can handle different types of errors in different ways. Since **Mojo v1.3.0**, you can do the same in Mojo.
 
-On the contrary, in Mojo, you cannot specify the type of error in the `except` block. Writing `except ValueError as e:` gives you `error: expected ':' after 'except'`. By default, a function with `raises` raises the built-in `Error` type.
+So far, all our errors are of the built-in `Error` type, which is just a message. However, a function can also raise an error of a type that you define yourself. To do so, you write the type after the keyword `raises` in the signature. Any struct can serve as an error type, and it is good practice to make it `Writable` so that the error can be printed. For example, the following `divide()` function raises a `DivisionByZero` error, which remembers the number that we tried to divide:
 
-However, Mojo does allow you to define your own error types. You write the type after the `raises` keyword, and the variable in the `except` block automatically gets this type:
+::: code-group
 
 ```mojo
+# src/basic/errors/multiple_except_clauses.mojo
+struct DivisionByZero(Writable):
+    var dividend: Int
+
+    def __init__(out self, dividend: Int):
+        self.dividend = dividend
+
+
+def divide(x: Int, y: Int) raises DivisionByZero -> Int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    for text in ["5", "0", "five"]:
+        try:
+            var y = Int(text)
+            print("10 //", y, "=", divide(10, y))
+        except DivisionByZero as e:
+            print("Cannot divide", e.dividend, "by zero")
+        except as e:
+            print("Cannot convert", repr(text), "to an integer:", e)
+```
+
+```output mojo
+10 // 5 = 2
+Cannot divide 10 by zero
+Cannot convert 'five' to an integer: String is not convertible to integer with base 10: 'five'
+```
+
+```python
+# src/basic/errors/multiple_except_clauses.py
+class DivisionByZero(Exception):
+    def __init__(self, dividend: int):
+        super().__init__(f"DivisionByZero(dividend={dividend})")
+        self.dividend = dividend
+
+
+def divide(x: int, y: int) -> int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    for text in ["5", "0", "five"]:
+        try:
+            y = int(text)
+            print("10 //", y, "=", divide(10, y))
+        except DivisionByZero as e:
+            print("Cannot divide", e.dividend, "by zero")
+        except Exception as e:
+            print("Cannot convert", repr(text), "to an integer:", e)
+
+
+main()
+```
+
+```output python
+10 // 5 = 2
+Cannot divide 10 by zero
+Cannot convert 'five' to an integer: invalid literal for int() with base 10: 'five'
+```
+
+:::
+
+Let's go through the code:
+
+1. The signature of `divide()` says `raises DivisionByZero`. This means that the function can raise an error of the type `DivisionByZero`, and nothing else. If you try to `raise Error("...")` inside it, you get the error `cannot implicitly convert 'Error' value to 'DivisionByZero'`.
+1. The `try` block can raise two types of errors: `Int(text)` raises the built-in `Error` if the text is not an integer, and `divide()` raises a `DivisionByZero` if the divisor is zero.
+1. The clause `except DivisionByZero as e:` handles the `DivisionByZero` errors. Inside this clause, `e` has the type `DivisionByZero`, so we can read its field `e.dividend`.
+1. The last clause `except as e:` has no type. It catches all the errors that are not handled by the previous clauses (here, the `Error` raised by `Int()`).
+
+Mojo runs the first clause that matches the error and skips the others, just as Python does.
+
+Note that, since Mojo v1.3.0, a clause without a type is written `except as e:`. The older form `except e:`, which we used in the previous sections, still works and means the same thing.
+
+---
+
+What if the `except` clauses do not cover all the types of errors? In Python, an error that no clause handles is passed on to the caller when the program runs. In Mojo, however, the program does not compile: when a `try` statement has typed `except` clauses, they must handle every type of error that the `try` block can raise. Let's read the divisor from a file:
+
+```mojo
+# src/basic/errors/unhandled_error_types.mojo
+struct DivisionByZero(Writable):
+    var dividend: Int
+
+    def __init__(out self, dividend: Int):
+        self.dividend = dividend
+
+
+def divide(x: Int, y: Int) raises DivisionByZero -> Int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    try:
+        var f = open("divisor.txt", "r")
+        var y = Int(f.read())
+        f^.close()
+        print("10 //", y, "=", divide(10, y))
+    except DivisionByZero as e:
+        print("Cannot divide", e.dividend, "by zero")
+```
+
+The function `open()` raises an `IOError` if the file cannot be opened, and `Int()` raises an `Error`. Neither of them is handled, so the compiler stops with the following message:
+
+```console
+error: unhandled error types in try body: 'IOError', 'Error'
+    try:
+    ^
+```
+
+This happens even if `main()` is declared with `raises`: the errors are not passed to the caller automatically. To fix it, we add a clause for `IOError` and a clause without a type for the rest. The type `IOError` is not built in, so we have to import it from the module `std.io` first:
+
+```mojo
+# src/basic/errors/handle_io_error.mojo
+from std.io import IOError
+
+
+struct DivisionByZero(Writable):
+    var dividend: Int
+
+    def __init__(out self, dividend: Int):
+        self.dividend = dividend
+
+
+def divide(x: Int, y: Int) raises DivisionByZero -> Int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    try:
+        var f = open("divisor.txt", "r")
+        var y = Int(f.read())
+        f^.close()
+        print("10 //", y, "=", divide(10, y))
+    except DivisionByZero as e:
+        print("Cannot divide", e.dividend, "by zero")
+    except IOError as e:
+        print("Cannot read the file:", e)
+    except as e:
+        print("Cannot convert the text to an integer:", e)
+```
+
+There is no file `divisor.txt` in our folder, so running the code gives you:
+
+```output mojo
+Cannot read the file: open divisor.txt: No such file or directory (os error 2)
+```
+
+::: warning Order of `except` clauses
+
+Since Mojo runs the first clause that matches, you should put the clauses with specific types first and the clause without a type last. If an earlier clause already catches every error that a later clause could catch, the later clause can never run. For example:
+
+```mojo
+# src/basic/errors/unreachable_except_clause.mojo
 struct DivisionByZero(Writable):
     var dividend: Int
 
@@ -545,15 +708,84 @@ def divide(x: Int, y: Int) raises DivisionByZero -> Int:
 def main():
     try:
         print(divide(10, 0))
-    except e:
-        print("Cannot divide", e.dividend, "by zero:", e)
+    except as e:
+        print("Something went wrong:", e)
+    except DivisionByZero:
+        print("Cannot divide by zero")
+```
+
+The code compiles, but the compiler warns you:
+
+```console
+warning: unreachable 'except' clause
+    except DivisionByZero:
+    ^
+```
+
+When you run it, you get `Something went wrong: DivisionByZero(dividend=10)`. Note also that `except DivisionByZero:` has no variable: you can leave out `as e` if you do not need the error.
+
+:::
+
+::: info One clause for several types of errors
+
+If a clause without a type catches errors of several types, what is the type of `e`? Mojo looks for a common type that all of them can be converted to. If there is none, it uses the built-in `Error`, as long as all the types are `Writable`. The error is then converted to a message, and its fields are lost:
+
+```mojo
+# src/basic/errors/mixed_error_types.mojo
+struct DivisionByZero(Writable):
+    var dividend: Int
+
+    def __init__(out self, dividend: Int):
+        self.dividend = dividend
+
+
+def divide(x: Int, y: Int) raises DivisionByZero -> Int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    for text in ["0", "five"]:
+        try:
+            var y = Int(text)
+            print("10 //", y, "=", divide(10, y))
+        except as e:
+            print("Something went wrong:", e)
+            print("Dividend:", e.dividend)
+```
+
+Here, `e` is an `Error`, so the compiler reports `error: 'Error' value has no attribute 'dividend'`. If you need the fields of your error type, give the type its own clause.
+
+:::
+
+::: warning Types of errors - Mojo vs Python
+
+Python has a whole family of built-in exception classes, such as `ValueError`, `OverflowError`, and `ZeroDivisionError`. They are all subclasses of `Exception`, so `except Exception as e:` catches all of them.
+
+Mojo has no such family: the standard library has the built-in `Error` and a few other error types, such as `IOError`, but there is no `ValueError` or `ZeroDivisionError`. Writing `except ValueError as e:` gives you `use of unknown declaration 'ValueError'`. If you want an error type of your own, you define a struct, as we did with `DivisionByZero`.
+
+Moreover, a Python function can raise any exception, while a Mojo function declares at most one error type in its signature. The keyword `raises` alone means that the function raises the built-in `Error`.
+
+What if a function can fail in several ways, and the caller wants to tell them apart? In Mojo, you put all the kinds in one error type, for example with an enum. We will see how in Section [Enums and unions as error types](../basic/enums.md#enums-and-unions-as-error-types) of Chapter [Enums and unions](../basic/enums.md), after we have learned enums.
+
+Be careful with the short form without `as`. `except ValueError:` compiles, but it does not do what a Python user expects. If the name after `except` is not the name of a struct, Mojo takes it as the name of the error variable, just like `except e:`. Thus, the clause catches every error:
+
+```mojo
+# src/basic/errors/except_name_trap.mojo
+def main():
+    try:
+        var n = Int("forty")
+        print(n)
+    except ValueError:
+        print("Caught:", ValueError)
 ```
 
 ```output mojo
-Cannot divide 10 by zero: DivisionByZero(dividend=10)
+Caught: String is not convertible to integer with base 10: 'forty'
 ```
 
-Since a function can only raise one type of error, you still cannot write several `except` blocks for different types of errors as in Python.
+In Python, the same clause would catch only a `ValueError`. In Mojo, the error is the one raised by `Int()`, and `ValueError` is just a variable that holds it. The same happens with some built-in names that are not structs, such as `except Int:` or `except Float64:`. Thus, when you mean a type, write `as e` after it (or `as _` if you do not need the error).
 
 :::
 
@@ -562,9 +794,7 @@ Since a function can only raise one type of error, you still cannot write severa
 In the previous examples, we handled the error in the `except` block by setting
 the result to `0`. But you do not have to do that. You can also choose to:
 
-1. **Propagate the error** to the caller by using the `raise` keyword again. In
-   this way, you put the error back into the blind box and handle (or not
-   handle) it in future.
+1. **Propagate the error** to the caller by using the `raise` keyword again. In this way, you put the error back into the blind box and handle (or not handle) it in future. Writing `raise` alone in the `except` block passes on the same error, with its type unchanged. This is useful when you want to do something first, such as printing a log line. If you do nothing with the error, you do not need to catch it at all.
 1. **Raise a new error** with a different message. In this way, you can provide
    more context to the error and make it easier for the users to understand what
    went wrong.
@@ -586,7 +816,7 @@ def divide(x: Float64, y: Float64) raises -> Float64:
     if y == 0:
         raise Error("Error in `divide()`: Cannot divide by zero")
     else:
-        return x // y
+        return x / y
 
 
 def area_when_radius_is_ratio(a: Float64, b: Float64) raises -> Float64:
@@ -595,7 +825,7 @@ def area_when_radius_is_ratio(a: Float64, b: Float64) raises -> Float64:
 
     try:
         radius = divide(a, b)
-    except e:
+    except as e:
         var new_error = Error(
             "\nError in `area_when_radius_is_ratio()`: The radius is not a"
             " valid ratio\nTraced back: "
@@ -669,9 +899,9 @@ Then let's analyze the output step by step:
 1. Since the `main()` function does not handle the error, the program aborts
    with the error message.
 
-## Always explicitly propagate the error
+## Add context when it helps
 
-Let's look at the error message in this example again:
+Let's look at the error message of the example in Section [Raise an error in the `except` block](#raise-an-error-in-the-except-block) again:
 
 ```console
 Unhandled exception caught during execution: 
@@ -679,36 +909,12 @@ Error in `area_when_radius_is_ratio()`: The radius is not a valid ratio
 Traced back: Error in `divide()`: Cannot divide by zero
 ```
 
-You can see from the message that propagating the error with additional context
-can help the users understand what went wrong and where the error occurred. The
-users can simply use this information to quickly trace back every layer of the
-function calls back to the original error.
-
----
-
-Mojo, unlike some other language, does not require you to explicitly handle the
-error with `try`-`except` statements. If you do not handle the error, the
-program will simply propagate the error to the next layer of the function calls.
-
-However, this does not mean that you should ignore the error. Not handling the
-error may cause it difficult for the users find out the source of the error when
-the program aborts, especially when there are multiple layers of function calls
-involved.
-
-For example, the following error message is definitely worse than the previous
-one:
+The message says what went wrong and why: `area_when_radius_is_ratio()` failed because the radius was not a valid ratio, and that was because `divide()` was asked to divide by zero. If `area_when_radius_is_ratio()` did not catch the error, you would only get the message of `divide()`:
 
 ```console
-Unhandled exception caught during execution: Cannot divide by zero
+Unhandled exception caught during execution: Error in `divide()`: Cannot divide by zero
 ```
 
-This message does not provide any context about where the error occurred or what
-went wrong. The users may have to dig into the code to find out the source of
-the error. For larger projects, this can be a time-consuming and frustrating
-process.
+This message says that `divide()` failed, but not why it was called. It does not tell you that the radius $a / b$ was invalid. In a larger program, with many layers of function calls, you may have to dig through the code to find out what the program was trying to do.
 
-To facilitate the debugging process, it is a **good practice** to always
-explicitly propagate the error **with additional context** in the `except`
-block. This way, you can provide more information about where the error occurred
-and what went wrong, making it easier for the users to understand and fix the
-issue.
+Mojo, like Python, does not force you to catch every error. If a function declared with `raises` calls another function outside a `try` block, an error simply goes on to the caller. However, this does not mean that you should wrap the error at every layer. A wrapper that only says "something went wrong in `f()`" makes the code longer and the message harder to read. A good rule of thumb is: add context when you know something that the reader of the message needs, such as which item, which file, or which argument was wrong. Otherwise, let the error pass. When you add context to an error of your own type, keep the type, so that the caller can still tell the kinds of errors apart. We will see an example in Section [Enums and unions as error types](../basic/enums.md#enums-and-unions-as-error-types).

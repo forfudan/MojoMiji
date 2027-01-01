@@ -288,6 +288,25 @@ interact with Python objects from your Mojo code.
 So a `PythonObject` instance is a Mojo struct that contains a reference to a
 Python object.
 
+If you copy a `PythonObject`, e.g., `var py_str2 = py_str`, only this reference is copied, and the reference count of the Python object goes up by one. Both variables then refer to the same Python object, just like `b = a` in Python (see Section [Conceptual model of Python variables](./variables.md#conceptual-model-of-python-variables)):
+
+```values
+title: after `var py_str2 = py_str`, two `PythonObject` values refer to one Python `str`
+
+[stack]
+py_str: PythonObject
+  pointer {#p1}
+py_str2: PythonObject
+  pointer {#p2}
+
+[heap] the Python object
+{#obj}
+  refcount: 2 | type: str | value: `"Hello, Python! 你好，蟒蛇！"`
+
+p1 -> obj
+p2 -> obj
+```
+
 :::
 
 When you use Python in Mojo, all Python types, functions, classes, modules, etc.
@@ -465,29 +484,18 @@ than the number of characters.
 
 ::: tip UTF-8 encoding for the example string
 
-The string "Hello, world! 你好世界！" contains 19 characters, but it is encoded
-in UTF-8 as a sequence of bytes. The ASCII characters (H, e, l, o, ,, space, w,
-r, d, !, space) are each encoded as 1 byte, while the Chinese characters (你,
-好, 世, 界) are each encoded as 3 bytes. Therefore, the total number of bytes is
-14 (for the ASCII characters) + 5 * 3 (for the Chinese characters and
-punctuation) = 14 + 15 = 29 bytes. However, there are also some punctuation
-marks and spaces that may contribute to the byte count, which is why we get a
-total of 29 bytes when we call `len()` on the string in Mojo.
+The string "Hello, world! 你好世界！" contains 19 characters, but it is encoded in UTF-8 as a sequence of bytes. Each of the 14 ASCII characters (the letters, the comma, the exclamation mark "!", and the two spaces) takes 1 byte, while each of the other 5 characters (the four Chinese characters and the full-width exclamation mark "！") takes 3 bytes. Therefore, the string takes `14 + 5 * 3 = 29` bytes, which is what Mojo's `len()` returns. Python's `len()` counts the 19 characters instead.
 
-The following table shows the internal representation of the string "Hello,
-world! 你好世界！" in both Python and Mojo:
+The following figure shows some of these bytes:
 
-```console
-# Mojo Miji - Data types - Internal representation of String "Hello, world! 你好世界！"
-                        ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬────────────────────────────────┬────────────────────────────────┬────────────────────────────────┬────────────────────────────────┬────────────────────────────────┐
-Code point (readable)   │    H     │    e     │    l     │    l     │    o     │    ,     │          │    w     │    o     │    r     │    l     │    d     │    !     │          │               你               │               好               │               世               │               界               │               ！               │
-                        ├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼────────────────────────────────┼────────────────────────────────┼────────────────────────────────┼────────────────────────────────┼────────────────────────────────┤
-Unicode (hex)           │  U+0048  │  U+0065  │  U+006C  │  U+006C  │  U+006F  │  U+002C  │  U+0020  │  U+0077  │  U+006F  │  U+0072  │  U+006C  │  U+0064  │  U+0021  │  U+0020  │             U+4F60             │             U+597D             │             U+4E16             │             U+754C             │             U+FF01             │
-                        ├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┬──────────┬──────────┼──────────┬──────────┬──────────┼──────────┬──────────┬──────────┼──────────┬──────────┬──────────┼──────────┬──────────┬──────────┤
-Byte view (decimal)     │    72    │   101    │   108    │   108    │   111    │    44    │    32    │   119    │   111    │   114    │   108    │   100    │    33    │    32    │   228    │   189    │   160    │   229    │   165    │   189    │   228    │   184    │   150    │   231    │   149    │   140    │   239    │   188    │   129    │
-                        ├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
-Bit (binary)            │ 01001000 │ 01100101 │ 01101100 │ 01101100 │ 01101111 │ 00101100 │ 00100000 │ 01110111 │ 01101111 │ 01110010 │ 01101100 │ 01100100 │ 00100001 │ 00100000 │ 11100100 │ 10111101 │ 10100000 │ 11100101 │ 10100101 │ 10111101 │ 11100100 │ 10111000 │ 10010110 │ 11100111 │ 10010101 │ 10001100 │ 11101111 │ 10111100 │ 10000001 │
-                        └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+```memory
+title: `"Hello, world! 你好世界！"` takes 29 bytes in UTF-8
+
+[block]
+Code point     | H | e | ... | 你 {cols=3} | ... | ！ {cols=3}
+Unicode (hex)  | U+0048 | U+0065 | ... | U+4F60 {cols=3} | ... | U+FF01 {cols=3}
+Byte (decimal) | 72 | 101 | ... | 228 | 189 | 160 | ... | 239 | 188 | 129
+Byte index     | 0 | 1 | | 14 | 15 | 16 | | 26 | 27 | 28
 ```
 
 For more details about how strings are represented in Python and Mojo, please
@@ -782,8 +790,6 @@ developed, which will allow us to replace the Python libraries with their Mojo
 counterparts. This will help us to reduce the performance overhead of using
 Python in Mojo and make our code more portable.
 
-In the long term, most Python libraries will have their Mojo counterparts, and
-we will even be able to write Python packages in Mojo (currently most Python
-packages are written in C, C++, Rust, etc). However, even in this case, we may
-still want to use Python for some specific tasks because of its rich ecosystem
-and ease of use.
+In the long term, most Python libraries will have their Mojo counterparts. You can already write Python extension modules in Mojo instead of C, C++, or Rust. Since v25.4 (June 2025), when the feature came out as a preview, Python code can call Mojo functions. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual. However, even then, we may still want to use Python for some specific tasks because of its rich ecosystem and ease of use.
+
+Whether Mojo itself will become a superset of Python is a different question, which the background box in Chapter [Introduction](../intro.md) discusses.

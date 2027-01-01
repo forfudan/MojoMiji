@@ -58,6 +58,18 @@ not possible). In Chapter [Generic and traits](../advanced/generic.md), we will
 see that you can use traits as a solution. This is a philosophy called
 "composition over inheritance".
 
+::: background Structs now, classes later?
+
+Python users often ask when Mojo will get classes. As of Mojo v1.3.0, the official answer is "eventually". The Mojo Manual page [Structs](https://mojolang.org/docs/manual/structs/) says that "Eventually, Mojo will also support classes to match the behavior of Python classes." It also says what structs give up, and what they gain: "Mojo structs are static: they are bound at compile-time (you cannot add methods at runtime)", and "the static nature of structs helps Mojo run your code faster."
+
+The [Mojo roadmap](https://mojolang.org/project/roadmap/) splits the work into phases, and classes belong to Phase 3, "Dynamic object-oriented programming", together with "untyped variables … inheritance, etc." That phase is marked as not started. The roadmap says that its phases "have no timeline for completion", and that Modular will "defer detailed planning and scoping until the earlier phases are done".
+
+An older design note, [Mojo and Dynamism](https://github.com/modular/modular/blob/main/Mojo/proposals/mojo-and-dynamism.md), sketches two kinds of classes: "fully dynamic" ones as in Python, and "constrained dynamic" ones that use a table of methods (a vtable) and cannot have methods added or removed. Note that its status is still "Proposed", so read it as an idea, not a plan.
+
+Until then, you define your own types with structs (and, since Mojo v1.3.0, with enums and unions). For Mojo's relation to Python as a whole, e.g., whether it will become a superset of Python, see Chapter [Introduction](../intro.md).
+
+:::
+
 The following table summarizes the similarities and differences between Mojo
 structs and Python classes:
 
@@ -324,11 +336,17 @@ The major difference between Mojo and Python in this part is that Mojo uses the
 `write_to()` method to enable the `print()` function, while Python uses the
 `__str__()` method.
 
-Since **Mojo v1.0.0b1**, `write_to()` is the only method you need: it powers
-both `print(c1)` and `String(c1)`. The `Stringable` trait, and the `__str__()`
-method that went with it, have been removed from the standard library. You may
-still write a `__str__()` method as an ordinary method of your own, but nothing
-built-in asks for it any more.
+In Mojo, `write_to()` is the only method you need: it powers both `print(c1)` and `String(c1)`. You may still write a `__str__()` method as an ordinary method of your own, but nothing built-in asks for it any more.
+
+:::
+
+::: background Why `print()` asks for `write_to()`, not `__str__()`
+
+For a long time, Mojo did what Python does: `print()` asked each argument for a `String`, through the `Stringable` trait and its `__str__()` method. Mojo v24.5 (September 2024) changed this, and its changelog explains why. For `print(a, b, c)`, each argument first had to be turned into a new `String` on the heap, so the call needed at least three heap allocations, and more if a `__str__()` method glued strings together itself.
+
+Since v24.5, `print()` asks each argument to write itself into the output instead, "avoiding unnecessary intermediate String heap allocations". The trait was first called `Formattable`, with a method `format_to()`. Mojo v24.6 renamed them to `Writable` and `write_to()`, and added a `Writer` trait that brought printing and file writing, in the changelog's words, to "the same speed as C".
+
+For a while, a type often implemented both methods, because `str()` still asked for `Stringable`. The v24.5 changelog showed how to write `__str__()` in terms of the new method, a pattern that, in its words, "minimizes boilerplate and duplicated code". Mojo v0.26.2 (March 2026) deprecated `Stringable` and `Representable` in favor of "the unified `Writable` trait, which provides default implementations". They were removed from the standard library soon after ([commit](https://github.com/modular/modular/commit/d8895f1e3030d364d1e834bdb20ec0dd0863d691)), so Mojo v1.0.0b1 no longer has them, and `write_to()` does both jobs.
 
 :::
 
@@ -575,7 +593,7 @@ There are some differences between Mojo and Python in this part:
    quotation marks, e.g., `other: "Complex"`. From Python 3.11, you can also
    `from typing import Self` and use `Self` in type annotations, which is
    similar to Mojo's way.
-1. In Python, you can raise different types of errors, such as `ZeroDivisionError`, `ValueError`, etc., and catch them separately. In Mojo, a function raises the generic `Error` type by default. You can define your own error type, but a function can only raise one type of error, and you cannot catch different types separately. See the warning box "Types of errors - Mojo vs Python" in Chapter [Error handling and raises](../basic/errors.md#handle-errors).
+1. In Python, you can raise different types of errors, such as `ZeroDivisionError`, `ValueError`, etc., and catch them separately. In Mojo, a function raises the generic `Error` type by default. You can define your own error type, but a function declares at most one error type in its signature. Since Mojo v1.3.0, you can catch different types of errors separately, with one `except` clause for each type, as in Python. See Section [Handle different types of errors](../basic/errors.md#handle-different-types-of-errors) of Chapter [Error handling and raises](../basic/errors.md).
 
 Note that the error message in the Python's output is slightly different from
 Mojo's, but it is still clear that the division by zero is not allowed.
@@ -616,13 +634,7 @@ We build a complex number with `Complex(real=0.0, imag=2.0)`. Since v1.2.0, you 
 
 ## Memory layout of struct
 
-You may wonder how Mojo stores the struct in memory. In short, Mojo stores the
-fields of a struct in a **contiguous block of memory** on stack, and the size of
-the struct is the **sum of the sizes of all its fields** up to the nearest
-multiple of 8 bytes. The block of memory on stack is **fixed in size** during
-the runtime, although it may further point to other blocks of memory on heap for
-some fields that are composite types, e.g., `List`, `String`, etc (refer to
-[Memory layout of Mojo objects](../misc/layout.md) for more details).
+You may wonder how Mojo stores the struct in memory. In short, Mojo stores the fields of a struct in a **contiguous block of memory** on the stack, in the order in which they are declared. Each field starts at an offset that is a multiple of its **alignment**, which is its own size for a simple type such as `UInt8`, `Float16`, or `Int64`, and 8 bytes for a `String` or a `List`. Thus, there may be unused bytes between two fields, and the size of the whole struct is rounded up to a multiple of the largest alignment of its fields. The block of memory on the stack is **fixed in size** at run time, although it may further point to other blocks of memory on the heap for some fields that are composite types, e.g., `List`, `String`, etc. (see Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type) and Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)).
 
 Let's see a concrete example: a `Human` struct that represents a human with a
 name (string), an age (8-bit unsigned integer ranging from 0 to 255), a height
@@ -674,66 +686,36 @@ The size of each field of Human is thus summarized as follows:
 
 | Field    | Type           | Size (bytes) | Note                                                                                 |
 | -------- | -------------- | ------------ | ------------------------------------------------------------------------------------ |
-| `name`   | `String`       | 24 (8 * 3)   | Contains three fields: data (`Pointer`), size (`Int`), capacity (`UInt` but encoded) |
+| `name`   | `String`       | 24 (8 * 3)   | Contains three fields: data (`Pointer`), length (`Int`), capacity (`Int` with flags) |
 | `age`    | `UInt8`        | 1            |                                                                                      |
 | `height` | `Float16`      | 2            |                                                                                      |
-| `date`   | `List[UInt16]` | 24 (8 * 3)   | Contains three fields: data (`Pointer`), size (`Int`), capacity (`Int`)              |
+| `date`   | `List[UInt16]` | 24 (8 * 3)   | Contains three fields: data (`Pointer`), capacity (`Int`), length (`Int`)            |
 
-In total, the total size of all fields of the `Human` struct is
-`24 + 1 + 2 + 24 = 51` bytes. Mojo then aligns the size of the struct to the
-nearest multiple of 8 bytes, so the actual size of the `Human` struct is `56`
-bytes (5 bytes are not used to store any data, not necessarily located at the
-end).
+The total size of all fields of the `Human` struct is `24 + 1 + 2 + 24 = 51` bytes. However, `height` must start at an even offset, and `date` at a multiple of 8, so Mojo leaves one unused byte after `age` and four after `height`. The actual size of the `Human` struct is thus `56` bytes, and the 5 unused bytes are in the middle, not at the end.
 
 When you create an instance of the `Human` struct, Mojo allocates a block of
 memory on stack with size 56 bytes, and stores the values of the fields in this
 block.
 
-Below is a brief illustration of how the memory layout of the `Human` struct
-looks like in memory. Note that the addresses are randomly generated and the
-capacity of `String` type is encoded and is not a human-readable value.
+Below is a brief illustration of the memory layout of the `Human` struct. Note that the addresses are made up. The `name` is created from a string literal, so its pointer points to the letters of the literal in the data of the program, not to the heap, and its third word holds only flags (see Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)). The figure thus shows only the heap block of `date`.
 
-```console
-# Memory layout of Human struct
+```memory
+title: `human: Human` takes 56 bytes on the stack
 
-                    Variable `human: Human`
-                     │
-                     │  Field `name`                                   Field `age`                  Field `height`                   Field `date`
-                     │  │                                              │                            │                                │
-                     ↓  ↓                                              ↓                            ↓                                ↓
-                 ┌──────────────────────────────────────────────────┬─────────────┬───────────┬───────────────────┬───────────┬──────────────────────────────────────────────────┐
-Field            │                name: String                      │  age: UInt8 │  Unused   │  height: Float16  │  Unused   │               date: List[UInt16]                 │
-                 ├─────────────────────┬───────────┬────────────────┼─────────────┼───────────┼───────────────────┼───────────┼─────────────────────┬───────────┬────────────────┤
-Field in field   │ data: Pointer       │ size: Int │ capacity: UInt │             │           │                   │           │ data: Pointer       │ size: Int │ capacity: Int  │
-                 ├─────────────────────┼───────────┼────────────────┼─────────────┼───────────┼───────────────────┼───────────┼─────────────────────┼───────────┼────────────────┤
-Size in byte     │ 8                   │   8       │       8        │   1         │   1       │ 2                 │  4        │ 8                   │   8       │       8        │
-                 ├─────────────────────┼───────────┼────────────────┼─────────────┼───────────┼───────────────────┼───────────┼─────────────────────┼───────────┼────────────────┤
-Value            │ 0x1000              │   5       │   (encoded)    │   124       │           │ 1.70              │           │ 0x2000              │   3       │       3        │
-                 ├─────────────────────┼───────────┼────────────────┼─────────────┼───────────┼───────────────────┼───────────┼─────────────────────┼───────────┼────────────────┤
-Address          │ 0x00-0x07           | 0x08-0x0F |   0x10-0x17    │  0x18       │  0x19     │ 0x1a-0x1b         │ 0x1c-0x1f │ 0x20-0x27           │ 0x28-0x2f │ 0x30-0x37      │
-                 ├─────────────────────┼───────────┼────────────────┼─────────────┼───────────┼───────────────────┼───────────┼─────────────────────┼───────────┼────────────────┤
-Offset           │ 0                   | 8         |   16           │  24         │  25       │ 26                │  28       │ 32                  │ 40        │ 48             │
-                 └─────────────────────┴───────────┴────────────────┴─────────────┴───────────┴───────────────────┴───────────┴─────────────────────┴───────────┴────────────────┘
-                     │                                                                                                             │
-            ┌────────┘                                                                                                             │
-            ↓ (points to a continuous memory block that contains the actual data of the String)                                    │
-        ┌────────┬────────┬────────┬────────┬────────┐                                                                             │
-Type    │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │                                                                             │
-        ├────────┼────────┼────────┼────────┼────────┤                                                                             │
-Value   │   89   │   117  │   104  │   97   │   111  │                                                                             │
-        ├────────┼────────┼────────┼────────┼────────┤                                                                             │
-Address │ 0x1000 │ 0x1001 │ 0x1002 │ 0x1003 │ 0x1004 │                                                                             │
-        └────────┴────────┴────────┴────────┴────────┘                                                                             │
-                                                                                                                                   │
-            ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-            ↓ (points to a continuous memory block that contains the actual data of the List)
-        ┌───────────────┬───────────────┬───────────────┐
-Type    │ UInt16        │ UInt16        │ UInt16        │
-        ├───────────────┼───────────────┼───────────────┤
-Value   │  1901         │   2           │   5           │
-        ├───────────────┼───────────────┼───────────────┤
-Address │ 0x2000-0x2001 │ 0x2002-0x2003 │ 0x2004-0x2005 │
-        └───────────────┴───────────────┴───────────────┘
+[stack] `var human = Human(...)`
+Field  | `name` {cols=3} | `age` | unused {rows=3} | `height` | unused {rows=3} | `date` {cols=3}
+Type   | String {cols=3} | UInt8 {rows=2} | Float16 {rows=2} | List[UInt16] {cols=3}
+Part   | pointer | length | capacity | pointer | capacity | length
+Offset | 0 | 8 | 16 | 24 | 25 | 26 | 28 | 32 | 40 | 48
+Size   | 8 | 8 | 8 | 1 | 1 | 2 | 4 | 8 | 8 | 8
+Value  | 0x1000 | 38 | flags | 124 | | 1.70 | | 0x2000 {#dp .hl} | 3 | 3
+
+[heap] the elements of `date`
+Element | 1901 {#d0} | 2 | 5
+Type    | UInt16 | UInt16 | UInt16
+Address | 0x2000-0x2001 | 0x2002-0x2003 | 0x2004-0x2005
+
+dp -> d0 : holds the address of the first element
 ```
 
 <!-- ::: tip Fetch value of a field in a struct
@@ -750,7 +732,7 @@ Mojo always remembers the first address of the struct of `human` in memory, whic
 
 You can easily (but not safely) verify whether the above memory layout is correct by casting the values in the memory block to a sequence of bytes or other types. Users of C language may be familiar with this approach. In Mojo, we could use the `unsafe_bitcast()` method of a `Pointer` to achieve this.
 
-Note how many times the word "unsafe" appears in the code below. `UnsafePointer` is deprecated in favor of `Pointer`. It is the individual *operations* that are marked unsafe, not the type. Reading through a pointer at an offset you calculated yourself is exactly the kind of thing the compiler cannot check for you, so it makes you spell it out. We will look at this properly in Chapter [Unsafe pointers](../advanced/unsafe.md).
+Note how many times the word "unsafe" appears in the code below. `UnsafePointer` was removed in Mojo v1.3.0 in favor of `Pointer`. It is the individual *operations* that are marked unsafe, not the type. Reading through a pointer at an offset you calculated yourself is exactly the kind of thing the compiler cannot check for you, so it makes you spell it out. We will look at this properly in Chapter [Unsafe pointers](../advanced/unsafe.md).
 
 But be warned that this is an unsafe operation! You should not touch this unless you are sure about what you are doing.
 
@@ -783,7 +765,7 @@ struct Human:
 
 def main():
     var human = Human(
-        "Yuhao Zihong Mengzexianke Xianyong Zhu",
+        "Yuhao Zihong Xianyong Mengzexianke Zhu",
         124,
         1.70,
         [UInt16(1901), UInt16(2), UInt16(5)],
@@ -792,7 +774,7 @@ def main():
     print("Fields of `human: Human` on stack")
     print("Byte 0x00-0x07 should be `data: Pointer`:", end=" ")
     print(ptr.unsafe_offset(0).unsafe_bitcast[Int]()[unsafe_offset=0])
-    print("Byte 0x08-0x0f should be `size: Int`:", end=" ")
+    print("Byte 0x08-0x0f should be `length: Int`:", end=" ")
     print(ptr.unsafe_offset(8).unsafe_bitcast[Int]()[unsafe_offset=0])
     print("Byte 0x18 should be `age: UInt8`:", end=" ")
     print(ptr.unsafe_offset(24).unsafe_bitcast[UInt8]()[unsafe_offset=0])
@@ -800,9 +782,9 @@ def main():
     print(ptr.unsafe_offset(26).unsafe_bitcast[Float16]()[unsafe_offset=0])
     print("Byte 0x20-0x27 should be `data: Pointer`:", end=" ")
     print(ptr.unsafe_offset(32).unsafe_bitcast[Int]()[unsafe_offset=0])
-    print("Byte 0x28-0x2f should be `size: Int`:", end=" ")
+    print("Byte 0x28-0x2f should be `capacity: Int`:", end=" ")
     print(ptr.unsafe_offset(40).unsafe_bitcast[Int]()[unsafe_offset=0])
-    print("Byte 0x30-0x37 should be `capacity: Int`:", end=" ")
+    print("Byte 0x30-0x37 should be `length: Int`:", end=" ")
     print(ptr.unsafe_offset(48).unsafe_bitcast[Int]()[unsafe_offset=0])
     print("========================================")
     print("Data of `date: List[UInt16]` on heap")
@@ -816,12 +798,12 @@ This matches the memory layout above:
 ```output mojo
 Fields of `human: Human` on stack
 Byte 0x00-0x07 should be `data: Pointer`: 4638916944
-Byte 0x08-0x0f should be `size: Int`: 38
+Byte 0x08-0x0f should be `length: Int`: 38
 Byte 0x18 should be `age: UInt8`: 124
 Byte 0x1a-0x1b should be `height: Float16`: 1.7001953
 Byte 0x20-0x27 should be `data: Pointer`: 4460953600
-Byte 0x28-0x2f should be `size: Int`: 3
-Byte 0x30-0x37 should be `capacity: Int`: 3
+Byte 0x28-0x2f should be `capacity: Int`: 3
+Byte 0x30-0x37 should be `length: Int`: 3
 ========================================
 Data of `date: List[UInt16]` on heap
 1901 2 5 
@@ -831,18 +813,140 @@ Data of `date: List[UInt16]` on heap
 
 ::: tip Why I use such a long name?
 
-The name of the human in the previous example, "Yuhao Zihong Xianyong
-Mengzexianke Zhu", is quite long. Why I choose this long name? Because the
-`String` type in Mojo will optimize the memory layout for short strings by
-simply storing the string data inside the `String` struct itself, without
-pointing to a memory block (on stack or on heap). A `String` occupies 24 bytes
-on a 64-bit machine, and up to 23 bytes of text can be kept inline in this way.
-To force generating a pointer, I used such a long name.
+The name of the human in the previous example, "Yuhao Zihong Xianyong Mengzexianke Zhu", is quite long. Why did I choose such a long name? Because the `String` type in Mojo can store a short text inside the `String` struct itself, without pointing to a memory block elsewhere. A `String` occupies 24 bytes on a 64-bit machine, and up to 23 bytes of text can be kept inline in this way. A name of 38 bytes never fits, so the `String` always holds a pointer. (In fact, a `String` made from a literal points to the letters of the literal even when the text is short. Only a short text that is built or changed at run time is kept inline. See Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes).)
 
 Actually, this long name is not random. It consists my given name, my courtesy
 name(s), my art name, and my family name.
 
 :::
+
+### Nested structs
+
+A field of a struct can itself be a struct. In this case, the fields of the inner struct are stored inside the outer struct, in place, and there is no pointer between them. Only a field such as a `List` or a `String` points to memory elsewhere. Let's see an example:
+
+```mojo
+# src/basic/structs/nested_struct.mojo
+from std.reflection import reflect
+from std.sys import size_of
+
+
+struct Date(Copyable):
+    var year: UInt16
+    var month: UInt8
+    var day: UInt8
+
+    def __init__(out self, year: UInt16, month: UInt8, day: UInt8):
+        self.year = year
+        self.month = month
+        self.day = day
+
+
+struct Student:
+    var birthday: Date
+    var scores: List[Int]
+
+    def __init__(out self, birthday: Date, var scores: List[Int]):
+        self.birthday = birthday.copy()
+        self.scores = scores^
+
+
+def main():
+    var student = Student(Date(2008, 5, 1), [90, 85, 77])
+    print("Date:", size_of[Date](), "bytes")
+    print("Student:", size_of[Student](), "bytes")
+    print("    birthday at", reflect[Student].field_offset[name="birthday"]())
+    print("    scores at", reflect[Student].field_offset[name="scores"]())
+    print("student.birthday.year =", student.birthday.year)
+    print("student.scores =", student.scores)
+```
+
+```output mojo
+Date: 4 bytes
+Student: 32 bytes
+    birthday at 0
+    scores at 8
+student.birthday.year = 2008
+student.scores = [90, 85, 77]
+```
+
+`Date` takes 4 bytes: two for the year and one each for the month and the day. `Student` puts `birthday` at offset 0, leaves 4 bytes unused so that `scores` starts at offset 8, and takes 32 bytes in all. The following figure shows `student`. The three fields of `birthday` sit inside `student`, while `scores` points to its elements on the heap.
+
+```values
+title: `student` holds `birthday` in place and points to the elements of `scores`
+
+[stack]
+student: Student
+  birthday: Date {cols=3} | scores: List[Int] {cols=3}
+  year: 2008 | month: 5 | day: 1 | pointer {#p} | capacity: 3 | length: 3
+
+[heap] the elements of `scores`
+{#e}
+  90 | 85 | 77
+
+p -> e
+```
+
+In Python, on the other hand, the attribute `student.birthday` would refer to a separate `Date` object elsewhere in memory, in the same way as an item of a Python list refers to its object (see the tip in Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type)). In Mojo, nesting a struct in another struct adds no pointer.
+
+### Order of fields
+
+The order in which you declare the fields matters. Since every field starts at an offset that is a multiple of its alignment, a small field followed by a big one leaves a gap. Let's compare two structs that have the same three fields in different orders:
+
+```mojo
+# src/basic/structs/field_order.mojo
+from std.reflection import reflect
+from std.sys import size_of
+
+
+struct Loose:
+    var a: UInt8
+    var b: Int64
+    var c: UInt8
+
+
+struct Tight:
+    var b: Int64
+    var a: UInt8
+    var c: UInt8
+
+
+def main():
+    print("Loose:", size_of[Loose](), "bytes")
+    print("    a at", reflect[Loose].field_offset[name="a"]())
+    print("    b at", reflect[Loose].field_offset[name="b"]())
+    print("    c at", reflect[Loose].field_offset[name="c"]())
+    print("Tight:", size_of[Tight](), "bytes")
+    print("    b at", reflect[Tight].field_offset[name="b"]())
+    print("    a at", reflect[Tight].field_offset[name="a"]())
+    print("    c at", reflect[Tight].field_offset[name="c"]())
+```
+
+```output mojo
+Loose: 24 bytes
+    a at 0
+    b at 8
+    c at 16
+Tight: 16 bytes
+    b at 0
+    a at 8
+    c at 9
+```
+
+The method `reflect[T].field_offset[name="a"]()` tells us where the field `a` starts. We will meet `reflect` again in Section [Reflection](../advanced/comptime#reflection). The following figure shows the two layouts:
+
+```memory
+title: The same three fields take 24 or 16 bytes, depending on their order
+
+[stack] `Loose`: `a`, `b`, `c`
+Offset | 0 | 1 to 7 | 8 to 15 | 16 | 17 to 23
+Field  | `a: UInt8` | unused {.hl} | `b: Int64` | `c: UInt8` | unused {.hl}
+
+[stack] `Tight`: `b`, `a`, `c`
+Offset | 0 to 7 | 8 | 9 | 10 to 15
+Field  | `b: Int64` | `a: UInt8` | `c: UInt8` | unused {.hl}
+```
+
+In `Loose`, `b` cannot start at offset 1, so Mojo skips 7 bytes after `a`. The size of the struct must also be a multiple of 8 bytes, so 7 more bytes follow `c`. In `Tight`, the two small fields share the 8 bytes after `b`, and only 6 bytes are unused. Mojo keeps the fields in the order in which you write them. Thus, if you create many values of a struct, e.g., in a large `List`, it is worth putting the big fields first.
 
 <!-- ## Additional features of Mojo structs
 

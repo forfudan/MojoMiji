@@ -55,8 +55,8 @@ p code {
    VitePress gives us five: info, tip, warning, danger, details.
    config.mts adds two more of our own:
 
-     ::: python    how the same thing is done in Python
-     ::: version   what changed in which Mojo release
+     ::: python       how the same thing is done in Python
+     ::: background   optional history, closed until the reader opens it
 
    Each type gets a coloured bar down its left side, so you can tell them apart
    at a glance instead of by reading the title. The bar colour is also used for
@@ -95,7 +95,7 @@ p code {
   --miji-wash: rgba(55, 118, 171, 0.09);
 }
 
-.custom-block.version {
+.custom-block.background {
   --miji-accent: #7c3aed;
   --miji-wash: rgba(124, 58, 237, 0.07);
 }
@@ -122,7 +122,7 @@ p code {
   --miji-accent: #6cb6f0;
 }
 
-.dark .custom-block.version {
+.dark .custom-block.background {
   --miji-accent: #c4b5fd;
 }
 
@@ -133,8 +133,26 @@ p code {
 }
 
 .vp-doc .custom-block .custom-block-title,
-.vp-doc .custom-block.details > summary {
+.vp-doc .custom-block.details > summary,
+.vp-doc .custom-block.background > summary {
   color: var(--miji-accent);
+}
+
+.vp-doc .custom-block.background > summary {
+  margin: 0 0 8px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.vp-doc .custom-block.background:not([open]) > summary {
+  margin-bottom: 0;
+}
+
+.vp-doc .custom-block.background .background-label {
+  font-size: 0.85em;
+  letter-spacing: 0.06em;
+  font-weight: 700;
 }
 
 .vp-doc .custom-block a,

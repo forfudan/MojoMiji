@@ -7,6 +7,7 @@ import './fonts.css'
 import './custom.css'
 import './mojoRunner.css'
 import { useMojoRunner } from './mojoRunner'
+import MemoryLayout from './memory/MemoryLayout.vue'
 // Group icons plugin
 import 'virtual:group-icons.css'
 
@@ -14,6 +15,8 @@ export default {
   extends: DefaultTheme,
 
   enhanceApp({ app, router, siteData }) {
+    // Memory diagrams, from ```memory blocks
+    app.component('MemoryLayout', MemoryLayout)
     // 图片放大
     useMediumZoomProvider(app, router)
   },

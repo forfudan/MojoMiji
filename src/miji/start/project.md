@@ -1,9 +1,12 @@
 # Initiate Mojo project
 
-Now we have installed the pixi CLI. In this chapter, we will cover how to create
-a Mojo project and install the Mojo compiler.
+Now we have installed the pixi CLI. In this chapter, we will create a Mojo project and install the Mojo compiler. This chapter covers the following topics:
 
-[[toc]]
+- Virtual environments
+- Create a new Mojo project
+- Turn an existing folder into a Mojo project
+- The file `pixi.toml`
+- Install the Mojo compiler
 
 ## Virtual environment
 
@@ -135,7 +138,7 @@ do this, add the following line to the `[dependencies]` section:
 
 ```toml
 [dependencies]
-mojo = "==1.2.0"
+mojo = "==1.3.0"
 ```
 
 :::
@@ -147,18 +150,18 @@ This also includes the Mojo compiler.
 The word on the right side of the `=` is the version of the package you want to
 install. Here are some examples:
 
-- `mojo = "==1.2.0"`: This means to install a specific version of the package,
-  e.g., version 1.2.0[^versioning].
-- `mojo = ">=1.2.0"`: This means to install any version from 1.2.0 and later.
-- `mojo = ">=1.2.0, <1.3.0"`: This means to install version 1.2.0 or later, but
-  less than 1.3.0.
+- `mojo = "==1.3.0"`: This means to install a specific version of the package,
+  e.g., version 1.3.0[^versioning].
+- `mojo = ">=1.3.0"`: This means to install any version from 1.3.0 and later.
+- `mojo = ">=1.3.0, <1.4.0"`: This means to install version 1.3.0 or later, but
+  less than 1.4.0.
 - `mojo = "*"`: This means to install the latest version of the package (as
   available in the channels specified in the "channels" field).
 
 ## Install Mojo compiler
 
-After we put `mojo = "==1.2.0"` in the dependencies field, pixi knows that we
-want to install version 1.2.0 of the `mojo` package. To finish the
+After we put `mojo = "==1.3.0"` in the dependencies field, pixi knows that we
+want to install version 1.3.0 of the `mojo` package. To finish the
 installation, we need to run the following command in your terminal (Use
 `Cmd + J` to open the terminal in VS Code):
 
@@ -204,10 +207,4 @@ For more information about pixi, you can refer to the
 [^hidden]: There are also three hidden files: `.gitignore`, `.pixi` and
     `.gitattributes`. These files are used for version control and
     package management. You can ignore them for now.
-[^versioning]: Before Mojo v0.25.6 (2025-09-22), the versioning scheme was
-    different. It was like Mojo v25.1 for the release in January
-    2025. From v0.25.6, an extra `0.` was added in front of the
-    version number. Mojo reached v1.0.0 on 2026-08-11; the two
-    releases before it, v1.0.0b1 and v1.0.0b2, carried a `b` to mark
-    them as beta versions. v1.1.0 followed on 2026-09-17 and v1.2.0
-    on 2026-10-22.
+[^versioning]: Before Mojo v0.25.6 (2025-09-22), the versioning scheme was different. It was like Mojo v25.1 for the first release of 2025 (2025-02-13). From v0.25.6, an extra `0.` was added in front of the version number. Mojo reached v1.0.0 on 2026-08-11; the two releases before it, v1.0.0b1 and v1.0.0b2, carried a `b` to mark them as beta versions. v1.1.0 followed on 2026-09-17, v1.2.0 on 2026-10-22, and v1.3.0 on 2026-12-17.

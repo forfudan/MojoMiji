@@ -127,12 +127,30 @@ for more details.
 
 :::
 
-The key of the "ownership" model is that any value (a meaningful piece of
-information that you directly or indirectly create or use) has an owner. The
-variable is the owner of the value; the struct is the owner of its fields. The
-ownership is also hierarchical, meaning that an owner may also have an owner.
-For example, a integer value is owned by a variable `size` which is further
-owned by a `List` instance.
+The key of the "ownership" model is that any value (a meaningful piece of information that you directly or indirectly create or use) has an owner. The variable is the owner of the value; the struct is the owner of its fields. The ownership is also hierarchical, meaning that an owner may also have an owner. For example, after `var a: List[List[Int]] = [[1, 2], [3, 4]]`, the variable `a` owns the outer list. The outer list owns its two elements, the inner lists `a[0]` and `a[1]`, and each inner list owns its two numbers.
+
+The following figure shows this tree of owners. Each box is a value with its fields, and each arrow goes from a pointer to the value that it points to:
+
+```values
+title: `a` owns the outer list, which owns two inner lists, which own the numbers
+
+[stack]
+a: List[List[Int]]
+  pointer {#pa} | capacity: 2 | length: 2
+
+[heap]
+{#outer}
+  [0]: List[Int] {cols=3} | [1]: List[Int] {cols=3}
+  pointer {#p0} | capacity: 2 | length: 2 | pointer {#p1} | capacity: 2 | length: 2
+{#n0}
+  1 | 2
+{#n1}
+  3 | 4
+
+pa -> outer : owned by `a`
+p0 -> n0 : owned by `a[0]`
+p1 -> n1 : owned by `a[1]`
+```
 
 A value can have only one **owner** throughout its lifetime, from creation to
 destruction. The owner has the supreme authority over the value, including the
@@ -208,19 +226,15 @@ two values are independent of each other. If you change the value of `a`, it
 will not affect the value of `b`, and vice versa. Since it is also a physical
 separation, we say this status is the **safest**.
 
-```console
-# Mojo Miji - Ownership - Isolated status
-                     a        b
-                     ↓        ↓
-                 ┌────────┬────────┬────────┬─────────────────┐
-Value (readable) │  89    │  117   │  104   │       111       │
-                 ├────────┼────────┼────────┼─────────────────┤
-Type             │ UInt8  │ UInt8  │ UInt8  │      UInt16     │   
-                 ├────────┼────────┼────────┼─────────────────┤
-Value (binary)   │01011001│01110101│01101000│00000000 01101111│
-                 ├────────┼────────┼────────┼────────┬────────┤
-Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-                 └────────┴────────┴────────┴────────┴────────┘
+The `UInt16` value `111` next to them takes two bytes. Note that its lower byte, `01101111`, comes first. Most computers today store the bytes of a number from the lowest to the highest, which is called **little-endian**.
+
+```memory
+[stack] `a` and `b` each own a value
+name             | `a` | `b`
+Value (readable) | 89 {.hl} | 117 {.hl} | 111 {cols=2}
+Type             | UInt8 | UInt8 | UInt16 {cols=2}
+Value (binary)   | 01011001 | 01110101 | 01101111 | 00000000
+Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb
 ```
 
 ### Referenced status
@@ -251,19 +265,14 @@ Using the metaphor of the vault, the variable `a` is the vault that contains the
 value `89`, while the variable `b` is just a alias of the vault. No new vaults
 are created for `b`.
 
-```console
-# Mojo Miji - Ownership - Referenced status
-                    a ← b
-                    ↓   ⇣                       
-                 ┌────────┬────────┬────────┬─────────────────┐
-Value (readable) │  89    │  117   │  104   │  97    │  111   │
-                 ├────────┼────────┼────────┼─────────────────┤
-Type             │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-                 ├────────┼────────┼────────┼─────────────────┤
-Value (binary)   │01011001│01110101│01101000│01100001│01101111│
-                 ├────────┼────────┼────────┼────────┬────────┤
-Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-                 └────────┴────────┴────────┴────────┴────────┘
+```memory
+[stack] `b` is another name of `a`: no new memory is allocated
+name             | `a`
+Value (readable) | 89 {.hl} | 117 | 104 | 97 | 111
+Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value (binary)   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
+Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+name             | `b`
 ```
 
 The referenced status usually occurs when we define a function. The argument of a function is a reference of the variable that is passed to the function. The function can access the value of the variable, but cannot transfer the ownership of the value or destroy it. If the function ends, the argument dies, but the variable will still be valid and can be used later. Moreover, if the argument can modify the value of the variable, it is a **mutable** reference (`mut` keyword), otherwise it is an **immutable** reference (`imm` keyword, the default one).
@@ -307,21 +316,17 @@ address `0x17ca81f8`. If you change the value of `a`, it will also affect the
 value of `b[]`, and vice versa. This is because `b` is just a pointer to the
 value of `a`, not a copy of it.
 
-```console
-# Mojo Miji - Ownership - Pointed status
-                     a                          b         ┌───────────────────────────────────────────────────────────────┐
-                     ↓                          ↓         │                                                               │
-                 ┌────────┬────────┬────────┬───────────────────────────────────────────────────────────────────────┐     │
-Value (readable) │  89    │  117   │  104   │      0x17ca81f8                                                       │     │
-                 ├────────┼────────┼────────┼───────────────────────────────────────────────────────────────────────┤     │
-Type             │ UInt8  │ UInt8  │ UInt8  │      Pointer[UInt8, origin_of(a)]                                     │     │
-                 ├────────┼────────┼────────┼───────────────────────────────────────────────────────────────────────┤     │
-Value (binary)   │01011001│01110101│01101000│00000000 00000000 00000000 00000000 00010111 11001010 10000001 11111000│     │
-                 ├────────┼────────┼────────┼────────┬────────┬────────┬────────┬────────┬────────┬────────┬────────┤     │
-Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│17ca81fd│17ca81fe│17ca81ff│17ca8200│17ca8201│17ca8202│     │
-                 └────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┘     │
-                      ↑                                                                                                   │
-                      └───────────────────────────────────────────────────────────────────────────────────────────────────┘
+The pointer `b` itself takes 8 bytes, from `0x17ca8200` to `0x17ca8207`. In this figure, the bytes are written in hexadecimal to save space. Since they are stored from the lowest to the highest (little-endian), `f8 81 ca 17` is the address `0x17ca81f8` read backwards, and the four `00` are the upper half of the 64-bit address. Note also that `b` does not start right after `a`'s neighbors: a pointer starts at an address that is a multiple of 8.
+
+```memory
+[stack] `b` holds the address of `a`
+name             | `a` | | | | `b`
+Value (readable) | 89 {.hl} | 117 | 104 | | 0x17ca81f8
+Type             | UInt8 | UInt8 | UInt8 | | `Pointer[UInt8, origin_of(a)]`
+Bytes (hex)      | 59 | 75 | 68 | | f8 81 ca 17 00 00 00 00
+Address (hex)    | 17ca81f8 {#a} | 17ca81f9 | 17ca81fa | ... | 17ca8200 to 17ca8207 {#b}
+
+b -> a via below : the value of `b` is this address
 ```
 
 Notably, the type of `b` is `Pointer[UInt8, origin_of(a)]`, which means that `b` is a pointer to an 8-bit unsigned integer **type** (`UInt8`) and that `b` is associated with the variable `a`. The second piece of information is called the **origin** of the pointer. It is the compiler's label for which variable owns the value: `origin_of(a)` means "owned by `a`", so `b` is only valid within the lifetime of `a`. We will discuss origins in more detail in Chapter [Lifetimes](../advanced/lifetimes). These two pieces of information are very important because:
@@ -357,7 +362,7 @@ with the `[]` operator, e.g., `ptr[]`.
 
 ### Unsafe status
 
-The last status is the **unsafe** status. It is similar to the pointed status, but the pointer `b` does not track its origin. For example, the type of `b` can be `Pointer[UInt8, MutUntrackedOrigin]`, where `MutUntrackedOrigin` means that the value can be modified through `b` ("Mut"), but the compiler does not know who owns it ("Untracked"). In other words, the variable `b` is a pointer to an address in memory, but it does not have the information on the owner of the value at that address. Such a pointer is still often called an **unsafe pointer**.
+The last status is the **unsafe** status. It is similar to the pointed status, but the pointer `b` does not track its origin. For example, the type of `b` can be `Pointer[UInt8, MutUnsafeUntrackedOrigin]`, where `MutUnsafeUntrackedOrigin` means that the value can be modified through `b` ("Mut"), but the compiler does not know who owns it ("Untracked"), so it is up to you to keep it safe ("Unsafe"). Before v1.3.0, it was called `MutUntrackedOrigin`. In other words, the variable `b` is a pointer to an address in memory, but it does not have the information on the owner of the value at that address. Such a pointer is still often called an **unsafe pointer**.
 
 As shown in the following diagram, the unsafe pointer `b` is pointed to the
 address `0x17ca81f8` where the value `89` is stored. Currently, variable `a`
@@ -370,49 +375,31 @@ not what you intended.
 
 Because the unsafe pointer `b` does not contain information about the owner `a`, Mojo cannot check the rules of ownership for you. You have to make sure yourself that the value at the address is valid before you access it.
 
-```console
-# Mojo Miji - Ownership - Unsafe status
-                    a
-                    ↓
-                 ┌────────┬────────┬────────┬─────────────────┐
-Value (readable) │  89    │  117   │  104   │  97    │  111   │
-                 ├────────┼────────┼────────┼─────────────────┤
-Type             │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-                 ├────────┼────────┼────────┼─────────────────┤
-Value (binary)   │01011001│01110101│01101000│01100001│01101111│
-                 ├────────┼────────┼────────┼────────┬────────┤
-Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-                 └────────┴────────┴────────┴────────┴────────┘
-                    ↑
-                b: Pointer[UInt8, MutUntrackedOrigin]
+```memory
+title: `b: Pointer[UInt8, MutUnsafeUntrackedOrigin]` keeps pointing at the same address
 
-                (`a` is destroyed)
-                 ┌────────┬────────┬────────┬─────────────────┐
-Value (readable) │ 0      │  117   │  104   │  97    │  111   │
-                 ├────────┼────────┼────────┼─────────────────┤
-Type             │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-                 ├────────┼────────┼────────┼─────────────────┤
-Value (binary)   │00000000│01110101│01101000│01100001│01101111│
-                 ├────────┼────────┼────────┼────────┬────────┤
-Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-                 └────────┴────────┴────────┴────────┴────────┘
-                    ↑
-                b: Pointer[UInt8, MutUntrackedOrigin]
+[stack] `a` owns the value, and `b` points to it
+name             | `a`
+Value (readable) | 89 {.hl} | 117 | 104 | 97 | 111
+Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value (binary)   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
+Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+name             | `b`
 
-                (a new variable `c` is allocated at the address)      
-                    c
-                    ↓
-                 ┌────────┬────────┬────────┬─────────────────┐
-Value (readable) │ 255    │  117   │  104   │  97    │  111   │
-                 ├────────┼────────┼────────┼─────────────────┤
-Type             │ UInt8  │ UInt8  │ UInt8  │ UInt8  │ UInt8  │
-                 ├────────┼────────┼────────┼─────────────────┤
-Value (binary)   │11111111│01110101│01101000│01100001│01101111│
-                 ├────────┼────────┼────────┼────────┬────────┤
-Address (hex)    │17ca81f8│17ca81f9│17ca81fa│17ca81fb│17ca81fc│
-                 └────────┴────────┴────────┴────────┴────────┘
-                    ↑
-                b: Pointer[UInt8, MutUntrackedOrigin]
+[stack] `a` is destroyed: the value is invalid
+Value (readable) | ? {.hl} | 117 | 104 | 97 | 111
+Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value (binary)   | ???????? | 01110101 | 01101000 | 01100001 | 01101111
+Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+name             | `b`
+
+[stack] a new variable `c` is created at the same address
+name             | `c`
+Value (readable) | 255 {.hl} | 117 | 104 | 97 | 111
+Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
+Value (binary)   | 11111111 | 01110101 | 01101000 | 01100001 | 01101111
+Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
+name             | `b`
 ```
 
 ::: tip Unsafe pointer
@@ -421,7 +408,7 @@ Because Mojo cannot help you verify the validity of the value at the address by 
 
 Good news that you can fulfill most of your needs without using unsafe pointers. Unsafe pointers are only needed either when you want to program for some data types for which you have to manage the memory manually, or when you want to program for some data types that needs low-level memory manipulation for performance reasons.
 
-Mojo used to have a separate type `UnsafePointer` for unsafe pointers. It is now a deprecated alias of `Pointer`, so you will only meet it in "ancient" code.
+Mojo used to have a separate type `UnsafePointer` for unsafe pointers. It became a deprecated alias of `Pointer` in v1.0.0 and was removed in v1.3.0, so you will only meet it in "ancient" code.
 
 In some other programming languages, such as C and C++, unsafe pointers are the default way to access values in memory and the syntax is simple. In Mojo, however, the operations that drop the compiler's checks carry `unsafe_` in their names, e.g., `unsafe_origin_cast()`, or `p[unsafe_offset=i]` for a pointer `p`. Thus, you do not want to type them unless you really need them. Note that once the origin of a pointer is untracked, even a plain `b[]` is no longer checked. See Chapter [Unsafe Mojo](../advanced/unsafe) for more details.
 
@@ -480,38 +467,22 @@ destroyed. The value will also be destroyed, and the memory at the address
 Since the value is destroyed, this memory block is uninitialized. It can later
 be assigned to another owner. For example, a new variable
 `b: Int16 = 00000000 00001111` is created at the same address. It will then own
-the new value `00000000 00001111`.
+the new value `00000000 00001111`. In memory, its lower byte `00001111` comes first (little-endian).
 
-```console
-# Mojo - Ownership - Destroyed, freed, and re-assigned in memory
+```memory
+[stack] `a: Int8` owns the value
+name    | | | `a`
+Value   | | | 00000100 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 
-                variable `a: Int8` owns the value
-                               ↓
-        ┌────────┬────────┬────────┬────────┬────────┬────────┐
-Value   │        │        │00000100│        │        │        │
-        ├────────┼────────┼────────┼────────┼────────┼────────┤
-Address │16b6afae│16b6afaf│16b6afb0│16b6afb1│16b6afb2│16b6afb3│
-        └────────┴────────┴────────┴────────┴────────┴────────┘
+[stack] `a` is destroyed: the memory is freed and uninitialized
+Value   | | | ???????? | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 
-                    (variable `a` is destroyed)
-
-              The memory is freed, value is destroyed
-                               ↓
-        ┌────────┬────────┬────────┬────────┬────────┬────────┐
-Value   │        │        │????????│        │        │        │
-        ├────────┼────────┼────────┼────────┼────────┼────────┤
-Address │16b6afae│16b6afaf│16b6afb0│16b6afb1│16b6afb2│16b6afb3│
-        └────────┴────────┴────────┴────────┴────────┴────────┘
-
-         (Create a new variable `b: Int16 = 0b00000000_00001111`)
-                               
-        variable `b: Int16` owns the new value at the same address
-                                   ↓
-        ┌────────┬────────┬─────────────────┬────────┬────────┐
-Value   │        │        │00000000 00001111│        │        │
-        ├────────┼────────┼────────┬────────┼────────┼────────┤
-Address │16b6afae│16b6afaf│16b6afb0│16b6afb1│16b6afb2│16b6afb3│
-        └────────┴────────┴────────┴────────┴────────┴────────┘
+[stack] `b: Int16` owns a new value at the same address
+name    | | | `b` {cols=2}
+Value   | | | 00001111 {.hl} | 00000000 {.hl} | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 ```
 
 ### A value can be either transferred or copied
@@ -537,6 +508,32 @@ The transfer of (the ownership of) a value is **usually** done with the `^`
 operator, e.g., `var b = a^`. It reads as "transfer the ownership of the value
 from the variable `a` to the variable `b`, and then remove the variable `a` from
 the scope".
+
+Let's take the nested list `a` in Section [Ownership in Mojo](#ownership-in-mojo) as an example. After `var b = a^`, `b` owns the whole tree. Only the 24 bytes of `a` on the stack, i.e., its pointer, capacity, and length, are copied to `b`. Nothing on the heap is moved or copied: the pointer of `b` points to the same elements, and the inner lists keep their numbers. The variable `a` and its arrow are grayed out, because `a` can no longer be used.
+
+```values
+title: after `var b = a^`, the whole tree belongs to `b`
+
+[stack]
+a: List[List[Int]] {.moved}
+  pointer {#pa} | capacity: 2 | length: 2
+b: List[List[Int]]
+  pointer {#pb} | capacity: 2 | length: 2
+
+[heap]
+{#outer}
+  [0]: List[Int] {cols=3} | [1]: List[Int] {cols=3}
+  pointer {#p0} | capacity: 2 | length: 2 | pointer {#p1} | capacity: 2 | length: 2
+{#n0}
+  1 | 2
+{#n1}
+  3 | 4
+
+pa -> outer
+pb -> outer : the same elements
+p0 -> n0
+p1 -> n1
+```
 
 In the following example, we create a list `a` of type `List[Float64]` with four
 elements. We then transfer the ownership of the value (4 numbers) from `a` to
@@ -641,45 +638,29 @@ data of the list (which is small, fixed in size, and located on stack) instead
 of copying all the elements of the list (which can be large, variable in size,
 and located on heap).
 
-The following diagram shows the memory layout of the list `a` and `b` before and
-after the transfer:
+The following diagram shows the memory layout of the lists `a` and `b` before and after the transfer. The rows of `b` are drawn upside down, so that its pointer is next to the elements:
 
-```console
-# Mojo Miji - Ownership - List in memory
+```memory
+title: `var b = a^` copies the metadata, and the elements stay where they are
 
-        local variable `a: List[Float64] = [1.0, 2.0, 3.0, 4.0]`
-        (meta data stored on stack from address `0x16bb183d8`)
-            ↓  
-        ┌───────────────────────────────────┬────────────┐
-Field   │ _storage                          │ _len       │
-        ├──────────────────┬────────────────┼────────────┤
-Part    │ pointer          │ capacity       │            │
-        ├──────────────────┼────────────────┼────────────┤
-Type    │ Pointer[Float64] │      Int       │     Int    │
-        ├──────────────────┼────────────────┼────────────┤
-Value   │   0x10b4bc000    │       4        │      4     │
-        └──────────────────┴────────────────┴────────────┘
-            │ (Valid BEFORE transfer ownership)
-            ↓ 
-        ┌─────────┬─────────┬─────────┬─────────┐
-Type    │ Float64 │ Float64 │ Float64 │ Float64 │ List elements stored on heap
-        ├─────────┼─────────┼─────────┼─────────┤ (from address `0x10b4bc000`)
-Value   │  1.0    │  2.0    │  3.0    │  4.0    │ 
-        └─────────┴─────────┴─────────┴─────────┘
-            ↑
-            │ (Valid AFTER transfer ownership)
-        ┌───────────────────────────────────┬────────────┐
-Field   │ _storage                          │ _len       │
-        ├──────────────────┬────────────────┼────────────┤
-Part    │ pointer          │ capacity       │            │
-        ├──────────────────┼────────────────┼────────────┤
-Type    │ Pointer[Float64] │      Int       │     Int    │
-        ├──────────────────┼────────────────┼────────────┤
-Value   │   0x10b4bc000    │       4        │      4     │
-        └──────────────────┴────────────────┴────────────┘
-            ↑
-        local variable `b`
-        (meta data stored on stack from address `0x16bb183c0`)
+[stack] metadata of `a` at `0x16bb183d8`
+Field | _storage {cols=2} | _len {rows=2}
+Part  | pointer | capacity
+Type  | Pointer[Float64] | Int | Int
+Value | 0x10b4bc000 {#pa} | 4 | 4
+
+[heap] list elements from `0x10b4bc000`
+Type  | Float64 {#ha} | Float64 | Float64 | Float64
+Value | 1.0 {#hb} | 2.0 | 3.0 | 4.0
+
+[stack] metadata of `b` at `0x16bb183c0`
+Value | 0x10b4bc000 {#pb} | 4 | 4
+Type  | Pointer[Float64] | Int | Int
+Part  | pointer | capacity | _len {rows=2}
+Field | _storage {cols=2}
+
+pa -> ha : valid before the transfer
+pb -> hb : valid after the transfer
 ```
 
 :::
@@ -695,6 +676,31 @@ words, copying is to create an **isolated status**.
 The copy of a value (and the ownership) is done with the syntax `b = a.copy()`
 and, sometimes, implicitly done with the `=` operator, e.g., `b = a`. We have
 covered this before in Chapter [Copy and move](../basic/copy.md).
+
+For the nested list `a` in Section [Ownership in Mojo](#ownership-in-mojo), `var b = a.copy()` builds a second tree. The tree of `a` stays as it was, as in the first figure of that section. The following figure shows the tree of `b` after the copy.
+
+The tree of `b` is new at every level: a new outer list, two new inner lists, and new numbers. Its values are equal to those of `a`, but the two trees share nothing. Thus, `b[0][0] = 100` changes `b` only, and `a[0][0]` is still `1`.
+
+```values
+title: `b` owns a new tree, and every box in it is new
+
+[stack]
+b: List[List[Int]]
+  pointer {#pb} | capacity: 2 | length: 2
+
+[heap]
+{#outer}
+  [0]: List[Int] {cols=3} | [1]: List[Int] {cols=3}
+  pointer {#q0} | capacity: 2 | length: 2 | pointer {#q1} | capacity: 2 | length: 2
+{#m0}
+  1 | 2
+{#m1}
+  3 | 4
+
+pb -> outer
+q0 -> m0
+q1 -> m1
+```
 
 We use the previous example, but this time we will copy the value instead of
 transferring it:
@@ -750,6 +756,31 @@ still valid and can be used as before. Moreover, the address of `b` is different
 from the address of `a`, and the address of `a` is unchanged after the copy. If
 you change the value of `b`, it will not affect the value of `a`, and vice
 versa.
+
+The following figure shows the memory right after `var b = a.copy()`. Compare it with the figure of the transfer above. This time, `b` does not take over the elements of `a`. Instead, it gets a new block on the heap, at another address, with a copy of each element. That is why `b[0] = -1.0` and `b.append(5.0)` leave `a` unchanged. It is also why a copy costs more than a transfer, since the work grows with the number of elements.
+
+```memory
+title: `var b = a.copy()` copies the metadata and the elements
+
+[stack] metadata of `a` at `0x16b2488e0`
+Field | _storage {cols=2} | _len {rows=2}
+Part  | pointer | capacity
+Value | 0x1052bc020 {#ca} | 4 | 4
+
+[heap] elements of `a` from `0x1052bc020`
+Value | 1.0 {#ea} | 2.0 | 3.0 | 4.0
+
+[stack] metadata of `b` at `0x16b248960`
+Field | _storage {cols=2} | _len {rows=2}
+Part  | pointer | capacity
+Value | 0x1052bc040 {#cb .hl} | 4 | 4
+
+[heap] elements of `b` from `0x1052bc040`
+Value | 1.0 {#eb} | 2.0 | 3.0 | 4.0
+
+ca -> ea
+cb -> eb
+```
 
 ### Transfer or copy by default?
 
@@ -874,22 +905,26 @@ When you do `var y = x^`, the Mojo compiler will call the move constructor to
 transfer the ownership of the value from `x` to `y`. After that, `x` will no
 longer be valid and cannot be used anymore.
 
-::: details These constructors used to be called `__copyinit__()` and `__moveinit__()`
+::: background Why copy and move became `__init__()`
 
-If you read Mojo code written before 2026, you will find the two constructors
-written as separate dunder methods:
+If you read Mojo code written before 2026, you will find the two constructors written as separate dunder methods:
 
 ```mojo
     fn __copyinit__(out self, other: Self):        # now __init__(*, copy: Self)
     fn __moveinit__(out self, deinit other: Self):  # now __init__(*, deinit move: Self)
 ```
 
-Mojo v0.26.2 unified them into `__init__()` overloads, and for a while accepted both spellings. Since **v1.0.0b1** the old names are no longer rewritten for you, and a struct that still uses them fails to compile. In v1.2.0, the error is `'None' has no attributes`, which does not tell you much. Note also that the keyword `fn` has been removed. Use `def` instead.
+The proposal [Init unification](https://github.com/modular/modular/blob/main/Mojo/proposals/remove_move_and_copy_init.md) (December 2025) asked why one job had three names. Its answer: "these naming differences don't reflect foundational differences. Copying and moving are properties of *value flow* and not distinct categories of constructors." It put the principle in one line: "Same idea; same spelling" beats "Same idea; different spellings".
 
-Note the keyword names: the copy constructor's argument must be called `copy`,
-and the move constructor's must be called `deinit move`. If you name the second
-one anything else, Mojo does not recognise it as a move constructor at all, and
-silently falls back to copying:
+Mojo v0.26.2 followed the proposal, with the keyword-only arguments `copy` and `take`, and for a while accepted both spellings. The proposal says that `take` was "inspired from `UnsafePointer`'s `take_pointee`". The name did not last: [v1.0.0b2](https://mojolang.org/releases/v1.0.0b2/) renamed it to `move`, so the move constructor is now `__init__(out self, *, deinit move: Self)`.
+
+:::
+
+Since **v1.0.0b1**, the old names `__copyinit__()` and `__moveinit__()` are no longer rewritten for you, and a struct that still uses them fails to compile. In v1.3.0, the error is `'None' has no attributes`, which does not tell you much. Note also that the keyword `fn` has been removed. Use `def` instead.
+
+::: warning Name the arguments `copy` and `move`
+
+Note the keyword names: the copy constructor's argument must be called `copy`, and the move constructor's must be called `deinit move`. If you name the second one anything else, Mojo does not recognise it as a move constructor. It only warns, and your initializer is never called when the value is moved:
 
 ```console
 warning: 'deinit' argument 'take' does not define a move constructor;
@@ -1197,16 +1232,16 @@ You may then wonder, in the previous example, why the pointer `ptr` is still val
 
 This is because the Mojo compiler will also check whether there are any safe pointers or references to the value of `a`, if so, the `a` is still regarded as **in use** and will not be destroyed immediately. In other words, **the lifetime of a variable is extended if there are still safe pointers or references to the value it owns**, unless you explicitly make it invalid by using the `^` operator. We will discuss this in more detail in Chapter [Lifetime](../advanced/lifetimes).
 
-Nevertheless, it is only valid for pointers whose origin is tracked, such as `Pointer(to=a)`. It also works for the `unsafe_ptr()` method of a `List` or a `String`: for a string `s`, `s.unsafe_ptr()` has the type `Pointer[UInt8, origin_of(s)]`, so Mojo knows that it points into `s`.
+Nevertheless, it is only valid for pointers whose origin is tracked, such as `Pointer(to=a)`. It also works for the `unsafe_ptr()` method of a `List` or a `String`: for a string `s`, `s.unsafe_ptr()` has the type `Pointer[UInt8, origin_of(s["bytes"])]`, so Mojo knows that it points into the bytes of `s`. This is called an interior origin, see Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you).
 
-However, if you throw away the origin of a pointer on purpose, e.g., with `unsafe_origin_cast[MutUntrackedOrigin]()`, the immediate destruction rule may cause trouble. In the following example, `b` points to data in `a`, but the Mojo compiler no longer knows this. Thus, `a` is destroyed immediately after its last use, and `b` becomes a dangling pointer to already freed memory.
+However, if you throw away the origin of a pointer on purpose, e.g., with `unsafe_origin_cast[MutUnsafeUntrackedOrigin]()`, the immediate destruction rule may cause trouble. In the following example, `b` points to data in `a`, but the Mojo compiler no longer knows this. Thus, `a` is destroyed immediately after its last use, and `b` becomes a dangling pointer to already freed memory.
 
 ```mojo
 # Pseudo code
 def main():
     ...
     var a = SomeType()
-    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUntrackedOrigin]()  # a's last use, immediately destroyed
+    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()  # a's last use, immediately destroyed
     
     print(b[])  # b points to already freed memory
 ```
@@ -1219,7 +1254,7 @@ of the code block.
 def main():
     ...
     var a = SomeType()
-    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUntrackedOrigin]()  # a is used again below, so it stays alive
+    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()  # a is used again below, so it stays alive
     
     print(b[])  # b points to a's data, no problem
     var _ = a^  # a appears here, manually extending its lifetime to this point

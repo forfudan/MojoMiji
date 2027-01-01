@@ -82,33 +82,44 @@ of a function. The keyword `ref` is used to create a reference in the local
 scope, to return a reference from a function, or to declare an argument whose
 mutability comes from its origin.
 
-In the early days of Mojo, there used to be other keywords. As time went by, the
-keywords were deprecated or replaced by the current ones. You can find the
-discussion about why these new names were selected in the following thread on
-GitHub:
+In the early days of Mojo, these conventions had other names. If you meet them in older code, the box below tells you where they came from and when they changed.
 
-- [[Proposal] New ref convention for returning references #2874](https://github.com/modular/modular/discussions/2874)
+::: background How `borrowed` and `inout` became `imm` and `mut`
 
-As a "archaeologist", I always like to track the history of the changes in the
-language. The following table shows the historical keywords of the conventions
-and the versions of Mojo when they were used.
+The first spellings are older than Mojo's public release. A design document of January 2023, [Value ownership design for Mojo](https://github.com/modular/modular/blob/main/Mojo/proposals/value-ownership.md), proposed `owned` for a value that the function takes over and `borrowed` for an immutable reference. For a mutable reference, it kept the sigil `&`, which it described as "inout" in Swift's terms. Mojo added `borrowed` and `owned` in March 2023, and in May 2023 it replaced `&` with the keyword `inout`, "to be more similar to the `borrowed` and `owned` syntax" ([changelog](https://mojolang.org/releases/2023-05/)).
 
-| Version    | Immutable<br>reference        | Mutable<br>reference                     | Shared<br>reference | Owned value                | Named result     | Destruction         | Move / copy                  |
-| ---------- | ----------------------------- | ---------------------------------------- | ------------------- | -------------------------- | ---------------- | ------------------- | ---------------------------- |
-| 2022-10-24 |                               | `&expr` introduced                       |                     |                            |                  |                     |                              |
-| 2023-03-13 | `borrowed` introduced         |                                          |                     | `owned` introduced         |                  |                     |                              |
-| 2023-05-11 |                               | `inout` introduced<br>`&expr` deprecated |                     |                            |                  |                     |                              |
-| v24.6      | `read` introduced             | `mut` introduced                         |                     |                            | `out` introduced |                     |                              |
-| v25.1      | `borrowed` generating warning | `inout` generating warning               |                     |                            |                  |                     |                              |
-| v25.2      | `borrowed` deprecated         | `inout` deprecated                       |                     |                            |                  |                     |                              |
-| v25.4      |                               |                                          | `ref` introduced    |                            |                  |                     |                              |
-| v25.5      |                               |                                          |                     | `var` introduced           |                  |                     |                              |
-| v0.25.6    |                               |                                          |                     |                            |                  | `deinit` introduced |                              |
-| v0.26.1    |                               |                                          |                     | `owned` generating warning |                  |                     |                              |
-| v0.26.2    |                               |                                          |                     | `owned` removed            |                  |                     | `take` and `copy` introduced |
-| v1.0.0b2   | `imm` introduced              |                                          |                     | `owned` removed            |                  |                     | `take` and `copy` introduced |
-| v1.0.0     | `read` deprecated             |                                          |                     |                            |                  |                     |                              |
-| v1.1.0     | `read` removed                |                                          |                     |                            |                  |                     |                              |
+In October 2024, Chris Lattner proposed new names in [Resyntaxing argument conventions and References](https://github.com/modular/modular/blob/main/Mojo/proposals/resyntaxing-arg-conventions-and-refs.md). Its final version asks for "'verb' names for the argument conventions to convey the effect that calling a function will have on the argument": `read`, `mut`, and a new `out` for `__init__()` and named results. The proposal also says why the old words had to go: `borrowed` "is loaded with Rust semantics that we don't carry", and `inout` "is confusing and technically incorrect: the callee never does copy in/out." Near its start, the proposal says plainly: "we're not trying to make Mojo similar to Rust." Mojo v24.6 (December 2024) made the change.
+
+The first draft, discussed in [issue #3623](https://github.com/modular/modular/issues/3623), used `immref` and `mutref`. In the thread, Nick Smith suggested verbs instead: `read`, `mut`, and `out`. Not everybody liked verbs. Another user asked for `imm`, "because with that default convention we don't care about the specific representation, only that the variable is immutable." Nick Smith answered that "a function only needs to declare what it *does* to the variable." The revised proposal took the verbs, for the time being. The proposal itself had mentioned `imm` once, in a note on type names: if "mut" and "imm" are the root words for references, it said, types should get "names like `MutOrigin` and `ImmOrigin`".
+
+`owned` was next. The proposal suggested `take` for it, which Mojo never adopted, and an earlier version of the proposal had argued that `var` "would be very confusing in practice", because the keyword should tell the caller that the value is consumed. However, Mojo v25.5 renamed `owned` to `var` after all, because "`var` is used consistently for a 'named, scoped, owned value' already which is exactly what the `owned` convention does" ([changelog](https://mojolang.org/releases/v0.25.5/)). This is why the same keyword declares a variable and an owned argument.
+
+The question came back a year later. In November 2025, a user opened the forum thread [Rename `read` argument convention and `Immut` type prefix?](https://forum.modular.com/t/rename-read-argument-convention-and-immut-type-prefix/2449) and proposed `immut`, because it "better aligns with the mojo documentation on immutable arguments, references and origins". The thread ran for months, with `read`, `immut`, `imm`, and `read`/`write` all on the table. Chris Lattner, writing "not speaking on behalf of the team", agreed with part of the case: "The dual of 'read' is 'write', so 'read + mut' has always been weird." In July 2026, on the day the `Imm` prefix for type names landed, he agreed that the keyword should follow: "we should definitely rename the argument convention and capture convention to match" ([post 83](https://forum.modular.com/t/rename-read-argument-convention-and-immut-type-prefix/2449/83)).
+
+Officially, the change came the same month. The [commit](https://github.com/modular/modular/commit/03fc9c8637e1fbbe21a1e5999fbd621cf21a62cd) that added type names with the short prefix `Imm`, e.g., `ImmOrigin`, said that `Imm` would be the prefix "for type aliases and eventually for closure captures". Mojo v1.0.0 made `imm` the preferred spelling, under the heading "One name, and one type, per concept" ([changelog](https://mojolang.org/releases/v1.0.0/)). Since v1.1.0, `read` is an error. In v1.3.0, the message is `'read' was removed; use 'imm'`.
+
+The keyword `ref` is a bit older. It came from the proposal [Mojo References, an Alternate Take](https://github.com/modular/modular/blob/main/Mojo/proposals/ref-convention.md) by Nick Smith and Chris Lattner (May 2024), discussed in [discussion #2874](https://github.com/modular/modular/discussions/2874), and Mojo v24.4 (June 2024) added it for returned references.
+
+The following table shows the historical keywords of the conventions and the versions of Mojo in which they changed.
+
+| Version    | Immutable<br>reference                  | Mutable<br>reference                     | Shared<br>reference     | Owned value                | Named result     | Destruction         | Move / copy                  |
+| ---------- | --------------------------------------- | ---------------------------------------- | ----------------------- | -------------------------- | ---------------- | ------------------- | ---------------------------- |
+| 2022-10-24 |                                         | `&expr` introduced                       |                         |                            |                  |                     |                              |
+| 2023-03-13 | `borrowed` introduced                   |                                          |                         | `owned` introduced         |                  |                     |                              |
+| 2023-05-11 |                                         | `inout` introduced<br>`&expr` replaced   |                         |                            |                  |                     |                              |
+| v24.4      |                                         |                                          | `ref` result introduced |                            |                  |                     |                              |
+| v24.6      | `read` introduced                       | `mut` introduced                         |                         |                            | `out` introduced |                     |                              |
+| v25.1      | `borrowed` deprecated (warning)         | `inout` deprecated (warning)             |                         |                            |                  |                     |                              |
+| v25.2      | `borrowed` removed                      | `inout` removed                          |                         |                            |                  |                     |                              |
+| v25.4      |                                         |                                          | local `ref` introduced  |                            |                  |                     |                              |
+| v25.5      |                                         |                                          |                         | `var` introduced           |                  |                     |                              |
+| v0.25.6    |                                         |                                          |                         | `owned` generating warning |                  | `deinit` introduced |                              |
+| v0.26.2    |                                         |                                          |                         | `owned` removed            |                  |                     | `take` and `copy` introduced |
+| v1.0.0b2   |                                         |                                          |                         |                            |                  |                     | `take` renamed to `move`     |
+| v1.0.0     | `imm` introduced, `read` still accepted |                                          |                         |                            |                  |                     |                              |
+| v1.1.0     | `read` removed                          |                                          |                         |                            |                  |                     |                              |
+
+:::
 
 We will discuss each keyword of conventions in the following sub-sections.
 
@@ -130,7 +141,7 @@ The nested pattern `var ref` used to be supported, but it was not recommended. F
 > warning: nested 'var' or 'ref' patterns are redundant, remove the outer
 > pattern
 
-In v1.2.0, the warning is still there, and the name after `ref` is not declared at all. For example, `var ref b = a` followed by `print(b)` fails with `use of unknown declaration 'b'`. In `var (a, ref b) = (1, 2)`, `b` is not declared either. This pattern used to be a handy way to copy one part of a value and refer to another. See this [thread](https://github.com/modular/modular/issues/4765) for more discussion.
+In v1.3.0, the warning is still there, and the name after `ref` is not declared at all. For example, `var ref b = a` followed by `print(b)` fails with `use of unknown declaration 'b'`. In `var (a, ref b) = (1, 2)`, `b` is not declared either. This pattern used to be a handy way to copy one part of a value and refer to another. See this [thread](https://github.com/modular/modular/issues/4765) for more discussion.
 
 If you still want to copy one part of a value and refer to another, you can use a pattern in a `match` statement:
 
@@ -375,14 +386,11 @@ First, you create variable with the name `x` and type `Int8`, and assign value
 at the address `16b6a8fb0` and store the value `5` as `00000101` (binary
 representation) at the address. See the following illustration.
 
-```console
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `var x: Int8 = 5` in `main()`
+Value   | | | 00000101 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 Next, you pass this value into the function `changeit()` with the `mut` keyword.
@@ -390,16 +398,12 @@ Mojo will then mark argument `a` as a **mutable** reference of `x`. The argument
 `a` is an reference (alias) of `x`, which means they are of the same type and
 has the same address `16b6a8fb0`. See the following illustration.
 
-```console
-                        argument `a` (Int8): Mutable reference of x
-                                 ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a` is passed with `mut`: it is `x` under another name
+name    | | | `a`
+Value   | | | 00000101 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 Then, you assign a value `10` to the `a`. Since `a` is marked as **mutable**,
@@ -407,16 +411,12 @@ this re-assignment of value is allowed. The new value `00001010` (binary
 representation of the integer 10) is then stored into the memory location at
 address `16b6a8fb0`. Now the updated illustration of the memory goes as follows.
 
-```console
-                        argument `a` (Int8): Mutable reference of x
-                                 ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00001010│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a = 10` in `changeit()` changes the byte of `x`
+name    | | | `a`
+Value   | | | 00001010 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
@@ -424,14 +424,11 @@ function. The argument `a` is no longer in scope and is destroyed. But `x` is
 still there and its value is now `10`. The final illustration of the memory is
 as follows:
 
-```console
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00001010│         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16b6a8fae│16b6a8faf│16b6a8fb0│16b6a8fb1│16b6a8fb2│16b6a8fb3│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] back in `main()`: `a` is gone, `x` is now 10
+Value   | | | 00001010 {.hl} | | | |
+Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
+name    | | | `x`
 ```
 
 ### Copied value in sub-scope: `var`
@@ -522,14 +519,11 @@ First, you create variable with the name `x` and type `Int8` and assign value
 at the address `16bb384f7`, and then store the value `5` as `00000101` (binary
 representation) at the address. See the following illustration.
 
-```console
-        ┌─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │
-        ├─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│
-        └─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `var x: Int8 = 5` in `main()`
+Value   | | | 00000101 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8
+name    | | | `x`
 ```
 
 Next, you pass this variable `x` into the function `changeit()` with the `var`
@@ -538,30 +532,22 @@ keyword. Mojo will then copy the value (`0b00000101`) to a new address
 These two variables are completely isolated from each other. See the following
 illustration.
 
-```console
-                                                                argument `a` (Int8)
-                                                                         ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │ 00000101│         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509│16bb38510│16bb38511│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a` is passed with `var`: a copy at a new address
+name    | | | | | | | `a`
+Value   | | | 00000101 | | | | 00000101 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
 ```
 
 Then, you re-assign a value `10` to `a`. Since `a` is marked as `var`, it has the exclusive ownership of its value. The re-assignment of value is thus allowed. The new value `00001010` (binary representation of the integer 10) is then stored into the memory location at address `16bb38510`. Now the updated illustration of the memory goes as follows.
 
-```console
-                                                                argument `a` (Int8)
-                                                                         ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │ 00001010│         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509│16bb38510│16bb38511│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] `a = 10` in `changeit()` changes only the copy
+name    | | | | | | | `a`
+Value   | | | 00000101 | | | | 00001010 {.hl} | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
@@ -569,16 +555,11 @@ function. The argument `a` is no longer in scope and is destroyed, so is the
 value owned by it. But `x` is still there and its value is still `5`. The final
 illustration of the memory is as follows:
 
-```console
-                                     The value is destroyed and the memory at the address is uninitialized
-                                                                         ↓
-        ┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
-Value   │         │         │ 00000101│         │         │         │         │         │
-        ├─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┤
-Address │16bb384f5│16bb384f6│16bb384f7│16bb384f8│   ...   │16bb38509│16bb38510│16bb38511│
-        └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
-                                 ↑
-                          variable `x` (Int8)
+```memory
+[stack] back in `main()`: `a` is destroyed, its byte is uninitialized
+Value   | | | 00000101 | | | |  | |
+Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
+name    | | | `x`
 ```
 
 ### Reference as returned value: `ref`
@@ -872,8 +853,31 @@ note: origin was invalidated here
               ^
 ```
 
-The types that carry interior origins are the ones where this problem arises:
-`List`, `Dict`, `String`, `Deque`, `LinkedList`, `Variant`, and `OwnedPointer`.
+The types that carry interior origins are the ones where this problem arises: `List`, `Dict`, `String`, `Deque`, `LinkedList`, `Variant`, `Optional`, and `OwnedPointer`. Since v1.3.0, the pointers, spans, and iterators that you get from them carry interior origins, too, e.g., `lst.unsafe_ptr()`, `Span(lst)`, `s.codepoints()`, and `s.bytes()`. For example, `ref i = o.value()` followed by `o = None` and `print(i)` gives `use of invalidated interior reference 'o["value"]'`.
+
+Let's see why a span needs such an origin. A `Span[Int]` made with `var sp = Span(lst)` is a **view** of the list: it owns nothing, and it takes 16 bytes, i.e., the address of the first element and the number of elements. The following figure shows it next to the list:
+
+```memory
+title: `Span(lst)` points into the heap block of `lst`
+
+[stack] metadata of `lst`
+Field | _storage {cols=2} | _len {rows=2}
+Part  | pointer | capacity
+Value | 0x105e04000 {#lp} | 3 | 3
+
+[heap] the elements of `lst`
+Value   | 1 {#e0} | 2 | 3
+Address | 0x105e04000 {#e0b} | 0x105e04008 | 0x105e04010
+
+[stack] `sp`, a span of `lst`
+Value | 0x105e04000 {#sp .hl} | 3
+Part  | pointer | length
+
+lp -> e0
+sp -> e0b
+```
+
+When `lst.append(4)` needs more room, the list moves its elements to a bigger block and frees this one, but the span would still hold the old address. Thus, using `sp` after `append()` gives `use of invalidated interior reference 'lst["element"]'`, the same error as for `elem` above.
 
 ::: tip What to do when the checker stops you
 

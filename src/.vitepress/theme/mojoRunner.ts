@@ -41,7 +41,7 @@ interface Runner {
 }
 
 export const RUNNERS: Record<string, Runner> = {
-  mojo: { compiler: "mojo_1_2_0", file: "main.mojo" },
+  mojo: { compiler: "mojo_1_3_0", file: "main.mojo" },
   python: { compiler: "python314", file: "main.py", needsMainCall: true },
   c: { compiler: "cg162", args: "-O3", file: "main.c" },
   rust: { compiler: "r1970", args: "-O", file: "main.rs" },

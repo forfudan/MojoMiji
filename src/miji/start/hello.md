@@ -78,7 +78,7 @@ the code in the `main()` function, you tell Mojo that this is the
 the `main()` function.
 
 We will come back to this in Section
-[The main function](../basic/functions.md#the-main-function) in Chapter
+[`main()` function and REPL](../basic/functions.md#main-function-and-repl) in Chapter
 [Functions](../basic/functions.md).
 
 ::: tip `main()` function in Python
