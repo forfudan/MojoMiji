@@ -912,9 +912,3 @@ If you port code from NumPy, the following operations are written differently in
 Linamo works only with 2-D matrices. If you need arrays with any number of dimensions, e.g., for images or tensors, see [NuMojo](https://github.com/Mojo-Numerics-and-Algorithms-group/NuMojo), a library for N-dimensional arrays in Mojo, which is closer to NumPy as a whole.
 
 This chapter shows only a part of linamo. For example, it also has matrices in column-major order, the type `StaticMatrix` with a shape known at compile time, and complex elements. See the [user manual of linamo](https://linamo.mojo-lang.com) for the full API.
-
-## The end of the journey
-
-This is the last chapter of the main part of this Miji. If you have read it from the beginning, you started with a program that prints "Hello, world!", and now you can write your own types, your own packages, and even a small matrix library. Thank you for reading this far.
-
-You will probably forget some of the details, as I do. That is what the book is for, so come back whenever you need it. Until then, have a cup of coffee, and write something of your own in Mojo.

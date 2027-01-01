@@ -592,6 +592,10 @@ export default defineConfig({
               text: '34 Linear algebra',
               link: '/extend/linamo'
             },
+            {
+              text: 'Afterword',
+              link: '/extend/afterword'
+            },
           ]
         },
         {

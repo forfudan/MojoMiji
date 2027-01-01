@@ -63,6 +63,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
 - [PART VI: EXTEND MOJO](./extend/extend)
   - [33 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
   - [34 Linear algebra](./extend/linamo) (With the library linamo)
+  - [Afterword](./extend/afterword)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [Use Mojo in Python](./interop/Mojo4python) -->
   <!-- - [C interoperability](./interop/cinterop) -->
