@@ -1280,7 +1280,7 @@ is rarely used for arguments. We will come back to `ref` in Chapter
 
 The arguments in Mojo behave very differently from those in Rust.
 
-In Rust, if you pass a value (of a variable) into a function, the function will take over the **ownership** of the value, unless its type is `Copy`, e.g., `i32`. This means that the argument in the function will take over the ownership (type, the address, and the value) from the outside variable that you passed in. After that, the variable, though outside the function, will no longer exist (dead). You can no longer use the variable any more.
+In Rust, if you pass a value (of a variable) into a function, the function will take over the **ownership** of the value, unless its type is `Copy`, e.g., `i32`. This means that the argument in the function will take over the ownership (type, the address, and the value) from the outside variable that you passed in. After that, the variable, though outside the function, will no longer exist (dead). You can no longer use the variable.
 
 In order to use the value in a function without transferring the ownership to
 it, you can pass a reference or mutable reference of the value into the
