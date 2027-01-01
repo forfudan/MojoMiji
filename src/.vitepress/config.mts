@@ -11,7 +11,7 @@ import { SITE, hasHistory, sitemapItems, transformHead, transformPageData } from
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: "Mojo Miji",
-  description: "A free online book that teaches Mojo to Python users, from the first program to ownership, compile-time programming, and small projects.",
+  description: "A free online Mojo book and tutorial for Python users, with examples you can edit and run, comparisons with Python and Rust, and diagrams of the memory layout.",
   lang: "en",
   // Titles, descriptions, canonical addresses, and structured data: see seo.ts.
   transformPageData,

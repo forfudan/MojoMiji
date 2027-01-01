@@ -1,6 +1,6 @@
 ---
-description: "A free online book that teaches Mojo to Python users, from the first program to ownership, compile-time programming, and small projects."
-title: "Mojo Miji: learn Mojo as a Python user (free online book)"
+description: "A free online Mojo book and tutorial for Python users, with examples you can edit and run, comparisons with Python and Rust, and diagrams of the memory layout."
+title: "Mojo Miji: free Mojo book and tutorial for Python users"
 titleTemplate: false
 layout: doc
 nav: false
@@ -10,20 +10,11 @@ nav: false
 
 by [***Yuhao Zhu (朱宇浩)***](https://zhuyuhao.com)
 
-This Miji is a free online book that teaches Mojo to Python users. It compares the two languages side by side: what you can carry over from Python, what is different, and what is new, from your first program to ownership, compile-time programming, and small projects of your own. Most examples have a **Run** button, so you can change the code and run it on the page.
+This Miji is a free online book and tutorial that teaches Mojo to Python users, from your first program to ownership, compile-time programming, and small projects. It has many examples and comparisons with Python, and you can edit and run most of the Mojo code on the page. It also has diagrams of the memory layout and some comparisons with Rust.
 
-If you are new to Mojo, start with the [Introduction](./intro) or go straight to [installing Mojo](./start/pixi). If you already know some Mojo, pick a chapter from the list below.
+If you are new to Mojo, start with the [Introduction](./intro) or go straight to [installing Mojo](./start/pixi). If you first want to see what Mojo looks like, read [Convert Python code into Mojo](./move/examples). If you already know some Mojo, pick a chapter from the list below.
 
-Mojo Miji is an independent book. It is not affiliated with or endorsed by Modular, the company that develops Mojo. The official website of the language is [mojolang.org](https://mojolang.org).
-
-::: warning Notes
-
-This Miji is compatible with Mojo v1.3.0 (2026-12-17).
-
-For the example programs featured in this Miji, you can find them in the
-[GitHub repository](https://github.com/forfudan/my-first-mojo-project).
-
-:::
+This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are in the [GitHub repository](https://github.com/forfudan/my-first-mojo-project).
 
 ## Table of contents
 
@@ -85,3 +76,5 @@ For the example programs featured in this Miji, you can find them in the
 ## Related projects
 
 The author also writes these Mojo libraries: [Decimo](https://decimo.mojo-lang.com) (arbitrary-precision numbers), [ArgMojo](https://argmojo.mojo-lang.com) (command-line arguments), and [Linamo](https://linamo.mojo-lang.com) (matrices and linear algebra). For more libraries and links, see [Useful resources and links](./misc/resources).
+
+Mojo Miji is an independent book. It is not affiliated with or endorsed by Modular, the company that develops Mojo. The official website of the language is [mojolang.org](https://mojolang.org).

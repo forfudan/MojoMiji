@@ -1,4 +1,5 @@
 ---
+title: "Convert Python code into Mojo: a tutorial with examples"
 description: "Four Python programs converted into Mojo step by step: a multiplication table, the Fibonacci sequence, sorting numbers, and a triangle class that becomes a struct."
 ---
 

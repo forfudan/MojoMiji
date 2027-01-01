@@ -577,19 +577,14 @@ is rarely used for arguments. We will come back to `ref` in Chapter
 
 The arguments in Mojo behaves very differently from those in Rust.
 
-In Rust, if you pass a value (of a variable) into a function, the function will
-take over the **ownership** of the value. This means that the argument in the
-function will take over the ownership (type, the address, and the value) from
-the outside variable that you passed in. After that, the variable, though
-outside the function, will no longer exist (dead). You can no longer use the
-variable any more.
+In Rust, if you pass a value (of a variable) into a function, the function will take over the **ownership** of the value, unless its type is `Copy`, e.g., `i32`. This means that the argument in the function will take over the ownership (type, the address, and the value) from the outside variable that you passed in. After that, the variable, though outside the function, will no longer exist (dead). You can no longer use the variable any more.
 
 In order to use the value in a function without transferring the ownership to
 it, you can pass a reference or mutable reference of the value into the
 function, e.g., `&a` or `&mut a`. These references can be thought of as safe
 pointers that point to the address of the value (of the variable you passed into
 the function). You have to de-reference the reference to get access to the
-value, e.g., `*a` or `*mut a`, though sometimes the de-referencing is
+value, e.g., `*a`, though sometimes the de-referencing is
 automatically done by the compiler.
 
 This transfer of ownership is a key feature of Rust's value model, which ensures
