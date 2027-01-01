@@ -6,7 +6,7 @@ title: "References and pointers in Mojo"
 
 In Chapter [Ownership](../advanced/ownership), we introduced the ownership
 system of Mojo, as well as four statuses of ownership: **isolated**,
-**referenced**, **pointed**, and **unsafely pointed**. In the **referenced**
+**referenced**, **pointed**, and **unsafe**. In the **referenced**
 status, a variable is defined as the **reference** of another variable, which
 means that it shares the same value and behaviors of the variable it refers to,
 but does not have the ownership of the value. Moreover, the lifetime of the
@@ -24,7 +24,7 @@ In this chapter, we will re-visit the concept of **reference** in Mojo again, bu
 - [References are not pointers (Mojo vs Rust)](#references-are-not-pointers)
 - [Conventions of references and their history](#conventions-of-references)
 - [The `ref` keyword for references in the local scope](#reference-in-local-scope-ref)
-- [The `imm`, `mut`, and `var` keywords for arguments](#immutable-reference-in-sub-scope-imm)
+- [The `imm`, `mut`, and `var` keywords for arguments](#references-as-arguments-imm-mut-and-var)
 - [Return a reference from a function](#reference-as-returned-value-ref)
 - [What interior origins buy you](#what-interior-origins-buy-you)
 - [Chained references and their mutability](#chained-references)
@@ -260,310 +260,36 @@ The main difference is that you have to de-reference the `Pointer` to access the
 
 :::
 
-### Immutable reference in sub-scope: `imm`
+### References as arguments: `imm`, `mut`, and `var`
 
-`imm` is the keyword used to define an **immutable shared reference** of a value
-in the **sub-function scope**. In other words, It creates a read-only reference
-of the value passed into the function. At the same time, an immutable
-[**referenced status**](../advanced/ownership.md#four-statuses-of-ownership) is
-created.
+In Chapter [Functions](../basic/functions#mutability-of-arguments), we have already discussed the keywords `imm`, `mut`, and `var`, and what happens in the memory when you call a function. Now that you know the [four statuses of ownership](../advanced/ownership#four-statuses-of-ownership), we can ask two more questions: who owns the value, and who sees the change?
 
-If an argument is declared in the function signature with the keyword `imm`,
-then a read-only reference of the value is passed into the function. If we apply
-our
-[conceptual model of variables](../basic/variables.md#conceptual-model-of-mojo-variables),
-the following things will happen:
+| Keyword         | Status     | Who owns the value in the function?                                | Can the function change it? | Does the caller see the change? |
+| --------------- | ---------- | ------------------------------------------------------------------ | --------------------------- | ------------------------------- |
+| `imm` (default) | Referenced | The variable of the caller                                         | No                          | -                               |
+| `mut`           | Referenced | The variable of the caller                                         | Yes                         | Yes                             |
+| `var`           | Isolated   | The argument. It gets a copy, or the value itself if you pass `a^` | Yes                         | No                              |
 
-1. The argument will get the same address as the variable you passed into the
-   function, so it can access the value at that address. A very small value, e.g., an `Int`, may be handed over as a copy instead.
-1. The value at the address is marked as "immutable", meaning that you cannot
-   change it within the function. The value of the variable outside the function
-   will thus be protected from being modified.
+A very small value, e.g., an `Int`, may be handed over as a copy to an `imm` argument. This makes no difference for your program, because the function cannot change it anyway.
 
-Notably, you cannot use the `imm` keyword to define a immutable reference in the
-**local scope**. For example, the following code will not compile:
+Note that you can use `imm` and `mut` only for arguments. In the **local scope**, they do not work. For example, the following code will not compile:
 
 ```mojo fails
 # This code will not compile
 def main():
     var x: Int = 5
     imm y = x  # This will not compile
-    print(y)
+    mut z = x  # This will not compile
+    print(y, z)
 ```
 
-You should use the `ref` keyword instead:
+You should use the keyword `ref` instead:
 
 ```mojo
 def main():
     var x: Int = 5
     ref y = x
     print(y)
-```
-
-### Mutable reference in sub-scope: `mut`
-
-The keyword `mut` allows you to pass a **mutable shared reference** of a value
-in the **sub-function scope**. In other words, it creates a mutable reference of
-the value passed into the function. At the same time, a mutable
-[**referenced status**](../advanced/ownership.md#four-statuses-of-ownership) is
-created.
-
-If an argument is declared in the function signature with the keyword `mut`,
-then a mutable reference of the value is passed into the function. If we apply
-our
-[conceptual model of variables](../basic/variables.md#conceptual-model-of-mojo-variables),
-the following things will happen:
-
-1. The argument will get the same address as the variable you passed into the
-   function, so it can access the value at that address.
-1. The argument is marked as "mutable", meaning that you can change the value at
-   the **address** of the argument within the function. Since the address of the
-   argument is the same as that of the variable you passed into the function,
-   this means that the value of the variable outside the function will also be
-   modified.
-
-Notably, you cannot use the `mut` keyword to define a mutable reference in the
-**local scope**. For example, the following code will not compile:
-
-```mojo fails
-# This code will not compile
-def main():
-    var x: Float64 = 5.0
-    mut y = x  # This will not compile
-    print(y)
-```
-
-You should use the `ref` keyword instead:
-
-```mojo
-def main():
-    var x: Float64 = 5.0
-    ref y = x
-    print(y)
-```
-
-The following example examines the functionality of the `mut` keyword **from the memory's perspective**, so that you can understand the concepts and mechanics better. For this purpose, we use the `Pointer` type, which allows us to print the address of a variable or an argument. It is available without an import, but you can also import it explicitly from the `std.memory` module.
-
-```mojo
-# src/basic/functions/mut_keyword.mojo
-from std.memory import Pointer
-
-
-def changeit(mut a: Int8) raises:
-    a = 10
-    print(
-        String(
-            "In function call: argument `a` is of the value {} and the"
-            " address {}"
-        ).format(a, String(Pointer(to=a)))
-    )
-
-
-def main() raises:
-    var x: Int8 = 5
-    print(
-        String(
-            "Before change:    variable `x` is of the value {} and the"
-            " address {}"
-        ).format(x, String(Pointer(to=x)))
-    )
-    changeit(x)
-    print(
-        String(
-            "After change:     variable `x` is of the value {} and the"
-            " address {}"
-        ).format(x, String(Pointer(to=x)))
-    )
-```
-
-```output mojo
-Before change:    variable `x` is of the value 5 and the address 0x16b6a8fb0
-In function call: argument `a` is of the value 10 and the address 0x16b6a8fb0
-After change:     variable `x` is of the value 10 and the address 0x16b6a8fb0
-```
-
-Let's use a diagram to illustrate what happens in the memory when you run the
-code.
-
-First, you create variable with the name `x` and type `Int8`, and assign value
-`5` to it. Mojo assigns a space in the memory, which is of 1-byte (8-bit) length
-at the address `16b6a8fb0` and store the value `5` as `00000101` (binary
-representation) at the address. See the following illustration.
-
-```memory
-[stack] `var x: Int8 = 5` in `main()`
-Value   | | | 00000101 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-Next, you pass this value into the function `changeit()` with the `mut` keyword.
-Mojo will then mark argument `a` as a **mutable** reference of `x`. The argument
-`a` is an reference (alias) of `x`, which means they are of the same type and
-has the same address `16b6a8fb0`. See the following illustration.
-
-```memory
-[stack] `a` is passed with `mut`: it is `x` under another name
-name    | | | `a`
-Value   | | | 00000101 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-Then, you assign a value `10` to the `a`. Since `a` is marked as **mutable**,
-this re-assignment of value is allowed. The new value `00001010` (binary
-representation of the integer 10) is then stored into the memory location at
-address `16b6a8fb0`. Now the updated illustration of the memory goes as follows.
-
-```memory
-[stack] `a = 10` in `changeit()` changes the byte of `x`
-name    | | | `a`
-Value   | | | 00001010 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-Finally, you go out of the function `changeit()` and back to the `main()`
-function. The name `a` can no longer be used. But the value belongs to `x`, which is
-still there, and it is now `10`. The final illustration of the memory is
-as follows:
-
-```memory
-[stack] back in `main()`: `a` is gone, `x` is now 10
-Value   | | | 00001010 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-### Copied value in sub-scope: `var`
-
-The keyword `var` allows you to pass a **copy** of the value into the function.
-Note, that it is a copy, not a reference. Therefore, an
-[**isolated status**](../advanced/ownership.md#four-statuses-of-ownership) is
-created.
-
-If we apply our
-[conceptual model of variables](../basic/variables.md#conceptual-model-of-mojo-variables),
-the following things will happen:
-
-1. The value of the variable you passed into the function will be copied to a
-   new address in the memory, and the argument of the function will get this new
-   address and the value at that address.
-1. The argument **owns** the value at the new address. It can modify the value
-   at the address.
-1. Since the address of the argument in the function is different from that of
-   the variable you passed into the function, the value of the variable outside
-   the function will not be modified.
-
-The following example examines the functionality of the `var` keyword
-**from the memory's perspective**. In the function signature of `changeit()`, we
-use the `var` keyword to indicate that the argument `a` is an owned copy of the
-value passed in.
-
-```mojo
-# src/basic/functions/var_keyword.mojo
-from std.memory import Pointer
-
-
-def changeit(var a: Int8) raises:
-    print(
-        String(
-            "Within function call: argument `a` is of the value {} and the"
-            " address {}"
-        ).format(a, String(Pointer(to=a)))
-    )
-    a = 10
-    print("Within function call: change value of a to 10 with `a = 10`")
-    print(
-        String(
-            "Within function call: argument `a` is of the value {} and the"
-            " address {}"
-        ).format(a, String(Pointer(to=a)))
-    )
-
-
-def main() raises:
-    var x: Int8 = 5
-    print(
-        String(
-            "Before function call: variable `x` is of the value {} and the"
-            " address {}"
-        ).format(x, String(Pointer(to=x)))
-    )
-    changeit(x)
-    print(
-        String(
-            "After function call:  variable `x` is of the value {} and the"
-            " address {}"
-        ).format(x, String(Pointer(to=x)))
-    )
-```
-
-```output mojo
-Before function call: variable `x` is of the value 5 and the address 0x16bb384f7
-Within function call: argument `a` is of the value 5 and the address 0x16bb38510
-Within function call: change value of a to 10 with `a = 10`
-Within function call: argument `a` is of the value 10 and the address 0x16bb38510
-After function call:  variable `x` is of the value 5 and the address 0x16bb384f7
-```
-
-You will see that:
-
-1. The variable passed into the function (`x`) and the argument (`a`) have the
-   same value `5` at the beginning of the function call, but they are at
-   different addresses in the memory.
-1. The value of the argument `a` is changed to `10` within the function, but the
-   value of the variable `x` outside the function remains `5`.
-
-Let's use a diagram to illustrate what happens in the memory when you run the
-code.
-
-First, you create variable with the name `x` and type `Int8` and assign value
-`5` to it. Mojo assigns a space in the memory, which is of 1-byte (8-bit) length
-at the address `16bb384f7`, and then store the value `5` as `00000101` (binary
-representation) at the address. See the following illustration.
-
-```memory
-[stack] `var x: Int8 = 5` in `main()`
-Value   | | | 00000101 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8
-name    | | | `x`
-```
-
-Next, you pass this variable `x` into the function `changeit()` with the `var`
-keyword. Mojo will then copy the value (`0b00000101`) to a new address
-`0x16bb38510`, and let the argument `a` to own this new value and the address.
-These two variables are completely isolated from each other. See the following
-illustration.
-
-```memory
-[stack] `a` is passed with `var`: a copy at a new address
-name    | | | | | | | `a`
-Value   | | | 00000101 | | | | 00000101 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
-```
-
-Then, you re-assign a value `10` to `a`. Since `a` is marked as `var`, it has the exclusive ownership of its value. The re-assignment of value is thus allowed. The new value `00001010` (binary representation of the integer 10) is then stored into the memory location at address `16bb38510`. Now the updated illustration of the memory goes as follows.
-
-```memory
-[stack] `a = 10` in `changeit()` changes only the copy
-name    | | | | | | | `a`
-Value   | | | 00000101 | | | | 00001010 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
-```
-
-Finally, you go out of the function `changeit()` and back to the `main()`
-function. The argument `a` is no longer in scope and is destroyed, so is the
-value owned by it. But `x` is still there and its value is still `5`. The final
-illustration of the memory is as follows:
-
-```memory
-[stack] back in `main()`: `a` is destroyed, its byte is uninitialized
-Value   | | | 00000101 | | | |  | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
 ```
 
 ### Reference as returned value: `ref`
@@ -822,8 +548,7 @@ We will discuss lifetimes and origins in more detail in the chapter
 
 ### What interior origins buy you
 
-Interior origins, introduced in Mojo v1.0.0, are not just extra typing. They
-close a hole that used to let a program read freed memory.
+Interior origins were introduced in Mojo v1.0.0. Before that, a program could read memory that was already freed.
 
 Consider holding on to a reference into a list, and then growing the list:
 
@@ -835,15 +560,9 @@ def main():
     print(elem)     # `elem` may now point at memory that was freed.
 ```
 
-A `List` keeps its elements in one block of memory on the heap. When it runs out
-of capacity, `append()` asks for a **bigger block**, copies the elements over,
-and frees the old one. Any reference into the old block is now pointing at
-memory that belongs to nobody. In Chapter [Ownership](../advanced/ownership.md)
-we called this a dangling reference.
+A `List` keeps its elements in one block of memory on the heap. When it runs out of capacity, `append()` asks for a **bigger block**, copies the elements over, and frees the old one. Any reference into the old block now points at memory that was already freed. In Chapter [Ownership](../advanced/ownership.md) we called this a dangling reference.
 
-Before v1.0.0, the reference `elem` was tied to the origin of the *whole list*,
-and the whole list was still perfectly alive after `append()`, so the borrow
-checker saw nothing wrong. The program compiled and read freed memory.
+Before v1.0.0, the reference `elem` was tied to the origin of the *whole list*, and the whole list was still valid after `append()`, so the compiler did not report an error. The program compiled and read freed memory.
 
 Now `elem` is tied to the interior origin of the list's elements, which
 `append()` invalidates. The borrow checker rejects the program instead:
@@ -885,11 +604,10 @@ When `lst.append(4)` needs more room, the list moves its elements to a bigger bl
 
 ::: tip What to do when the checker stops you
 
-It is telling you that you are holding a reference across a mutation. Either
-finish with the reference before you mutate, or take a copy:
+The error means that you changed the list while you still wanted to use a reference to one of its elements. Either finish with the reference before you change the list, or take a copy:
 
 ```mojo
-var elem = lst[0].copy()   # An independent value; the list may do as it likes.
+var elem = lst[0].copy()   # A copy, so changes to the list do not affect it
 lst.append(4)
 print(elem)
 ```

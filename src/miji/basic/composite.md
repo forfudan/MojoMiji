@@ -1167,7 +1167,7 @@ Compare this with the figure of the `List` in the previous section and you will
 see three differences:
 
 1. There is no metadata. The `List` spends 24 bytes on stack on its pointer, capacity, and length, before storing a single element. The `Array` spends nothing.
-2. There is no heap block, and thus no allocation when the value is created and no de-allocation when it goes out of scope.
+2. There is no heap block, and thus no allocation when the value is created and no de-allocation when it is destroyed.
 3. There is one fewer hop to reach an element. Indexing a `List` means reading the pointer and then de-referencing it. Indexing an `Array` means going straight to the address of the value plus the offset, because the elements are the value.
 
 This is what "costs nothing to create" means in the table above. It is also what

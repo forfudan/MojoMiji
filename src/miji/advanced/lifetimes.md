@@ -44,7 +44,7 @@ To start with, let's first discuss the start and the end of a lifetime.
 
 ## Start and end of lifetime
 
-The lifetime of a variable is the period during which its value is valid and can be safely accessed (directly or indirectly). In Mojo, the lifetime of a variable starts when it is declared and initialized, and ends when it goes out of scope, when its ownership is transferred out, or when it and all its references are used for the last time. Let's illustrate the scenarios with an example. Consider the following code:
+The lifetime of a variable is the period during which its value is valid and can be safely accessed (directly or indirectly). In Mojo, the lifetime of a variable starts when it is declared and initialized, and ends when its ownership is transferred out, or when it and all its references are used for the last time. Let's illustrate the scenarios with an example. Consider the following code:
 
 ```mojo
 # src/advanced/lifetimes/lifetime_scenarios.mojo
@@ -96,28 +96,28 @@ We can see that:
 1. `x` is modified by appending a string to it, and `y` and `z` are used to
    print the modified value.
 
-Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when it goes out of scope, or all its references (and itself) are used for the last time. The following table summarizes the start and end of lifetime for each variable in the code:
+Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when its ownership is transferred out, or when all its references (and itself) are used for the last time. The following table summarizes the start and end of lifetime for each variable in the code:
 
-| Name | Stage  | Lifetime starts or ends after      | Type      | Code                                        |
-| ---- | ------ | ---------------------------------- | --------- | ------------------------------------------- |
-| `a`  | Starts | Initialization (assigned a value)  | Owner     | `var a: List[Int] = [1, 2, 3]`              |
-| `b`  | Starts | Initialization                     | Reference | `ref b = a`                                 |
-| `x`  | Starts | Initialization (assigned a value)  | Owner     | `var x = String("I am a string.")`          |
-| `y`  | Starts | Initialization                     | Reference | `ref y = x`                                 |
-| `c`  | Starts | Initialization                     | Pointer   | `var c = Pointer(to=a)`                     |
-| `z`  | Starts | Initialization                     | Pointer   | `var z = Pointer(to=x)`                     |
-| `b`  | Ends   | Last used                          | -         | `print("0-th element of a via b:", b[0])`   |
-| `c`  | Ends   | Last used                          | -         | `print("1-st element of a via c:", c[][1])` |
-| `d`  | Starts | When ownership is transferred in   | Owner     | `var d = a^`                                |
-| `a`  | Ends   | When ownership is transferred out  | -         | `var d = a^`                                |
-| `i`  | Starts | When the loop starts               | Owner     | `for i in range(0, 3):`                     |
-| `e`  | Starts | Initialization (each loop)         | Owner     | `var e = d[i]`                              |
-| `d`  | Ends   | Last used (in the last loop)       | -         | `var e = d[i]`                              |
-| `e`  | Ends   | When each loop ends (out of scope) | -         | `print("Idx", i, "of d is:", e)`            |
-| `i`  | Ends   | When the loop ends (out of scope)  | -         |                                             |
-| `y`  | Ends   | Last used                          | -         | `print(y)`                                  |
-| `z`  | Ends   | Last used                          | -         | `print(z[])`                                |
-| `x`  | Ends   | Last used via pointer `z`          | Owner     | `print(z[])`                                |
+| Name | Stage  | Lifetime starts or ends after     | Type      | Code                                        |
+| ---- | ------ | --------------------------------- | --------- | ------------------------------------------- |
+| `a`  | Starts | Initialization (assigned a value) | Owner     | `var a: List[Int] = [1, 2, 3]`              |
+| `b`  | Starts | Initialization                    | Reference | `ref b = a`                                 |
+| `x`  | Starts | Initialization (assigned a value) | Owner     | `var x = String("I am a string.")`          |
+| `y`  | Starts | Initialization                    | Reference | `ref y = x`                                 |
+| `c`  | Starts | Initialization                    | Pointer   | `var c = Pointer(to=a)`                     |
+| `z`  | Starts | Initialization                    | Pointer   | `var z = Pointer(to=x)`                     |
+| `b`  | Ends   | Last used                         | -         | `print("0-th element of a via b:", b[0])`   |
+| `c`  | Ends   | Last used                         | -         | `print("1-st element of a via c:", c[][1])` |
+| `d`  | Starts | When ownership is transferred in  | Owner     | `var d = a^`                                |
+| `a`  | Ends   | When ownership is transferred out | -         | `var d = a^`                                |
+| `i`  | Starts | When the loop starts              | Owner     | `for i in range(0, 3):`                     |
+| `e`  | Starts | Initialization (each loop)        | Owner     | `var e = d[i]`                              |
+| `d`  | Ends   | Last used (in the last loop)      | -         | `var e = d[i]`                              |
+| `e`  | Ends   | Last used (in each loop)          | -         | `print("Idx", i, "of d is:", e)`            |
+| `i`  | Ends   | Last used (in the last loop)      | -         | `print("Idx", i, "of d is:", e)`            |
+| `y`  | Ends   | Last used                         | -         | `print(y)`                                  |
+| `z`  | Ends   | Last used                         | -         | `print(z[])`                                |
+| `x`  | Ends   | Last used via pointer `z`         | Owner     | `print(z[])`                                |
 
 Note that, although the name `x` last appears in the line `x += " and I am modified."`, it is not destroyed until `print(z[])` because `z` is pointing to it. The lifetime of `x` is extended until all its references are used for the last time. After `print(z[])`, `x` is immediately destroyed, and so is the pointer `z`.
 
@@ -148,7 +148,7 @@ def main():
         var e = d[i]  # Lifetime of `e` starts here, each loop iteration
         print(
             "Idx", i, "of `d` is:", e
-        )  # Lifetime of `e` ends here, out of scope
+        )  # Lifetime of `e` ends here, last used
 
     x += " and I am modified."
     print(y)  # Lifetime of `y` ends here, last used
@@ -158,24 +158,7 @@ def main():
     print("The end of the example.")
 ```
 
-::: tip ASAP destruction policy
-
-Compared to Rust, Mojo is more aggressive in destroying variables. Rust
-variables end their lifetime at the end of the current scope (code block), but
-Mojo destroys a variable immediately after its last use. This is called
-[ASAP destruction](https://mojolang.org/docs/manual/lifecycle/death).
-
-However, the term "last use" does not refer to where the variable name last appears in the code. It refers to the last use of the variable and all its references and safe pointers. As long as one of its references is still alive, the variable will not be destroyed.
-
-This policy is both safe and efficient:
-
-1. It ensures that the owner of a value is always valid when its references are
-   used.
-1. It allows the compiler to optimize memory usage by destroying variables as
-   soon as they are no longer needed, reducing memory footprint and improving
-   performance.
-
-:::
+Recall that Mojo destroys a variable right after its last use (see Section [A value is destroyed when its owner is dead](../advanced/ownership#a-value-is-destroyed-when-its-owner-is-dead)). The term "last use" does not refer to where the name last appears in the code. A use via a reference or a safe pointer also counts.
 
 ::: background Why Mojo destroys values at their last use
 
@@ -191,7 +174,7 @@ The Modular blog post [Mojo vs. Rust: is Mojo faster than Rust?](https://www.mod
 
 I believe that, if you understand the previous example, you already have some basic understanding of the concept of lifetime. Now, let's discuss the two types of lifetime: Object lifetime and binding lifetime.
 
-- **Object lifetime** refers to the period during which the value of a variable is created and destroyed in memory. It is determined by when the variable is initialized and when it goes out of scope or is used for the last time.
+- **Object lifetime** refers to the period during which the value of a variable is created and destroyed in memory. It is determined by when the variable is initialized and when it is used for the last time.
 - **Binding lifetime** refers to the period during which a variable binding (name, reference, or pointer) is valid. It lasts from the creation of the binding to its last use.
 
 In short, the object lifetime is about the value, while the binding lifetime is

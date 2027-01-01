@@ -4,22 +4,11 @@ description: "Ownership in Mojo, explained for Python users with an everyday sto
 
 # Ownership
 
-Perhaps Rust is the programming languages that we should thank the most for
-making the concept of **ownership** popular (maybe also the term "lifetime").
-The so-called "ownership" is a conceptual model that intuitively describes how
-memory is managed and meticulously track the life cycle of values in a program.
+Perhaps Rust is the programming language that we should thank the most for making the concept of **ownership** popular (maybe also the term "lifetime"). The so-called "ownership" is a conceptual model that intuitively describes how memory is managed and meticulously tracks the life cycle of values in a program.
 
-We don't have ownership in Python, because Python has a garbage collector system
-that automatically manages memory for us, e.g., count the number of references
-to a value, free the memory when the reference count reaches zero, and so on.
-This is a very convenient feature because we don't have to worry about memory
-management at all. We can just focus on writing code and implementing our logic.
+We don't have ownership in Python, because Python automatically manages memory for us while the program runs. For example, it counts the number of references to each object, and frees the memory when the count reaches zero. This is a very convenient feature because we don't have to worry about memory management at all. We can just focus on writing code and implementing our logic.
 
-However, in Mojo, there is no garbage collector. To ensure memory safety and
-performance, we have to set up a conceptual model to help track the life cycle
-of values and prevent memory-related issues. These work should even be done as
-early as in the compilation stage. This is the reason why we need the ownership
-model in Mojo.
+However, in Mojo, nobody counts the references while the program runs. To ensure memory safety and performance, we have to set up a conceptual model to help track the life cycle of values and prevent memory-related issues. This work should even be done as early as in the compilation stage. This is the reason why we need the ownership model in Mojo.
 
 Luckily, you do not need to know the ownership model if you just want to write
 simple Mojo code. Mojo's design philosophy ensures that you do not need to
@@ -28,70 +17,42 @@ smile at this). But if you want to write more complex Mojo code, or if you want
 to write efficient and safe Mojo code, then you have to understand the ownership
 model, more or less.
 
-I have to say that it is difficult. You may find that you are still at a loss
-after reading this chapter. Don't worry. You are not alone. What you need is
-just to code more and think more. As you accumulated sufficient experience after
-a while, you can back to this chapter again or read other materials, and will
-eventually manage it.
+I have to say that it is difficult. You may find that you are still at a loss after reading this chapter. Don't worry. You are not alone. What you need is just to code more and think more. When you have gained enough experience after a while, you can come back to this chapter or read other materials, and you will eventually manage it.
 
 This chapter will cover the following topics:
 
 - [An intuitive example of ownership](#an-intuitive-example-of-ownership)
+- [A first look at the life of a value](#a-first-look-at-the-life-of-a-value)
 - [The ownership model in Mojo](#ownership-in-mojo)
-- [Four statuses of ownership: isolated, referenced, pointed, and unsafe](#four-statuses-of-ownership)
 - [Rules of ownership](#rules-of-ownership)
+- [Four statuses of ownership: isolated, referenced, pointed, and unsafe](#four-statuses-of-ownership)
 - [A value has only one owner: transfer or copy](#a-value-has-only-one-owner)
 - [A value is destroyed when its owner is dead](#a-value-is-destroyed-when-its-owner-is-dead)
 - [The owner must live longer than its references](#lifetime-of-owner-longer-than-reference)
-- [How Mojo enforces the ownership rules](#how-to-enforce-ownership-rules)
+- [Copy constructor and move constructor](#copy-constructor-vs-move-constructor)
+- [How Mojo enforces the ownership rules, and what its messages mean](#how-to-enforce-ownership-rules)
 - [A metaphor for ownership](#a-metaphor-for-ownership)
 - [From the metaphor back to Mojo's ownership](#from-metaphor-to-mojos-ownership)
+- [Exercises](#exercises)
+
+This is a long chapter. On your first reading, the sections up to [The owner must live longer than its references](#lifetime-of-owner-longer-than-reference) are enough. The rest can wait for your second visit.
 
 ## An intuitive example of ownership
 
-Why do we need **ownership** in Mojo and why is it so important? Because we want
-a better model, a set of rules, to help us ensure memory safety, so that values
-are not assessed in an unintended way.
+Why do we need **ownership** in Mojo and why is it so important? Because we want a better model, a set of rules, to help us ensure memory safety, so that values are not accessed in an unintended way.
 
 Let me first use a more intuitive example to illustrate these concepts, a
 metaphor that is about spies and wars without fire.
 
-In a metropolitan city, there are many, many houses, each with a specific
-address and a person living in it. Some of these persons are **secret agents**.
-You are also a secret agent, and your task is to find these agents at their
-addresses, then either talk to them or do something (good or bad) on them. You
-never met these agents before, so you can only find them by their addresses. As
-your boss, they cares about that:
+In a metropolitan city, there are many, many houses, each with a specific address and a person living in it. Some of these persons are **secret agents**. You are also a secret agent, and your task is to find these agents at their addresses, then either talk to them or do something (good or bad) to them. You have never met these agents before, so you can only find them by their addresses. Your boss cares about three things:
 
-1. You should be able to find the correct (intended) person at an address. In
-   other words, if a person has not yet moved in or has already left the house,
-   you should not try to find him there. (Otherwise, you will meet a wrong
-   person. Your secret got exposed or you will be in trouble.)
-1. You should not harm, remove, or replace the person at the address, unless you
-   are permitted to do so. Without clear permission, you should only talk with
-   the person at the address. (Otherwise, you may cause losses to your
-   organization.)
-1. You should mark the house as "available" as soon as you remove the person (in
-   cold or in warm) out of the house, so that other people can use the house
-   again. (Otherwise, more and more people become homeless while there are
-   increasing number of empty houses in the city.)
+1. You should be able to find the correct (intended) person at an address. In other words, if a person has not yet moved in or has already left the house, you should not try to find him there. (Otherwise, you will meet the wrong person. Your secret will be exposed, or you will be in trouble.)
+1. You should not harm, remove, or replace the person at the address, unless you are permitted to do so. Without clear permission, you should only talk with the person at the address. (Otherwise, you may cause losses to your organization.)
+1. You should mark the house as "available" as soon as you remove the person (in cold or in warm) out of the house, so that other people can use the house again. (Otherwise, more and more people become homeless while there is an increasing number of empty houses in the city.)
 
-To achieve these goals, your bose set up several strict rules on the system that
-tracking the addresses and the persons living in them. Any potential violation
-of the rules will cause a red flag and you will not be allowed to go on the
-mission. But once you are allowed to go on the mission, you can be sure that you
-will not meet any wrong person at the address, nor cause any unintended harm to
-the person living in the house.
+To achieve these goals, your boss set up several strict rules on the system that tracks the addresses and the persons living in them. Any potential violation of the rules will cause a red flag and you will not be allowed to go on the mission. But once you are allowed to go on the mission, you can be sure that you will not meet any wrong person at the address, nor cause any unintended harm to the person living in the house.
 
-That's it. This is all about memory management and the objective of the
-ownership model. Just think that the address of houses is the memory address.
-The person living in the house is the value (data). You never want to access a
-value that is invalid (e.g., the **dangling-pointer** problem, the
-**uninitialized-value** problem), to modify a value unintentionally (e.g., the
-**double-free** problem, the **accidental-overwriting** problem, etc), nor to
-exhaust the memory (e.g., the **memory-leak** problem). Finally, the rules that
-your boss set up are the ownership rules that the Mojo compiler checks at
-compile time.
+That's it. This is all about memory management and the objective of the ownership model. Just think that the address of houses is the memory address. The person living in the house is the value (data). You never want to access a value that is invalid (e.g., the **dangling-pointer** problem, the **uninitialized-value** problem), to modify or free a value unintentionally (e.g., the **double-free** problem, the **accidental-overwriting** problem, etc), nor to exhaust the memory (e.g., the **memory-leak** problem). Finally, the rules that your boss set up are the ownership rules that the Mojo compiler checks at compile time.
 
 ::: warning Safe visits
 
@@ -118,6 +79,168 @@ data.
 ![Safe memory view](/graphs/safe_memory_view.jpg)
 
 :::
+
+## A first look at the life of a value
+
+In Python, you seldom ask yourself when a value disappears. In Mojo, it is good to know, because all the rules in this chapter are about this moment. However, you never see it happen, since nothing is printed when a value is destroyed.
+
+Let's write a small struct that tells us. I call it `Notebook`, because we will meet notebooks again in Section [A metaphor for ownership](#a-metaphor-for-ownership). It prints a line when a notebook is created, and another line when a notebook is destroyed:
+
+::: code-group
+
+```mojo
+# src/advanced/ownership/first_look.mojo
+struct Notebook(Copyable):
+    var title: String
+
+    def __init__(out self, title: String):
+        self.title = title
+        print(self.title, "is created")
+
+    def __init__(out self, *, copy: Self):
+        self.title = copy.title + " (copy)"
+        print(self.title, "is created")
+
+    def __deinit__(deinit self):
+        print(self.title, "is destroyed")
+
+
+def main():
+    var a = Notebook("poems")
+    var b = Notebook("numbers")
+    print("read", a.title)
+    print("read", b.title)
+    print("end of main")
+```
+
+```output mojo
+poems is created
+numbers is created
+read poems
+poems is destroyed
+read numbers
+numbers is destroyed
+end of main
+```
+
+```python
+# src/advanced/ownership/first_look.py
+class Notebook:
+    def __init__(self, title):
+        self.title = title
+        print(self.title, "is created")
+
+    def __del__(self):
+        print(self.title, "is destroyed")
+
+
+def main():
+    a = Notebook("poems")
+    b = Notebook("numbers")
+    print("read", a.title)
+    print("read", b.title)
+    print("end of main")
+
+
+main()
+```
+
+```output python
+poems is created
+numbers is created
+read poems
+read numbers
+end of main
+poems is destroyed
+numbers is destroyed
+```
+
+:::
+
+There are two methods in the struct that deserve a closer look:
+
+- You already know the second `__init__()`. It is the copy constructor, which is called by `.copy()`. A real copy should be equal to the original. We add `(copy)` to the title only to tell the two notebooks apart in the output.
+- `__deinit__()` is the counterpart of `__init__()`. It is called the **destructor**, and Mojo calls it when a value is destroyed. The argument `deinit self` means that the life of `self` ends here. In Python, the similar method is `__del__()`. You will rarely write a destructor yourself. I write one here only to print a line.
+
+Before you look at the output, think about it for a moment. When will Mojo destroy `poems`? If you come from Python, you may expect that both notebooks live until the end of `main()`.
+
+This is true in Python. (Up to Python 3.13, `poems` goes first, as in the output above. In newer versions, it is `numbers`.) In Mojo, however, `poems is destroyed` comes before `read numbers`. Mojo sees that nobody uses `a` after the first `print()`, so it destroys the notebook right there, and its memory is free again.
+
+Great, you have just watched Mojo manage the memory for you!
+
+### Transfer or copy the notebook
+
+We say that the variable `a` is the **owner** of the notebook `poems`. What happens if there is a second variable? Let's first give the notebook to `b` with `^`. The struct `Notebook` is the same as above:
+
+```mojo norun
+# src/advanced/ownership/first_look_transfer.mojo
+def main():
+    var a = Notebook("poems")
+    var b = a^
+    print("read", b.title)
+    print("end of main")
+```
+
+```output mojo
+poems is created
+read poems
+poems is destroyed
+end of main
+```
+
+There is one notebook, which is created once and destroyed once. Only the owner is a different one. In Chapter [Copy and move](../basic/copy#move-values), we called this a **move**. In this chapter, we also say that the ownership is **transferred**. The two words mean the same thing.
+
+Now we make a copy instead:
+
+```mojo norun
+# src/advanced/ownership/first_look_copy.mojo
+def main():
+    var a = Notebook("poems")
+    var b = a.copy()
+    print("read", a.title)
+    print("read", b.title)
+    print("end of main")
+```
+
+```output mojo
+poems is created
+poems (copy) is created
+read poems
+poems is destroyed
+read poems (copy)
+poems (copy) is destroyed
+end of main
+```
+
+This time, there are two notebooks. Each of them has its own owner, and each of them is destroyed after the last use of its owner.
+
+### Look at the notebook under another name
+
+In the last example, `r` is only another name for `a`, which we create with `ref`:
+
+```mojo norun
+# src/advanced/ownership/first_look_reference.mojo
+def main():
+    var a = Notebook("poems")
+    ref r = a
+    print("read", a.title)
+    print("still here")
+    print("read", r.title)
+    print("end of main")
+```
+
+```output mojo
+poems is created
+read poems
+still here
+read poems
+poems is destroyed
+end of main
+```
+
+The name `a` is not used after the first `read poems`. Nevertheless, the notebook is still there when we read it via `r`. Mojo knows that `r` belongs to `a`, so the notebook stays until both names are no longer used.
+
+In the following sections, we will give names to what you have just seen.
 
 ## Ownership in Mojo
 
@@ -161,10 +284,7 @@ destruction. The owner has the supreme authority over the value, including the
 right to read, modify, and destroy the value. If the owner dies, the value will
 also be destroyed.
 
-Any other parties, who want to read or modify a value at an address, have to
-firstly check with the owner of the value. A value with no owner should not be
-accessed at all. The owner of the value must live at least as long as the life
-of the third-party which accesses the value.
+Any other parties who want to read or modify a value at an address have to first check with the owner of the value. A value with no owner should not be accessed at all. The owner of the value must live at least as long as the life of the third party which accesses the value.
 
 During the compilation, the Mojo compiler will check whether the ownership rules
 are strictly followed. If not, it will raise an error and refuse to compile the
@@ -172,32 +292,41 @@ code. This is to prevent most of the issues mentioned above from occurring at ru
 
 ::: warning You can be still safe without knowing the ownership model
 
-The ownership model is not something that you have to check yourself. It is a
-set of rules that the Mojo compiler checks at compile time. That is to say, even
-you do not know anything about the ownership model, you can still write safe and
-correct Mojo code. If your code passes the compilation, the most common mistakes in memory management are already ruled out.
+The ownership model is not something that you have to check yourself. It is a set of rules that the Mojo compiler checks at compile time. That is to say, even if you do not know anything about the ownership model, you can still write safe and correct Mojo code. If your code passes the compilation, the most common mistakes in memory management are already ruled out.
 
 Thus, learning the ownership model is not a must, but it is good for the
 following reasons:
 
-1. It helps you avoid tons of compilation errors. If you do not know ownership
-   model, you are prone to write code that violates the ownership rules, which
-   will lead to compilation errors. This would be very frustrating.
-1. It helps you to quickly understand the issue and debug your code when you see
-   compilation errors. If you do not know ownership model, you will be
-   completely lost when you see compilation errors related to ownership. You
-   cannot fix these issues quickly and correctly.
-1. It helps you to write more efficient and safe code. If do do not know
-   ownership model, you may write code that would cause too much unnecessary
-   memory allocation, copying, and deallocation. When you are moving from "make
-   it right" to "make it fast", you will find that the ownership model is a very
-   useful conceptual tool.
-1. It helps you to avoid memory-related issues when you are coding with
-   **unsafe code**. Unsafe code is sometime powerful, but it bypasses the
-   compiler's checks on ownership. If you do not know the ownership model, your
-   code may cause severe memory-related issues, such as dangling pointers,
-   uninitialized values, and memory leaks. You may not even know that you are
-   doing something wrong.
+1. It helps you avoid tons of compilation errors. If you do not know the ownership model, you are prone to writing code that violates the ownership rules, which will lead to compilation errors. This would be very frustrating.
+1. It helps you to quickly understand the issue and debug your code when you see compilation errors. If you do not know the ownership model, you will be completely lost when you see compilation errors related to ownership. You cannot fix these issues quickly and correctly.
+1. It helps you to write more efficient and safe code. If you do not know the ownership model, you may write code that would cause too much unnecessary memory allocation, copying, and deallocation. When you are moving from "make it right" to "make it fast", you will find that the ownership model is a very useful conceptual tool.
+1. It helps you to avoid memory-related issues when you are coding with **unsafe code**. Unsafe code is sometimes powerful, but it bypasses the compiler's checks on ownership. If you do not know the ownership model, your code may cause severe memory-related issues, such as dangling pointers, uninitialized values, and memory leaks. You may not even know that you are doing something wrong.
+
+:::
+
+## Rules of ownership
+
+Now that we have seen how a value is created, transferred, and destroyed, we can come to the basic rules of ownership in Mojo. They are either enforced as part of the language (syntax or semantics) or checked by the Mojo compiler at compile time:
+
+1. A value can have only one owner at a time throughout its lifetime, from creation to destruction (see Section [A value has only one owner](#a-value-has-only-one-owner)).
+1. If the lifetime of the owner ends, the value will be destroyed (see Section [A value is destroyed when its owner is dead](#a-value-is-destroyed-when-its-owner-is-dead)).
+1. The lifetime of the owner must be at least as long as the lifetime of the third party that accesses the value (see Section [Lifetime of owner longer than reference](#lifetime-of-owner-longer-than-reference)).
+
+Here, a **third party** is anyone else who wants to read or modify the value, i.e., a reference or a pointer. It is also called a **borrower**.
+
+::: details The ownership model is only a concept
+
+Being "conceptual", the ownership model does not necessarily reflect the actual
+implementation of the Mojo compiler or the memory management system. After all,
+the programs are down to machine code that manipulates a series of bytes in
+memory. These bytes never know who owns them or what they should do.
+
+The ownership model is thus a high-level abstraction that provides programmers
+an intuitive picture of how values should be managed and why this is a good way.
+Applying this conceptual model at the programming stage and compilation stage
+can help us avoid common pitfalls and issues related to memory safety.
+
+Nothing is perfect, and neither is the ownership model. It is not a golden sword that can solve all the problems. If you think that a program that passes the compilation is guaranteed to be safe and correct, you are wrong. The ownership model may not cover all possible cases, the compiler may not be able to catch all violations of the rules, and, finally, there are always ways and tricks to bypass the ownership checks. Thus, as a programmer, you should think about the ownership and not always rely on the compiler to do everything for you. By keeping ownership in mind, even if you are programming in the unsafe mode, you can still write safe and efficient code.
 
 :::
 
@@ -205,7 +334,7 @@ following reasons:
 
 If there is only one variable and one value, we do not need ownership at all. We need ownership only when several variables are involved and they may intend to access the same value.
 
-There are many ways to introduce the concept of "ownership". I thought about it for a long time and finally decided to build a conceptual model of ownership based on the **statuses possible statuses of ownership**. This model can help you understand the relationship between variables and values, and then we will discuss how the ownership rules are related to these statuses. The statuses are:
+There are many ways to introduce the concept of "ownership". I thought about it for a long time and finally decided to build a conceptual model of ownership based on the **possible statuses of ownership**. This model can help you understand the relationship between variables and values, and then we will discuss how the ownership rules are related to these statuses. The statuses are:
 
 1. **isolated** status: each variable owns its own value. It can be created by a copy of the value or the `var` keyword.
 2. **referenced** status: one variable owns a value, while another variable is an alias (body double) of the first variable. It can be created by the `imm` or `mut` keyword in the sub-function scope. From v25.4, it can also be created by the `ref` keyword in the local scope.
@@ -241,15 +370,7 @@ Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb
 
 ### Referenced status
 
-In the **referenced** status, one variable has the same type and the same
-address as another variable, but the former does not have the right to (1)
-destroy the value or (2) transfer the ownership to a third-party. In other
-words, the variable `a` has the ownership of the value. the variable `b` has the
-same type and the address `a`. You can use `b` to access the value of `a`
-directly, you can modify the value of `a` through `b` under certain conditions,
-but you cannot transfer the ownership of the value from `a` to a third-party via
-`b`, nor can you destroy the value of `a` via `b`. If the lifetime of `b` ends,
-the value of `a` will not be destroyed.
+In the **referenced** status, one variable has the same type and the same address as another variable, but the former does not have the right to (1) destroy the value or (2) transfer the ownership to a third party. In other words, the variable `a` has the ownership of the value. The variable `b` has the same type and the same address as `a`. You can use `b` to access the value of `a` directly, you can modify the value of `a` through `b` under certain conditions, but you cannot transfer the ownership of the value from `a` to a third party via `b`, nor can you destroy the value of `a` via `b`. If the lifetime of `b` ends, the value of `a` will not be destroyed.
 
 Let's use a more daily life example. Person A owns a house, and Person B lives
 in the house. We say that Person A is the owner of the house, while Person B is
@@ -258,14 +379,9 @@ but cannot destroy the house or sell it to another person. If Person B moves out
 of the house, the house will still be owned by Person A and will not be
 destroyed.
 
-As shown in the following diagram, the variable `a` is an 8-bit unsigned integer
-(`UInt8`) with the value `89` stored at the address `0x17ca81f8` in the memory.
-The variable `b` an body-double variable that refers to the variable `a`. For
-the referenced status, no additional memory is allocated for the variable `b`.
+As shown in the following diagram, the variable `a` is an 8-bit unsigned integer (`UInt8`) with the value `89` stored at the address `0x17ca81f8` in the memory. The variable `b` is a body-double variable that refers to the variable `a`. For the referenced status, no additional memory is allocated for the variable `b`.
 
-Using the metaphor of the vault, the variable `a` is the vault that contains the
-value `89`, while the variable `b` is just a alias of the vault. No new vaults
-are created for `b`.
+Using the metaphor of the vault, the variable `a` is the vault that contains the value `89`, while the variable `b` is just an alias of the vault. No new vaults are created for `b`.
 
 ```memory
 [stack] `b` is another name of `a`: no new memory is allocated
@@ -334,7 +450,7 @@ b -> a via below : the value of `b` is this address
 Notably, the type of `b` is `Pointer[UInt8, origin_of(a)]`, which means that `b` is a pointer to an 8-bit unsigned integer **type** (`UInt8`) and that `b` is associated with the variable `a`. The second piece of information is called the **origin** of the pointer. It is the compiler's label for which variable owns the value: `origin_of(a)` means "owned by `a`", so `b` is only valid within the lifetime of `a`. We will discuss origins in more detail in Chapter [Lifetimes](../advanced/lifetimes). These two pieces of information are very important because:
 
 1. By indicating the type of the value that `b` points to, the Mojo compiler can ensure that the value at the address `0x17ca81f8` will be dereferenced correctly. In this case, Mojo will read 8 bits from the address `0x17ca81f8` when you dereference `b`. (In another scenario, if `b` is a pointer to a `UInt16`, then de-referencing will read 16 bits from the address `0x17ca81f8`.)
-1. By indicating `origin_of(a)` in the type of the variable `b`, the Mojo compiler knows that **the variable `a` is the ultimate and the only owner** of the value. It will check the rules of ownership at compile time to ensure memory safety. If you use `b[]` after `a` is destroyed, the Mojo compiler will raise an error. We will discuss this later.
+1. By indicating `origin_of(a)` in the type of the variable `b`, the Mojo compiler knows that **the variable `a` is the ultimate and the only owner** of the value. It will check the rules of ownership at compile time to ensure memory safety. As long as you still use `b[]`, Mojo keeps `a` alive. If this is not possible, e.g., because you have transferred the value away with `a^`, the Mojo compiler will raise an error. We will discuss this later.
 
 ::: info Pointer is also a type
 
@@ -342,9 +458,7 @@ In Mojo, as well as other languages, "pointer" is also a type. The value of a
 pointer variable is the address of another variable. The pointer variable also
 occupies a certain amount of memory.
 
-Thus, pointer is not free and not costless. If assessing a value is through a
-pointer with a larger size than the value itself, it may be more efficient to
-just do a copy.
+Thus, a pointer is not free and not costless. If you access a value through a pointer with a larger size than the value itself, it may be more efficient to just do a copy.
 
 :::
 
@@ -353,12 +467,7 @@ Below is an illustration of the pointed status using the metaphor of vaults. One
 The relationship between the vault `a` and the vault `ptr` is the pointed
 status: The vault `ptr` is pointing to the vault `a`.
 
-To get the value of the vault `a`, you can take out the value of the vault `ptr`
-(which is `0x423565`) and use this value search the vaults by address. Of
-course, you will eventually find the vault `a`. Then you open the vault `a` and
-get the value inside it (which is `10`). Using the value of a pointer to access
-another value at the address is called **dereferencing**. In Mojo, it is done
-with the `[]` operator, e.g., `ptr[]`.
+To get the value of the vault `a`, you can take out the value of the vault `ptr` (which is `0x423565`) and use this value to search the vaults by address. Of course, you will eventually find the vault `a`. Then you open the vault `a` and get the value inside it (which is `10`). Using the value of a pointer to access another value at the address is called **dereferencing**. In Mojo, it is done with the `[]` operator, e.g., `ptr[]`.
 
 ![pointed status](/graphs/pointed_status.jpg)
 
@@ -366,14 +475,7 @@ with the `[]` operator, e.g., `ptr[]`.
 
 The last status is the **unsafe** status. It is similar to the pointed status, but the pointer `b` does not track its origin. For example, the type of `b` can be `Pointer[UInt8, MutUnsafeUntrackedOrigin]`, where `MutUnsafeUntrackedOrigin` means that the value can be modified through `b` ("Mut"), but the compiler does not know who owns it ("Untracked"), so it is up to you to keep it safe ("Unsafe"). Before v1.3.0, it was called `MutUntrackedOrigin`. In other words, the variable `b` is a pointer to an address in memory, but it does not have the information on the owner of the value at that address. Such a pointer is still often called an **unsafe pointer**.
 
-As shown in the following diagram, the unsafe pointer `b` is pointed to the
-address `0x17ca81f8` where the value `89` is stored. Currently, variable `a`
-owns the value at this address, so you can use `b[]` to access the value of `a`.
-However, if the variable `a` is destroyed, the value at the address `0x17ca81f8`
-will also be destroyed. If you try to access the value at this address via
-`b[]`, it will be an invalid (undefined) value. If later, a new variable `c` is
-created at the same address, then `b[]` will access the value of `c`, which is
-not what you intended.
+As shown in the following diagram, the unsafe pointer `b` points to the address `0x17ca81f8` where the value `89` is stored. Currently, variable `a` owns the value at this address, so you can use `b[]` to access the value of `a`. However, if the variable `a` is destroyed, the value at the address `0x17ca81f8` will also be destroyed. If you try to access the value at this address via `b[]`, it will be an invalid (undefined) value. If later, a new variable `c` is created at the same address, then `b[]` will access the value of `c`, which is not what you intended.
 
 Because the unsafe pointer `b` does not contain information about the owner `a`, Mojo cannot check the rules of ownership for you. You have to make sure yourself that the value at the address is valid before you access it.
 
@@ -408,7 +510,7 @@ name             | `b`
 
 Because Mojo cannot help you verify the validity of the value at the address by applying the ownership rules, you have to ensure that the value at the address is valid yourself. Otherwise, you may encounter various memory-related issues as I mentioned above. This is why we call it an **unsafe pointer**. You should use it with caution.
 
-Good news that you can fulfill most of your needs without using unsafe pointers. Unsafe pointers are only needed either when you want to program for some data types for which you have to manage the memory manually, or when you want to program for some data types that needs low-level memory manipulation for performance reasons.
+Luckily, you can fulfill most of your needs without using unsafe pointers. Unsafe pointers are only needed either when you want to program for some data types for which you have to manage the memory manually, or when you want to program for some data types that need low-level memory manipulation for performance reasons.
 
 Mojo used to have a separate type `UnsafePointer` for unsafe pointers. It became a deprecated alias of `Pointer` in v1.0.0 and was removed in v1.3.0, so you will only meet it in "ancient" code.
 
@@ -418,53 +520,16 @@ So, just use the safe pointers and enjoy the benefits that Mojo brings you!
 
 :::
 
-## Rules of ownership
+---
 
-::: info Conceptual
-
-Being "conceptual", the ownership model does not necessarily reflect the actual
-implementation of the Mojo compiler or the memory management system. After all,
-the programs are down to machine code that manipulates a series of bytes in
-memory. These bytes never know who owns them or what they should do.
-
-The ownership model is thus a high-level abstraction that provides programmers
-an intuitive picture of how values should be managed and why this is a good way.
-Applying this conceptual model at the programming stage and compilation stage
-can help us avoid common pitfalls and issues related to memory safety.
-
-Nothing is perfect, so does the ownership model. It is not a golden sword that
-can solve all the problems. If you think that a program that passes the
-compilation is guaranteed to be safe and correct, you are wrong. The ownership
-model may not cover all possible cases, the compiler may not be able to catch
-all violations of the rules, and, finally, there are always ways and tricks
-bypass the ownership checks. Thus, as a programmer, you should think about the
-ownership and not always rely on the compiler to do everything for you. By
-keeping ownership in mind, even if you are program in the unsafe mode, you can
-still write safe and efficient code.
-
-:::
-
-After knowing the four statuses of ownership, we can now come to the basic rules
-of ownership in Mojo. They are either enforced as part of the language (syntax
-or semantics) or checked by the Mojo compiler at compile time:
-
-1. A value can have only one owner at a time throughout its lifetime, from
-   creation to destruction.
-1. If the lifetime of the owner ends, the value will be destroyed.
-1. The lifetime of the owner must be at least as long as the lifetime of the
-   third-party that accesses the value.
+Now you know the four statuses. Let's go back to the three rules and look at them one by one.
 
 ## A value has only one owner
 
 For each value, there can only be one owner throughout its lifetime, from
 creation to destruction.
 
-The following figure shows a value `0b00000100` stored at the address
-`0x16b6a8fb0` in memory. The variable with the name `a: Int8` owns this value.
-You can always use the name `a` to retrieve or modify the value. When the
-variable `a` goes out of the scope (after the last time it is used), it will be
-destroyed. The value will also be destroyed, and the memory at the address
-`0x16b6a8fb0` will be freed.
+The following figure shows a value `0b00000100` stored at the address `0x16b6a8fb0` in memory. The variable with the name `a: Int8` owns this value. You can always use the name `a` to retrieve or modify the value. After the variable `a` is used for the last time, it will be destroyed. The value will also be destroyed, and the memory at the address `0x16b6a8fb0` will be freed.
 
 Since the value is destroyed, this memory block is uninitialized. It can later
 be assigned to another owner. For example, a new variable
@@ -489,27 +554,16 @@ Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 
 ### A value can be either transferred or copied
 
-The one-owner rule is enforced by the Mojo's syntax and semantics, which
-prohibits the existence of two owners of the same value at the same time. You
-may think that the code like `var b = a` can share the ownership of the value
-owned by `a` with `b`. However, this is not the case.
+The one-owner rule is enforced by Mojo's syntax and semantics, which prohibit the existence of two owners of the same value at the same time. You may think that the code like `var b = a` can share the ownership of the value owned by `a` with `b`. However, this is not the case.
 
 In Mojo, a value can either be **transferred** or **copied** to another
 variable, but can never be shared.
 
 ### Transfer a value
 
-When you **transfer** a value, you are transferring the ownership of the value
-from one variable `a` to another variable `b`. The variable `a` will no longer
-own the value and will be immediately decommissioned (or we can say "destroyed",
-"uninitialized", etc). In other words, the quaternary system `a` consisting a
-name, a type, an address, and a value, does not exist anymore. If you try to use
-the name `a` later, the Mojo compiler will raise an error.
+When you **transfer** a value, you are transferring the ownership of the value from one variable `a` to another variable `b`. The variable `a` will no longer own the value and will be immediately decommissioned (or we can say "uninitialized"). In other words, the quaternary system `a`, consisting of a name, a type, an address, and a value, has lost its value. Note that the value itself is not destroyed. It only has a new owner. If you try to use the name `a` later, the Mojo compiler will raise an error.
 
-The transfer of (the ownership of) a value is **usually** done with the `^`
-operator, e.g., `var b = a^`. It reads as "transfer the ownership of the value
-from the variable `a` to the variable `b`, and then remove the variable `a` from
-the scope".
+The transfer of (the ownership of) a value is **usually** done with the `^` operator, e.g., `var b = a^`. It reads as "transfer the ownership of the value from the variable `a` to the variable `b`, and leave the variable `a` without a value".
 
 Let's take the nested list `a` in Section [Ownership in Mojo](#ownership-in-mojo) as an example. After `var b = a^`, `b` owns the whole tree. Only the 24 bytes of `a` on the stack, i.e., its pointer, capacity, and length, are copied to `b`. Nothing on the heap is moved or copied: the pointer of `b` points to the same elements, and the inner lists keep their numbers. The variable `a` and its arrow are grayed out, because `a` can no longer be used.
 
@@ -582,9 +636,7 @@ The first element of the list `b` is stored at address 0x10b4bc000
 The list `b` contains 1.0  2.0  3.0  4.0  
 ```
 
-When you run the above code, we can see that the variable `b` now owns the value
-(4 numbers) that was previously owned by `a`. You can then use variable name `b`
-to to access the elements of the value.
+When you run the above code, we can see that the variable `b` now owns the value (4 numbers) that was previously owned by `a`. You can then use the variable name `b` to access the elements of the value.
 
 Since `a` is no longer valid after the transfer, if you try to access `a` after
 the transfer, the Mojo compiler will raise an error. For example, if you add the
@@ -621,8 +673,7 @@ stored in the memory with two layers:
 - The first layer is the meta data of the list, which contains the information about the list, *i.e.*, the **address of the first element**, the capacity of the list, and the length of the list. This meta data is stored on the stack. You can use `Pointer(to=a)` to get the address of the meta data.
 - The second layer is the real data of the list (the elements of the list). This is dynamically stored on the heap. The address of the first element is stored in the field `_storage` of the meta data, together with the capacity. You can use `a.unsafe_ptr()` to get the address of the first element of the list.
 
-By reading the code `var b = a^`, Mojo compiler knows that you want to transfer
-the ownership of the list elements from `a` to `b`. It will then:
+By reading the code `var b = a^`, the Mojo compiler knows that you want to transfer the ownership of the list elements from `a` to `b`. It will then:
 
 - Allocate sufficient space on the stack that can store the meta data of a
   `List[Float64]` type.
@@ -669,11 +720,7 @@ pb -> hb : valid after the transfer
 
 ### Copy a value
 
-When you copy a value, you are creating a new value that is equal but
-independent of the original value, and then let `b` to own this new value. After
-the copy, `a` will still be valid and can be used as before. If you change the
-value of `a`, it will not affect the value of `b`, and vice versa. In other
-words, copying is to create an **isolated status**.
+When you copy a value, you are creating a new value that is equal to but independent of the original value, and then let `b` own this new value. After the copy, `a` will still be valid and can be used as before. If you change the value of `a`, it will not affect the value of `b`, and vice versa. In other words, copying is to create an **isolated status**.
 
 The copy of a value (and the ownership) is done with the syntax `b = a.copy()`
 and, sometimes, implicitly done with the `=` operator, e.g., `b = a`. We have
@@ -719,7 +766,7 @@ def main():
         print(i, end=", ")
     print()
 
-    # Copy the value of `a` and let `b` to own it.
+    # Copy the value of `a` and let `b` own it.
     var b = a.copy()
     print("b at address", String(Pointer(to=b)), "with values:")
     for i in b:
@@ -786,94 +833,186 @@ cb -> eb
 
 ### Transfer or copy by default?
 
-The default behavior of `=` operator in Mojo is to copy the value, not transfer
-it (and the ownership). This is very different from Rust, where the default
-behavior of `=` operator is to transfer the ownership of the value. In Mojo, if
-you want to transfer the ownership of a value, you have to explicitly use the
-`^` operator (and sometimes it is ignored by the compiler, see below).
+The default behavior of the `=` operator in Mojo is to copy the value, not transfer it (and the ownership). This is very different from Rust, where the default behavior of the `=` operator is to transfer the ownership of the value. In Mojo, if you want to transfer the ownership of a value, you have to explicitly use the `^` operator (for small built-in types, such as `Int`, it has no effect and Mojo gives you a warning, see Chapter [Copy and move](../basic/copy#move-values)).
 
 This design pattern has the following concerns and advantages:
 
 1. **Familiar to Python users**: After doing `var b = a`, you can still use `a` as before, as in Python. Note that the reason is different: Mojo copies the value, while Python lets both names refer to the same object. This works for types that can be copied with `=`, such as `Int` and `String`. For a `List`, you have to write `a.copy()`. In Rust, `let b = a` makes `a` invalid for types such as `String`, and you cannot use it anymore.
-1. **Efficient for small structs**: For small structs located on the stack,
-   copying the value is not that expensive. The transfer of ownership is needed
-   mainly for large structs with data located on the heap.
-1. **Less mental burden**: You do not have to worry about whether a variable is
-   invalid due to assignment or due to function calls. You do not need to use
-   pointers (in Rust, reference `&` or mutable reference `&mut`) to access the
-   value. You do not need to call a method, such as `clone()` in Rust, to copy a small value or a string. You do not need to
-   deal with tons of compilation errors due to transfer of ownership. The
-   default behavior of `=` operator, which is always safe and simple to use.
+1. **Efficient for small structs**: For small structs located on the stack, copying the value is not that expensive. The transfer of ownership is needed mainly for large structs with data located on the heap.
+1. **Less mental burden**: You do not have to worry about whether a variable is invalid due to assignment or due to function calls. You do not need to use pointers (in Rust, reference `&` or mutable reference `&mut`) to access the value. You do not need to call a method, such as `clone()` in Rust, to copy a small value or a string. You do not need to deal with tons of compilation errors due to transfer of ownership. The default behavior of the `=` operator is always safe and simple to use.
 
 However, this design pattern also has a disadvantage: a value that can be copied with `=` may be copied more often than necessary, without you noticing it. For this reason, Mojo does not copy big objects, such as a `List` or a `Dict`, with `=`. You have to write `.copy()` or `^`. In contrast, Rust's design pattern makes you use pointers more, which increases the re-use of values.
 
-::: tip Syntax shapes your behavior - Rust vs Mojo in transfer of ownership
+::: details Syntax shapes your behavior - Rust vs Mojo in transfer of ownership
 
 Many people are not aware that their coding behavior is largely shaped or
 influenced by the syntax of the programming language they use.
 
-For example, in Rust, the default behavior of `=` operator is to transfer the
-ownership of a value (except for simple types, such as integers, which are copied), after which the variable becomes invalid. In order not to
-lose the variable, you tend to use safe pointers (Rust-type references) more,
-e.g., `let b = &a` or `let b = &mut a`, even for some small structs. The more
-you use pointers, the more you encounter compilation errors due to lifetime
-issues (e.g., the pointer `b` may still refer to a value that has been
-destroyed).
+For example, in Rust, the default behavior of the `=` operator is to transfer the ownership of a value (except for simple types, such as integers, which are copied), after which the variable becomes invalid. In order not to lose the variable, you tend to use safe pointers (Rust-type references) more, e.g., `let b = &a` or `let b = &mut a`, even for some small structs. The more you use pointers, the more you encounter compilation errors due to lifetime issues (e.g., the pointer `b` may still refer to a value that has been destroyed).
 
-In Mojo, the default behavior of `=` operator is to copy the value, which is safe and simple. You do not need to use safe pointers because they are also more verbose compared to Rust, e.g., `var b = Pointer(to=a)`. Since small values and strings are copied by default, you encounter fewer compilation errors due to ownership issues. For big objects, Mojo asks you to write `.copy()` or `^`. However, it is tempting to write `.copy()` everywhere just to satisfy the compiler, which leads to performance issues.
+In Mojo, the default behavior of the `=` operator is to copy the value, which is safe and simple. You do not need to use safe pointers because they are also more verbose compared to Rust, e.g., `var b = Pointer(to=a)`. Since small values and strings are copied by default, you encounter fewer compilation errors due to ownership issues. For big objects, Mojo asks you to write `.copy()` or `^`. However, it is tempting to write `.copy()` everywhere just to satisfy the compiler, which leads to performance issues.
 
-Which design is better? Maybe I would say Mojo. It
-**starts with "make it work"**, enable you to write code quickly, even though
-you made some unnecessary copies. Later, you can **make it fast** by using
-`Pointer` or `^` operator to avoid unnecessary copies.
+Which design is better? Maybe I would say Mojo. It **starts with "make it work"**, enabling you to write code quickly, even though you make some unnecessary copies. Later, you can **make it fast** by using `Pointer` or `^` operator to avoid unnecessary copies.
 
-In Rust, however, you have to think about ownership and lifetime from the very
-beginning, which brings more mental burden and frustrating you at the stage when
-you should focus on writing code and implementing your logic.
+In Rust, however, you have to think about ownership and lifetime from the very beginning, which brings more mental burden and frustrates you at the stage when you should focus on writing code and implementing your logic.
 
 :::
 
-::: warning Types for which a transfer has no effect
+## A value is destroyed when its owner is dead
 
-We have covered this in Chapter [Copy and move](../basic/copy.md), but let's
-rewind a bit here.
+When the lifetime of the owner of a value ends, the value will also be destroyed. This is to ensure that the memory is freed in time and would not be leaked. You can hand over this task to the Mojo compiler. It knows where each variable is used for the last time, and destroys the value right after that. This is called [ASAP destruction](https://mojolang.org/docs/manual/lifecycle/death), where ASAP stands for "as soon as possible".
 
-For some types, a transfer has no effect, because the value is simply copied. These are the small built-in types like `Int`, `Float64`, and `Bool`. If you try to use `^` on these types, e.g., `var b = a^`, the Mojo compiler will give you a warning as in the following example:
+Let's use the struct `Notebook` from Section [A first look at the life of a value](#a-first-look-at-the-life-of-a-value) again, and look at two cases that may surprise you:
+
+```mojo norun
+# src/advanced/ownership/destroy_after_last_use.mojo
+def main():
+    var a = Notebook("poems")
+    print("read", a.title)
+    print("before the new value")
+    a = Notebook("numbers")
+
+    if a.title == "numbers":
+        var b = Notebook("letters")
+        print("read", b.title)
+        print("end of the if block")
+
+    print("read", a.title)
+    print("end of main")
+```
+
+```output mojo
+poems is created
+read poems
+poems is destroyed
+before the new value
+numbers is created
+letters is created
+read letters
+letters is destroyed
+end of the if block
+read numbers
+numbers is destroyed
+end of main
+```
+
+First, the variable `a` gets a new value. You may think that the assignment destroys `poems`. However, `poems` is already gone before the line `before the new value` is printed, because nobody reads it again. In between, the variable `a` has no value.
+
+Second, the variable `b` is created in the `if` block. Recall that the [scope](../basic/variables#scope-of-variables) of `b` is the region where you can use this name, i.e., the whole `if` block. Nevertheless, `letters` is destroyed before the block ends, since `b` is not used after `read letters`. In Rust and C++, it would live until the end of the block.
+
+If something has to happen at a fixed point, e.g., a file should be closed or a temporary folder should be deleted, please do not rely on the life of a variable. Use the `with` statement, as you do in Python.
+
+---
+
+What about the values in a list? As we have seen in Section [Ownership in Mojo](#ownership-in-mojo), a list owns its elements. See the following example:
+
+```mojo norun
+# src/advanced/ownership/destroy_in_list.mojo
+def main():
+    var shelf: List[Notebook] = [Notebook("poems"), Notebook("numbers")]
+    print("before the assignment")
+    shelf[0] = Notebook("letters")
+    print("after the assignment")
+    print("read", shelf[1].title)
+    print("end of main")
+```
+
+```output mojo
+poems is created
+numbers is created
+before the assignment
+poems is destroyed
+letters is created
+after the assignment
+read numbers
+letters is destroyed
+numbers is destroyed
+end of main
+```
+
+Although nobody reads `poems`, it stays on the shelf until the assignment. This is because Mojo follows the last use of each variable, but not of each element in a list. Here, it is the assignment that destroys the old element. Note the order: Mojo first destroys `poems`, and then creates `letters`. In Python, it is the other way round.
+
+After the last use of `shelf`, the list is destroyed, and the two notebooks in it are destroyed, too.
+
+---
+
+There is one more case. You have seen that a notebook stays as long as a reference to it is used. The same is true for safe pointers. In other words, **the lifetime of a variable is extended if there are still safe pointers or references to the value it owns**, unless you explicitly make it invalid by using the `^` operator. We will discuss this in more detail in Chapter [Lifetimes](../advanced/lifetimes).
+
+## Lifetime of owner longer than reference
+
+The lifetime of the owner must be at least as long as the lifetime of the third party that accesses the value. This is to ensure that the value is valid when it is accessed by the third party.
+
+The following example shows how the Mojo compiler checks the lifetime of the
+owner and the reference:
 
 ```mojo
-# src/advanced/ownership/non_transferable_value.mojo
+# src/advanced/ownership/lifetime_owner_reference.mojo
+# This code will not compile
 def main():
-    var a: Int = 1
-    var b = a^
-    print("a =", a)
-    print("b =", b)
+    var a = String("Hello, Mojo!")
+    var ptr = Pointer(to=a)
+
+    print("a is at address", String(ptr), "with de-referenced value:", ptr[])
+
+    var b = a^  # Lifetime of `a` ends here
+    print("The ownership is transferred to `b` with value: ", b)
+
+    print(ptr[])
 ```
+
+In this example, we create a variable `a` of `String` type. We then create a safe pointer `ptr` that points to the address of the value of `a`. We then transfer the ownership of the value from `a` to `b`. After the transfer, the lifetime of `a` ends, and the value belongs to `b`. If you try to access the pointer `ptr` after the transfer, the Mojo compiler will raise an error:
 
 ```console
-warning: transfer from a value of trivial register type 'Int' has no effect and can be removed
-    var b = a^
+error: use of uninitialized value 'a'
+    print(ptr[])
              ^
-a = 1
-b = 1
 ```
 
-This is because the value is small enough to be copied efficiently, and
-transferring it does not help gain performance (remember that the address of an
-object is already 64-bit). In this case, the `^` operator is ignored by the
-compiler.
+This is because the lifetime of the owner `a` ends after the transfer, but the
+lifetime of the pointer `ptr` that accesses the value of `a` is longer (until
+the line `print(ptr[])`). This violates the ownership rules, and the Mojo
+compiler raises an error to prevent potential memory safety issues.
+
+To fix this issue, we can either remove the `^` operator to keep the ownership
+of `a`, or we remove the last line that accesses the pointer `ptr` after the
+transfer. For example, we can change the code to:
+
+```mojo
+# src/advanced/ownership/lifetime_owner_reference_fixed.mojo
+def main():
+    var a = String("Hello, Mojo!")
+    var ptr = Pointer(to=a)
+
+    print("a is at address", String(ptr), "with de-referenced value:", ptr[])
+
+    var b = a  # A copy is made, a is still valid
+    print("The value of `a` is copied to `b`. `b` is with value:", b)
+
+    # Dereferencing the pointer still gives the value of `a`
+    print("a is at address", String(ptr), "with de-referenced value:", ptr[])
+```
+
+```output mojo
+a is at address 0x16d4d4958 with de-referenced value: Hello, Mojo!
+The value of `a` is copied to `b`. `b` is with value: Hello, Mojo!
+a is at address 0x16d4d4958 with de-referenced value: Hello, Mojo!
+```
+
+You may wonder why the pointer `ptr` is still valid in the last line, although the last use of `a` is `var b = a`. This is because Mojo regards `a` as **in use** until the last use of `ptr`, as we have seen with the notebooks.
+
+The compiler also checks the arguments of a function call. If one argument is `mut`, you cannot pass the same list to another argument of the same call, e.g., `extend(a, a)` (see Section [Keyword `mut`](../basic/functions#keyword-mut) of Chapter Functions). Outside a call, several references to `a` may exist at the same time, and each of them may change `a`.
+
+::: danger A pointer without an origin does not keep the owner alive
+
+All this only works for pointers whose origin is tracked, such as `Pointer(to=a)`. It also works for the `unsafe_ptr()` method of a `List` or a `String`. However, if you throw away the origin of a pointer on purpose, Mojo no longer knows that the pointer and `a` belong together. Thus, `a` is destroyed after its own last use, and the pointer becomes a dangling pointer to already freed memory. You can read how to avoid this in Section [Traps of unsafe pointers](../advanced/unsafe#traps-of-unsafe-pointers) of Chapter Unsafe Mojo.
 
 :::
 
-### Copy constructor vs move constructor
+## Copy constructor vs move constructor
 
-We have discussed about the assignment expressions in Chapter
-[Copy and move](../basic/copy.md) and Chapter
-[Operators](../basic/operators.md). You may remember that each assignment
-expression is implemented as a constructor call. A struct has two special
-constructors for this: a **copy constructor**, which copies the value, and a
-**move constructor**, which transfers the ownership of the value. Both of them
-are written as overloads of `__init__()`, distinguished by a keyword-only
-argument:
+This section is for you if you write your own structs. If not, you can skip it for now.
+
+We have discussed the assignment expressions in Chapter [Copy and move](../basic/copy.md) and Chapter [Operators](../basic/operators.md). You may remember that each assignment expression is implemented as a constructor call. A struct has two special constructors for this: a **copy constructor**, which copies the value, and a **move constructor**, which transfers the ownership of the value. Both of them are written as overloads of `__init__()`, distinguished by a keyword-only argument:
 
 ```mojo
 struct MyType(ImplicitlyCopyable):
@@ -915,7 +1054,7 @@ Since **v1.0.0b1**, the old names `__copyinit__()` and `__moveinit__()` are no l
 
 ::: warning Name the arguments `copy` and `move`
 
-Note the keyword names: the copy constructor's argument must be called `copy`, and the move constructor's must be called `deinit move`. If you name the second one anything else, Mojo does not recognise it as a move constructor. It only warns, and your initializer is never called when the value is moved:
+Note the keyword names: the copy constructor's argument must be called `copy`, and the move constructor's must be called `deinit move`. If you name the second one anything else, Mojo does not recognize it as a move constructor. It only warns, and your initializer is never called when the value is moved:
 
 ```console
 warning: 'deinit' argument 'take' does not define a move constructor;
@@ -924,21 +1063,11 @@ warning: 'deinit' argument 'take' does not define a move constructor;
 
 :::
 
-Nevertheless, there are some exceptions. You **do not need to memorize them**,
-but it is good to be aware that they exist:
-
-1. **Types for which a transfer has no effect**: For `Int`, `Float64`, `Bool`, and other small built-in types, a move constructor is not necessary. In this case, the Mojo compiler will ignore the `^` operator and copy the value instead. Moreover, you will also receive a message from the compiler that the transfer has no effect and can be removed.
-1. **Internal optimization**: In some situations, the value on heap does not
-   need to be copied. For example, after the assignment `y = x`, the variable
-   `x` is never used again. In this case, "move" is more efficient than "copy".
-   The Mojo compiler will then try to use the move constructor instead of the
-   copy constructor, even if you do not use the `^` operator, since it is more
-   efficient.
+Nevertheless, there is an exception. You **do not need to memorize it**, but it is good to be aware that it exists. In some situations, the value on heap does not need to be copied. For example, after the assignment `y = x`, the variable `x` is never used again. In this case, "move" is more efficient than "copy". The Mojo compiler will then try to use the move constructor instead of the copy constructor, even if you do not use the `^` operator, since it is more efficient.
 
 ::: danger Inconsistent behaviors of copy and move
 
-The second exception, though improving the performance and efficiency, may lead
-to some potential issues, especially when the following two conditions are met:
+This optimization, though improving the performance and efficiency, may lead to some potential issues, especially when the following two conditions are met:
 
 1. The struct is implicitly-copyable (i.e., it implements the
    `ImplicitlyCopyable` trait).
@@ -980,20 +1109,14 @@ New team `b` contains the following people:
 Akari, Bob, Coco, David, Yuhao,
 ```
 
-In this example, we define a implicitly-copyable struct `Team` that has a list
-of names (representing the team members). The copy constructor copies the names
-from one `Team` object to another. The move constructor transfers the ownership
-of the names from one `Team` object to another, but also adds a new name "Yuhao"
-to the list.
+In this example, we define an implicitly-copyable struct `Team` that has a list of names (representing the team members). The copy constructor copies the names from one `Team` object to another. The move constructor transfers the ownership of the names from one `Team` object to another, but also adds a new name "Yuhao" to the list.
 
 In the main function, we create a `Team` object `a` with four names. We then
 assign the value of `a` to variable `b`. Since there is no transfer operator
 `^`, you may think that a copy is made. So you run the code and want to see four
 names printed. However, a fifth name comes out.
 
-A new person is added into the list. Why? Because the second exception mentioned
-above applies here. The Mojo compiler optimizes the assignment `var b = a` into
-a move, calling the move constructor instead of the copy constructor!
+A new person is added into the list. Why? Because the optimization mentioned above applies here. The Mojo compiler optimizes the assignment `var b = a` into a move, calling the move constructor instead of the copy constructor!
 
 You may wonder why the Mojo compiler does this. This is because the variable `a`
 is not used after the assignment, so it is more efficient to move the value
@@ -1009,26 +1132,8 @@ If you want to achieve a true "copy" instead of a "move", you have two options:
 The first option is to use the `copy()` method to make an **explicit copy**. For
 example, you can change the main function to:
 
-```mojo
+```mojo norun
 # src/advanced/ownership/copy_move_inconsistency_explicit_copy.mojo
-struct Team(ImplicitlyCopyable):
-    var names: List[String]
-
-    def __init__(out self, var *names: String):
-        # Copy the incoming names into the List
-        self.names = List[String]()
-        for name in names:
-            self.names.append(name)
-
-    def __init__(out self, *, copy: Self):
-        self.names = copy.names.copy()
-
-    def __init__(out self, *, deinit move: Self):
-        self.names = move.names^
-        # When move, add another person
-        self.names.append("Yuhao")
-
-
 def main():
     var a = Team("Akari", "Bob", "Coco", "David")
     var b = a.copy()  # Make an explicit copy of `a`
@@ -1047,26 +1152,8 @@ The second option is to ensure that the variable `a` is still used after the
 assignment, so that the Mojo compiler cannot optimize the assignment to a move
 operation. For example, you can change the main function to:
 
-```mojo
+```mojo norun
 # src/advanced/ownership/copy_move_inconsistency_use_again.mojo
-struct Team(ImplicitlyCopyable):
-    var names: List[String]
-
-    def __init__(out self, var *names: String):
-        # Copy the incoming names into the List
-        self.names = List[String]()
-        for name in names:
-            self.names.append(name)
-
-    def __init__(out self, *, copy: Self):
-        self.names = copy.names.copy()
-
-    def __init__(out self, *, deinit move: Self):
-        self.names = move.names^
-        # When move, add another person
-        self.names.append("Yuhao")
-
-
 def main():
     var a = Team("Akari", "Bob", "Coco", "David")
     var b = a
@@ -1094,11 +1181,8 @@ are only four people in the team `b`.
 
 Let's recap the two reasons that lead to the unexpected behavior:
 
-1. The Mojo compiler optimizes the assignment `var b = a` to a move operation,
-   by assuming that the value of `a` is not modified during the assignment.
-1. There is inconsistency of the behaviors defined by `copy` and `move`. The
-   copy constructor does not add a new person, while the move constructor does.
-   In other words, the value is changed after the move.
+1. The Mojo compiler optimizes the assignment `var b = a` to a move operation, because `a` is not used after the assignment.
+1. There is inconsistency of the behaviors defined by `copy` and `move`. The copy constructor does not add a new person, while the move constructor does. In other words, the value is changed after the move.
 
 Which cause is more severe? I would say the second one. The first one is just an
 optimization, but the second one is a design flaw that can lead to unexpected
@@ -1107,165 +1191,18 @@ structs consistent, so that you can avoid such issues.
 
 ---
 
-Luckily, most of the composite data types provided by Mojo, such as `List`,
-`Dict`, `Set`, `String`, etc, are designed to be explicitly-copyable and have
-consistent behaviors for `copy` and `move`. Thus, you may not encounter this
-issue often in practice. Maybe only pay attention when you define your own
-structs and when you are using third-party libraries.
-
-:::
-
-## A value is destroyed when its owner is dead
-
-When the lifetime of the owner of a value ends, the value will also be
-destroyed. This is to ensure that the memory is freed in time and would not be
-leaked. You can hand over this task to the Mojo compiler, which will
-automatically destroy the value when the owner goes out of scope. For example,
-
-```mojo
-# src/advanced/ownership/destroy_value.mojo
-# This code will not compile
-def main():
-    var a: Int = 1
-
-    if True:
-        var b: Int = 100
-        print("b =", b)
-
-    print("a =", a)
-    print("b= ", b)  # Lifetime of b ends, the value is destroyed too
-```
-
-This generates the following output:
-
-```console
-error: use of unknown declaration 'b'
-    print("b= ", b)  # Lifetime of b ends, the value is destroyed too
-                 ^
-```
-
-This is because the lifetime of the variable `b` ends after the `if` block
-is finished. The Mojo compiler automatically destroys the variable `b` and the
-value it owns. If you try to use `b` after the `if` block, the Mojo compiler
-will raise an error.
-
-## Lifetime of owner longer than reference
-
-The lifetime of the owner must be at least as long as the lifetime of the
-third-party that accesses the value. This is to ensure that the value is valid
-when it is accessed by the third-party.
-
-The following example shows how the Mojo compiler checks the lifetime of the
-owner and the reference:
-
-```mojo
-# src/advanced/ownership/lifetime_owner_reference.mojo
-# This code will not compile
-def main():
-    var a = String("Hello, Mojo!")
-    var ptr = Pointer(to=a)
-
-    print("a is at address", String(ptr), "with de-referenced value:", ptr[])
-
-    var b = a^  # Lifetime of `a` ends here
-    print("The ownership is transferred to `b` with value: ", b)
-
-    print(ptr[])
-```
-
-In this example, we create a variable `a` of `String` type. We then create a
-safe pointer `ptr` that points to the address of the value of `a`. We then
-transfer the ownership of the value from `a` to `b`. After the transfer, the
-lifetime of `a` ends, and the value is destroyed. If you try to access the
-pointer `ptr` after the transfer, the Mojo compiler will raise an error:
-
-```console
-error: use of uninitialized value 'a'
-    print(ptr[])
-             ^
-```
-
-This is because the lifetime of the owner `a` ends after the transfer, but the
-lifetime of the pointer `ptr` that accesses the value of `a` is longer (until
-the line `print(ptr[])`). This violates the ownership rules, and the Mojo
-compiler raises an error to prevent potential memory safety issues.
-
-To fix this issue, we can either remove the `^` operator to keep the ownership
-of `a`, or we remove the last line that accesses the pointer `ptr` after the
-transfer. For example, we can change the code to:
-
-```mojo
-# src/advanced/ownership/lifetime_owner_reference_fixed.mojo
-def main():
-    var a = String("Hello, Mojo!")
-    var ptr = Pointer(to=a)
-
-    print("a is at address", String(ptr), "with de-referenced value:", ptr[])
-
-    var b = a  # A copy is made, a is still valid
-    print("The value of `a` is copied to `b`. `b` is with value:", b)
-
-    # Dereferencing the pointer still gives the value of `a`
-    print("a is at address", String(ptr), "with de-referenced value:", ptr[])
-```
-
-```output mojo
-a is at address 0x16d4d4958 with de-referenced value: Hello, Mojo!
-The value of `a` is copied to `b`. `b` is with value: Hello, Mojo!
-a is at address 0x16d4d4958 with de-referenced value: Hello, Mojo!
-```
-
-::: danger ASAP Destruction Policy
-
-Compared to Rust, Mojo is more aggressive in destroying variables. Rust variables end their lifetime at the end of the current scope (code block), but Mojo destroys a variable immediately after its last use. This is called [ASAP destruction](https://mojolang.org/docs/manual/lifecycle/death).
-
-You may then wonder, in the previous example, why the pointer `ptr` is still valid after the last use of `a`, i.e., `var b = a`?
-
-This is because the Mojo compiler will also check whether there are any safe pointers or references to the value of `a`, if so, the `a` is still regarded as **in use** and will not be destroyed immediately. In other words, **the lifetime of a variable is extended if there are still safe pointers or references to the value it owns**, unless you explicitly make it invalid by using the `^` operator. We will discuss this in more detail in Chapter [Lifetime](../advanced/lifetimes).
-
-Nevertheless, it is only valid for pointers whose origin is tracked, such as `Pointer(to=a)`. It also works for the `unsafe_ptr()` method of a `List` or a `String`: for a string `s`, `s.unsafe_ptr()` has the type `Pointer[UInt8, origin_of(s["bytes"])]`, so Mojo knows that it points into the bytes of `s`. This is called an interior origin, see Section [What interior origins buy you](../advanced/references.md#what-interior-origins-buy-you).
-
-However, if you throw away the origin of a pointer on purpose, e.g., with `unsafe_origin_cast[MutUnsafeUntrackedOrigin]()`, the immediate destruction rule may cause trouble. In the following example, `b` points to data in `a`, but the Mojo compiler no longer knows this. Thus, `a` is destroyed immediately after its last use, and `b` becomes a dangling pointer to already freed memory.
-
-```mojo norun nocheck
-# Pseudo code
-def main():
-    ...
-    var a = SomeType()
-    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()  # a's last use, immediately destroyed
-    
-    print(b[])  # b points to already freed memory
-```
-
-You can manually extend the lifetime of `a` by putting `var _ = a^` at the end
-of the code block.
-
-```mojo norun nocheck
-# Pseudo code
-def main():
-    ...
-    var a = SomeType()
-    var b = Pointer(to=a.buffer).unsafe_origin_cast[MutUnsafeUntrackedOrigin]()  # a is used again below, so it stays alive
-    
-    print(b[])  # b points to a's data, no problem
-    var _ = a^  # a appears here, manually extending its lifetime to this point
-```
+Luckily, the composite data types provided by Mojo, such as `List`, `Dict`, `Set`, `String`, etc, have consistent behaviors for `copy` and `move`. Thus, you may not encounter this issue often in practice. Maybe only pay attention when you define your own structs and when you are using third-party libraries.
 
 :::
 
 ## How to enforce ownership rules?
 
-So far, we have discussed the ownership model in Mojo, including the four
-statuses of ownership, the rules of ownership, and how to transfer or copy
-values. However, how can the Mojo compiler enforce these rules in practice? How
-can Mojo compiler know when a value is not used by references anymore and can be
-destroyed?
+So far, we have discussed the ownership model in Mojo, including the four statuses of ownership, the rules of ownership, and how to transfer or copy values. However, how can the Mojo compiler enforce these rules in practice? How can the Mojo compiler know when a value is not used by references anymore and can be destroyed?
 
-The answer is that the Mojo's design ensures that:
+The answer is that Mojo's design ensures that:
 
 1. The lifetime of the owner of a value is properly tracked by the compiler.
-2. Any borrower (reference or pointer) always contain the information about the
-   owner of the value.
+2. Any borrower (reference or pointer) always contains the information about the owner of the value.
 
 The information above will form a chained graph of ownership and lifetime, which
 is used by the Mojo compiler to check the ownership rules and ensure memory
@@ -1275,41 +1212,40 @@ We will discuss more about how these features are implemented in the following
 chapters [Reference system](../advanced/references) and
 [Lifetime system](../advanced/lifetimes).
 
+### When the compiler stops you
+
+Sooner or later, you will break one of the rules, and the compiler will tell you. The following table shows the most common messages:
+
+| The compiler says                                       | What happened                                                                                 | What you can do                                                                                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value of type 'List[Int]' cannot be implicitly copied` | You wrote `var b = a`, but `=` does not copy big objects                                      | Write [`.copy()`](#copy-a-value) for a second value, or [`^`](#transfer-a-value) if you do not need `a` anymore                              |
+| `use of uninitialized value 'a'`                        | You used `a`, or a reference or a pointer to it, after `a^`                                   | Use the new owner, or make a copy instead of a transfer                                                                                      |
+| `expression does not designate a value with an origin`  | You wrote `^` after something that is not an owner, e.g., a reference or an element of a list | Transfer from the owner. For a list, use `pop()`                                                                                             |
+| `aliasing values passed mutably to 'x' argument ...`    | You passed the same value to two arguments of one call, and one of them is `mut`              | Pass a [copy](../basic/functions#keyword-mut)                                                                                                |
+| `use of invalidated interior reference 'a["element"]'`  | You changed the list while you still used a reference to an element                           | Take the reference again after the change, see Section [What interior origins buy you](../advanced/references#what-interior-origins-buy-you) |
+
+Do not worry if you see these messages often. Each of them is a bug that you do not have to look for later.
+
 ## A metaphor for ownership
 
 ::: info Just a metaphor
 
-It is just a metaphor to help you understand the concept of ownership. You can
-safely skip this if you do not like too long stories.
+It is just a metaphor to help you understand the concept of ownership. You can safely skip this if you do not like stories that are too long.
 
 :::
 
 In this section, I will show you a metaphor for ownership. Later, I will
 demonstrate how this metaphor can be linked with programming.
 
-There is an island surround by water. It is completed owned by a governor. The
-governor is very wise and want to build a big encyclopedia in one year, from 1
-January to 31 December. For this purpose, he need some resources.
+There is an island surrounded by water. It is completely owned by a governor. The governor is very wise and wants to build a big encyclopedia in one year, from 1 January to 31 December. For this purpose, he needs some resources.
 
-The first type of resource is **notebook** which can be used for drafting.
-Luckily, there is a number of notebooks on the island. Each notebook contains a
-specific type of information, e.g., a number, a character, a poem, or the
-location of another notebook. The governor knows the exact locations of all
-notebooks, can change the texts on them, but cannot destroy them.
+The first type of resource is **notebook** which can be used for drafting. Luckily, there are a number of notebooks on the island. Each notebook contains a specific type of information, e.g., a number, a character, a poem, or the location of another notebook. The governor knows the exact locations of all notebooks, can change the texts on them, but cannot destroy them.
 
-The second type of resource is **worker**. The governor needs workers to help
-him fulfilling this dream. Luckily, the island is not far from a famous
-university, so there are almost unlimited people who are educated enough to help
-him.
+The second type of resource is **worker**. The governor needs workers to help him fulfill this dream. Luckily, the island is not far from a famous university, so there are almost unlimited people who are educated enough to help him.
 
-The governor's power on the island is huge. He can freely bring persons in out
-out of the island, he can assign notebooks to workers, he can write something on
-notebooks himself, and he can ask workers to write something on notebooks.
+The governor's power on the island is huge. He can freely bring persons in and out of the island, he can assign notebooks to workers, he can write something on notebooks himself, and he can ask workers to write something on notebooks.
 
-However, everything to be done within this year should be planned beforehand.
-After the work starts, the workers, as well as the governor, have to act
-according to the plan. If something goes wrong in the middle, the projects
-starts again.
+However, everything to be done within this year should be planned beforehand. After the work starts, the workers, as well as the governor, have to act according to the plan. If something goes wrong in the middle, the project starts again.
 
 The governor carefully divided the tasks into pieces, and made a complicated
 plan, e.g., on which day he needs to bring in more people, on which day who
@@ -1328,6 +1264,8 @@ Initially, the governor set up the following rules of planning:
 After setting up the house rules, the governor could not wait to start the work.
 Soon, he found out something was not working well.
 
+:::: details What went wrong on the island, and how the governor finished his encyclopedia
+
 ::: warning Problem 1: Too much copying
 
 Workers cannot access the notebook from others. When they want to read the
@@ -1344,14 +1282,11 @@ Thus, the governor decided to add one item to the rules and restart the work:
 1. Every worker is assigned and owns a notebook.
 1. Every worker can modify the texts on notebooks.
 1. Every worker returns the notebook when he leaves the island.
-1. (new) A worker can assess to another notebook if he knows the location of
-   that notebook.
+1. (new) A worker can access another notebook if he knows the location of that notebook.
 
 :::
 
-Now workers are happy, so is the governor. As long as the workers know the
-location of another notebook, they can access to that notebook as well as the
-information on it. The governor does not need to make a copy every time.
+Now workers are happy, so is the governor. As long as the workers know the location of another notebook, they can access that notebook as well as the information on it. The governor does not need to make a copy every time.
 
 The work started again. Everything looked so good. But after some time, the
 governor detected other problems.
@@ -1365,11 +1300,7 @@ governor detected other problems.
 They came to the governor and reported this issue. The governor checked the
 planning, and found out the reason:  
 
-**Worker B** knows the location of **Notebook X** too (the location of
-**Notebook X** is written in the notebook of **Worker B**). In principal,
-**Worker B** shall only read **Notebook X** but not modify the number on it.
-However, the governor made a mistake in the planning which asks **Worker B** to
-change the number on **Notebook X** on 15 January.
+**Worker B** knows the location of **Notebook X** too (the location of **Notebook X** is written in the notebook of **Worker B**). In principle, **Worker B** shall only read **Notebook X** but not modify the number on it. However, the governor made a mistake in the planning which asks **Worker B** to change the number on **Notebook X** on 15 January.
 
 :::
 
@@ -1404,23 +1335,17 @@ should be a poem on it.
 The governor was shocked. He checked all records and found out the reason:
 
 - **Notebook X** is assigned to **Worker B** to hold a poem on 1 January.
-- **Worker B** finishes his work and leave the island on 1 February. The
-  governor takes back the **Notebook X** from **Worker B**.
-- **Notebook X** is re-assigned to **Worker C** to record a number on 15
-  February.
+- **Worker B** finishes his work and leaves the island on 1 February. The governor takes back the **Notebook X** from **Worker B**.
+- **Notebook X** is re-assigned to **Worker C** to record a number on 15 February.
 - **Worker A** is assigned to read **Notebook X** as a poem on 1 March.
 
-That is way **Worker A** got a number instead not a poem. He used the notebook
-after reassignment.
+That is why **Worker A** got a number instead of a poem. He used the notebook after reassignment.
 
 :::
 
-The governor want to avoid this problem. He decided that, if a worker wants to
-access to another notebook, he must do this via the owner of the notebook. At
-the planning stage, the governor checkes whether the owner left the island
-before other worker assess the notebook.
+The governor wanted to avoid this problem. He decided that, if a worker wants to access another notebook, he must do this via the owner of the notebook. At the planning stage, the governor checks whether the owner leaves the island before another worker accesses the notebook.
 
-He modified the house rule as follows:
+He modified the house rules as follows:
 
 ::: tip Rules of planning version 4
 
@@ -1432,36 +1357,26 @@ He modified the house rule as follows:
 1. (changed) A worker can write on another notebook if he knows the owner of
    that notebook and has a special permission.
 1. (new) A worker should not leave the island if other workers are planned to
-   read or write on his notebook in future.
+   read or write on his notebook in the future.
 
 :::
 
-Now the problem is resolved: At the planning stage, **Worker A** is planned to
-read **Worker B's notebook** on 1 March and come back to the governor with what
-he sees. governor then checks the stay-time of **Worker B** on the island. He
-notices that **Worker B** is planned to leave the island on 1 February. This
-violates the house rules. He then extend the stay of **Worker B** until 1 March.
+Now the problem is resolved: At the planning stage, **Worker A** is planned to read **Worker B's notebook** on 1 March and come back to the governor with what he sees. The governor then checks the stay-time of **Worker B** on the island. He notices that **Worker B** is planned to leave the island on 1 February. This violates the house rules. He then extends the stay of **Worker B** until 1 March.
 
-The governor restarts the project again at 1 January. Things go well until 30
-June.
+The governor restarts the project again on 1 January. Things go well until 30 June.
 
-::: warning Problem 5: Insufficient notebooks
+::: warning Problem 4: Insufficient notebooks
 
-On 30 June, the governor suddenly found there were insufficient notebooks on the
-island. Within days, new workers are not able to receive a notebook book for
-work.
+On 30 June, the governor suddenly found there were insufficient notebooks on the island. Within days, new workers are not able to receive a notebook for work.
 
 This is very weird, but according to his estimation, the workload should never
 exhaust the resources on the island.
 
-He then visited every corner of the island. He found out that many workers,
-after finishing their work, did not return the notebooks and leave the island.
-Therefore, the number of notebooks in idleness increases as time passes by.
+He then visited every corner of the island. He found out that many workers, after finishing their work, did not return the notebooks and leave the island. Therefore, the number of idle notebooks increases as time passes by.
 
 :::
 
-To solve this problem, the governor change the rules of planning so that workers
-always return the notebooks and leave the island once their work finishes.
+To solve this problem, the governor changed the rules of planning so that workers always return the notebooks and leave the island once their work finishes.
 
 ::: tip Rules of planning version 5
 
@@ -1472,7 +1387,7 @@ always return the notebooks and leave the island once their work finishes.
 1. A worker can write on another notebook if he knows the owner of that notebook
    and has a special permission.
 1. A worker should not leave the island if other workers are planned to read or
-   write on his notebook in future.
+   write on his notebook in the future.
 1. (new) A worker should leave the island when his work is done and when nobody
    will read or write on his notebook anymore.
 
@@ -1484,6 +1399,8 @@ workers are planned to leave the island as soon as possible.
 He restarted the project. This time, everything works well. After 12 months, the
 encyclopedia is finished!
 
+::::
+
 <a id="from-metaphor-to-mojos-ownership"></a>
 
 ## From metaphor to Mojo's ownership
@@ -1492,7 +1409,7 @@ Then we can come back to Mojo and see how the social model applies in Mojo. You
 can do the following mapping of the terminologies:
 
 - Worker: a variable (name).
-- Notebook: a block of space on memory, a value.
+- Notebook: a block of space in memory, a value.
 - Location of notebook: The address of the corresponding memory (byte).
 - Read notebook: Read the data at the address.
 - Write notebook: Change the data at the address.
@@ -1506,16 +1423,127 @@ in safe Mojo as follows:
 ::: tip Rules of ownership
 
 1. Every variable is the owner of a value.
-1. Every variable can modify their own value.
+1. Every variable can modify its own value.
 1. The value is destroyed if its owner is destroyed.
 1. A variable can read another value via the owner of that value.
-1. A variable can modify another value via the owner of that value under special
-   permission.
-1. The life time of a variable should not end if other variable will read or
-   write on his value.
-1. The variable will be destroyed when it is not used anymore and no other
-   variable will read or write its value.
+1. A variable can modify another value via the owner of that value under special permission.
+1. The lifetime of a variable should not end if another variable will read or write its value.
+1. The variable will be destroyed when it is not used anymore and no other variable will read or write its value.
 
 :::
 
 These rules of ownership are checked at compile time, and they prevent the most common mistakes in memory management.
+
+## Exercises
+
+You have read about secret agents, a governor, and a great many notebooks. Now it is your turn. Both exercises use the struct `Notebook` from Section [A first look at the life of a value](#a-first-look-at-the-life-of-a-value).
+
+::: tip Exercise: what does it print?
+
+Write down the output of the following program before you run it. How many notebooks are created? Who is the owner of `numbers` at the end?
+
+```mojo norun
+# src/advanced/ownership/output_exercise.mojo
+def look(n: Notebook):
+    print("look at", n.title)
+
+
+def keep(var n: Notebook):
+    print("keep", n.title)
+
+
+def main():
+    var a = Notebook("poems")
+    var b = Notebook("numbers")
+    look(b)
+    keep(a.copy())
+    var c = b^
+    print("read", a.title)
+    print("read", c.title)
+    print("end of main")
+```
+
+:::
+
+::: details Answer
+
+```console
+poems is created
+numbers is created
+look at numbers
+poems (copy) is created
+keep poems (copy)
+poems (copy) is destroyed
+read poems
+poems is destroyed
+read numbers
+numbers is destroyed
+end of main
+```
+
+Three notebooks are created. Two lines are easy to get wrong:
+
+1. The function `look()` only borrows the notebook, so nothing is destroyed when it ends. However, `keep()` has a `var` argument, which is the owner of the copy. Thus, the copy is destroyed inside `keep()`.
+1. The line `var c = b^` prints nothing at all, because no notebook is created or destroyed. It only has a new owner, `c`.
+
+:::
+
+::: tip Exercise: too many copies
+
+The following program is correct, but somebody wrote `.copy()` everywhere to make the compiler happy. It creates six notebooks. Change it so that only two are created.
+
+```mojo norun
+# src/advanced/ownership/copies_exercise.mojo
+def show(var n: Notebook):
+    print("show", n.title)
+
+
+def main():
+    var a = Notebook("poems")
+    var b = Notebook("numbers")
+    show(a.copy())
+    show(a.copy())
+
+    var shelf: List[Notebook] = []
+    shelf.append(a.copy())
+    shelf.append(b.copy())
+    print("read", shelf[0].title, "and", shelf[1].title)
+```
+
+:::
+
+::: details Answer
+
+The function `show()` only reads the notebook, so it does not need to own it. We can leave out `var` and pass `a` directly. The list does need to own its elements. Since `a` and `b` are not used afterwards, we can transfer them:
+
+```mojo norun
+# src/advanced/ownership/copies_exercise_answer.mojo
+def show(n: Notebook):
+    print("show", n.title)
+
+
+def main():
+    var a = Notebook("poems")
+    var b = Notebook("numbers")
+    show(a)
+    show(a)
+
+    var shelf: List[Notebook] = []
+    shelf.append(a^)
+    shelf.append(b^)
+    print("read", shelf[0].title, "and", shelf[1].title)
+```
+
+```output mojo
+poems is created
+numbers is created
+show poems
+show poems
+read poems and numbers
+poems is destroyed
+numbers is destroyed
+```
+
+Did you find it yourself? Well done! In your own programs, you can ask the same questions: borrow if you only read the value, transfer it if you do not need it anymore, and copy it only if you really need two values.
+
+:::

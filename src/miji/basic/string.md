@@ -340,7 +340,7 @@ there is a second type that only **looks at** characters that somebody else
 owns:
 
 - A **`String`** owns its characters. It is responsible for them, it can modify
-  them, and it cleans them up when it goes out of scope. This is the type you
+  them, and it cleans them up when it is destroyed. This is the type you
   get by default, and the type you should reach for most of the time.
 - A **`StringSpan`** owns nothing. It only remembers _where_ some characters are
   and _how many_ of them there are. Creating one copies no text at all. Because

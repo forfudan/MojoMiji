@@ -97,7 +97,7 @@ Do you know that you can verify the memory layout of a struct by using the
 
 [Use multiple traits in functions](../advanced/generic#use-multiple-traits-for-one-type-in-functions): Do you know that a type parameter can conform to several traits at once? Combine them with `&`, e.g., `T: Animal & Measurable`, and the function can use the methods of both traits.
 
-[Syntax shapes your behavior - Rust vs Mojo in transfer of ownership](../advanced/ownership.md):
+[Syntax shapes your behavior - Rust vs Mojo in transfer of ownership](../advanced/ownership.md#transfer-or-copy-by-default):
 Are you aware that your coding style is influenced by the syntax of the
 programming language you use?
 
@@ -106,14 +106,13 @@ Do you know that you can still be safe without understanding the ownership
 model? But this does not apply if you begin to dive into the ocean of unsafe
 Mojo.
 
-[Types for which a transfer has no effect](../advanced/ownership.md): Do you know that `^` has no effect on some values, e.g., an `Int`? They are small enough to be copied efficiently, so the compiler copies them and gives you a warning.
+[Types for which a transfer has no effect](../basic/copy.md#move-values): Do you know that `^` has no effect on some values, e.g., an `Int`? They are small enough to be copied efficiently, so the compiler copies them and gives you a warning.
 
-[ASAP Destruction Policy](../advanced/ownership.md): Do you know that Mojo
-compiler has a policy that destroys a variable as soon as they are used for the
-last time? However, any safe pointers to the variable can extend the lifetime of
-the variable to as long as the pointer is alive.
+[A value is destroyed after its last use](../advanced/ownership.md#a-value-is-destroyed-when-its-owner-is-dead): Do you know that Mojo does not wait for the end of a function to destroy a value? It does so right after the last use. However, as long as you use a reference or a safe pointer to a variable, the variable stays alive.
 
-[Inconsistent behaviors of copy and move](../advanced/ownership.md): If you
+[Messages on ownership](../advanced/ownership.md#when-the-compiler-stops-you): Do you get `use of uninitialized value` or `cannot be implicitly copied`? There is a table that tells you what happened and what you can do.
+
+[Inconsistent behaviors of copy and move](../advanced/ownership.md#copy-constructor-vs-move-constructor): If you
 define different behaviors for the copy constructor `__init__(*, copy: Self)`
 and the move constructor `__init__(*, deinit move: Self)` in a struct, you may
 encounter unexpected behaviors when you use the assignment operator `=`. This is

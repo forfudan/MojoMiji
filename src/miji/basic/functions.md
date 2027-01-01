@@ -822,7 +822,7 @@ function. In other words, the following things will happen:
 If we apply the
 [four-status model of ownership](../advanced/ownership.md#four-statuses-of-ownership)
 introduced in Chapter [Ownership](../advanced/ownership.md) later, this means
-that a **mutable aliases status** is created.
+that a **mutable referenced status** is created.
 
 Let's take a small number as an example. If we call the following function with `var x: Int8 = 5`, then `a` is an alias of `x` at the same address:
 
