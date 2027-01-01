@@ -424,8 +424,8 @@ name    | | | `x`
 ```
 
 Finally, you go out of the function `changeit()` and back to the `main()`
-function. The argument `a` is no longer in scope and is destroyed. But `x` is
-still there and its value is now `10`. The final illustration of the memory is
+function. The name `a` can no longer be used. But the value belongs to `x`, which is
+still there, and it is now `10`. The final illustration of the memory is
 as follows:
 
 ```memory

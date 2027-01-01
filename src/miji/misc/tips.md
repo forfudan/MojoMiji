@@ -33,7 +33,7 @@ self-explanatory.
 
 [Graph: `mut` and `var` arguments in memory](../basic/functions#mutability-of-arguments): These graphs (some of them are in boxes that you can open) illustrate how `mut` and `var` arguments are laid out in memory and how they interact with the variables you pass to the function.
 
-[Arguments and reference - Mojo vs Rust](../basic/functions.md): Do you know
+[Arguments and reference - Mojo vs Rust](../basic/functions#two-notes-on-references) (in a box that you can open): Do you know
 that the term "reference" means different things in Mojo and Rust?
 
 [Why we should use constructors explicitly](../basic/types#integers): Let's do

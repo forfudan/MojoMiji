@@ -32,6 +32,7 @@ handling mechanism in Mojo, including:
 - How to handle errors using the `try` and `except` keywords
 - How to handle different types of errors with several `except` clauses
 - When to add context to an error before you pass it on
+- Why the `assert` statement does not replace an error
 
 ## Errors are just messages
 
@@ -925,13 +926,7 @@ Mojo, like Python, does not force you to catch every error. If a function declar
 
 ## The `assert` statement
 
-Mojo also has an `assert` statement, which looks the same as in Python. However, it does not raise an error, and it is easy to be misled by it.
-
-::: warning `assert` is skipped by default
-
 Mojo has an `assert` statement that looks the same as in Python, e.g., `assert index < size, "index is out of range"`. However, if the condition is false, Python normally raises an error, while Mojo **does nothing**, because the check is switched off by default. To switch it on, add `-D ASSERT=all` when you run your program, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. A failed `assert` then stops the program, and you cannot catch it with `except`. Thus, use `assert` only to find mistakes during development. If a wrong value must always be caught, raise an error instead.
-
-:::
 
 ::: details The message of an `assert` is always built
 

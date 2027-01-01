@@ -294,7 +294,7 @@ reason has been explained above. When we see that someone uses
 ## Write your own modules
 
 You can, of course, write your own modules in Mojo. A module in Mojo is a just
-single `.mojo` file containing a set of type alias, global variables, functions,
+single `.mojo` file containing a set of constants and type aliases (defined with `comptime`), functions,
 structs, and traits.
 
 The **file name** is the module name and serves as the unique identifier for the

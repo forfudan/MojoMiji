@@ -308,7 +308,7 @@ def who_says_what(animal: Some[Animal]) raises:
     print(animal.get_name(), "says:", animal.speech())
 ```
 
-This means "some type that conforms to the `Animal` trait", and it works in the same way as `[T: Animal](animal: T)`, except that the type has no name. Thus, you cannot use the type elsewhere in the signature, or pass it explicitly as in `who_says_what[Cat](saku)`. You will often see this form in the standard library, e.g., `write_to(self, mut writer: Some[Writer])`.
+This means "some type that conforms to the `Animal` trait", and it works in the same way as `[T: Animal](animal: T)`, except that the type has no name. Thus, you cannot use the type elsewhere in the signature, or pass it explicitly as in `who_says_what[Cat](saku)`. You will often see this form in the standard library, e.g., `write_to(self, mut writer: Some[Writer])`. You have already used this form for functions, e.g., `Some[def(Int) -> Bool]` in Section [Nested functions and closures](../basic/functions#nested-functions-and-closures).
 
 :::
 

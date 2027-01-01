@@ -75,9 +75,9 @@ error: implicit declaration of 'years' is not allowed; add 'var' to declare a ne
     var
 ```
 
-The message already tells us how to repair it. When a name appears for the first time, you write `var` before it. After that, you just use the name, as we did in `age += 1`. We will come back to this in Section [The `var` keyword](#the-var-keyword).
+The message already tells us how to fix it. When a name appears for the first time, you write `var` before it. After that, you just use the name, as we did in `age += 1`. We will come back to this in Section [The `var` keyword](#the-var-keyword).
 
-Perhaps Ada does not want to tell her age any more, and we write `age = "old enough"`. In Python, this is fine. However, Mojo does not compile it, because the type of a variable never changes. Our `age` started as an `Int`, so it remains an `Int` (see Section [Value re-assignment](#value-re-assignment)).
+Perhaps Ada does not want to tell us her age any more, and we write `age = "old enough"`. In Python, this is fine. However, Mojo does not compile it, because the type of a variable never changes. Our `age` started as an `Int`, so it remains an `Int` (see Section [Value re-assignment](#value-re-assignment)).
 
 You may meet another surprise when you write your first `if` statement. A variable that you create inside an `if` block, or inside a loop, can only be used in this block. This is different from Python, and Section [Scope of variables](#scope-of-variables) shows you what to do.
 
@@ -852,7 +852,8 @@ you do not need to always provide type annotations when you create a variable.
 We will discuss this in detail in Chapter
 [Literals and type inference](../basic/literal.md).
 
-Nevertheless, write the type if you are not sure about the default types of literals or expressions.
+Nevertheless, it is still recommended that you write the type, especially when you are not sure
+about the default types of literals or expressions.
 
 For example, the following code is good because it will lead to no ambiguity:
 
@@ -1139,7 +1140,7 @@ Stay at home
 
 :::
 
-The Python code works, but the Mojo code gives you the error `use of unknown declaration 'advice'`. In Mojo, each of the two blocks has its own `advice`, and both names are gone when we reach `print(advice)`. The way to repair it is to declare the variable before the `if` statement, and only assign to it in the blocks:
+The Python code works, but the Mojo code gives you the error `use of unknown declaration 'advice'`. In Mojo, each of the two blocks has its own `advice`, and both names are gone when we reach `print(advice)`. The way to fix it is to declare the variable before the `if` statement, and only assign to it in the blocks:
 
 ```mojo
 # src/basic/variables/variable_set_in_branches.mojo
@@ -1177,7 +1178,7 @@ def main():
 
 However, a function that you define outside `main()` cannot see the variables of `main()`. You have to pass them in as arguments. Mojo also has no global variables, but you can define a constant outside all functions with the keyword `comptime`, e.g., `comptime PI = 3.14159` (see Chapter [Modules and packages](../basic/packages)).
 
-Do not confuse the scope of a variable with its **lifetime**. The scope is the region of code where you can use the name. The lifetime is how long the value exists, and it is often shorter, because Mojo destroys a value right after its last use. This is a very important concept in Mojo, and we will discuss it in detail in Chapter [Lifetime system](../advanced/lifetimes) of this Miji, which is about advanced features of Mojo.
+Do not confuse the scope of a variable with its **lifetime**. The scope is the region of code where you can use the name. The lifetime is how long the value exists, and it is often shorter, because Mojo destroys a value right after its last use. This is a very important concept in Mojo, and we will discuss it in detail in Chapter [Lifetimes and origins](../advanced/lifetimes).
 
 ## Re-declaring variables in nested scopes
 
@@ -1265,7 +1266,7 @@ a= 2
 b= 1
 ```
 
-Let's say, you intend to create a new variable in the child scope, you use `b = 2`, and you think this is the correct way to create a new variable while keeping the variable `b` in the parent scope unchanged. When you run the code, you will be surprised that the value of `b` in the parent scope is changed to `2`. To keep the outer `b` unchanged, you must write `var b = 2`. The opposite mistake is just as easy to make: you write `var` out of habit, and the outer variable does not change.
+Let's say, you intend to create a new variable in the child scope, you use `b = 2`, and you think this is the correct way to create a new variable while keeping the variable `b` in the parent scope unchanged. When you run the code, you will be surprised that the value of `b` in the parent scope is changed to `2`. To keep the outer `b` unchanged, you must write `var b = 2`. You can also make the opposite mistake. If you write `var` out of habit, you create a new variable, and the outer one does not change.
 
 This is why Mojo requires `var` for every new variable. There are two main
 reasons:
@@ -1339,7 +1340,7 @@ Now it is your turn. Try to find the answers before you run the code!
 
 ::: tip Exercise: find the three errors
 
-The following program was translated from Python word by word. The author forgot three things. Find them, and repair the program so that it prints `A 95 points`.
+The following program was translated from Python word for word. The translator was in a hurry and forgot three things. Find them, and correct the program so that it prints `A 95 points`.
 
 ```mojo fails
 # src/basic/variables/find_errors_exercise.mojo
@@ -1387,7 +1388,7 @@ A 95 points
 
 ::: tip Exercise: the lost total
 
-The following program should add up the three prices. It compiles, but the last line is `total: 0`. What do the three lines before it show, and why is the total lost? Repair the program.
+The following program should add up the three prices. It compiles, but the last line is `total: 0`. What do the three lines before it show, and why is the total lost? Correct the program. Then extend it, so that it also prints the last price after the loop.
 
 ```mojo
 # src/basic/variables/total_exercise.mojo
@@ -1406,5 +1407,7 @@ def main():
 The program prints `1`, `2`, `3`, and `total: 0`. With `var total = total + price`, each round of the loop creates a new variable, which hides the `total` outside the loop. It starts from the outer value `0`, adds one price, and is gone at the end of the round. The outer `total` never changes.
 
 Delete the `var` inside the loop. Then `total = total + price` assigns to the outer variable. The loop prints `1`, `3`, `6`, and the last line is `total: 6`.
+
+For the last price, write `var last = 0` before the loop, `last = price` inside it, and print `last` after the loop.
 
 :::

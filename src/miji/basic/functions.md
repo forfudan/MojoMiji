@@ -614,13 +614,13 @@ If the function calls a method that changes the list, e.g., `numbers.append(4)`,
 
 The following table shows your three choices:
 
-| You write         | May the function change the argument? | Does the caller see the change? | Use it, if the function ...                   |
+| You write         | May the function change the argument? | Does the caller see the change? | Use it if the function ...                    |
 | ----------------- | ------------------------------------- | ------------------------------- | --------------------------------------------- |
 | nothing, or `imm` | No                                    | There is no change              | only reads the value                          |
 | `mut`             | Yes                                   | Yes                             | changes the variable of the caller            |
 | `var`             | Yes                                   | No                              | needs a value of its own to change or to keep |
 
-You may think that every list argument in Python behaves as if it had `mut`. This is nearly true, but not quite. What happens if the function assigns a whole new list to the argument?
+You may think that every list argument in Python behaves as if it had `mut`. This is true as long as the function only changes the list in place. Let's see what happens if the function assigns a whole new list to the argument:
 
 ::: code-group
 
@@ -683,7 +683,7 @@ that a **immutable referenced status** is created.
 
 ---
 
-The `imm` convention is memory efficient because nothing has been copied in the
+The `imm` convention is memory efficient because a big value, e.g., a long list, is never copied in the
 function call. `imm` is also safe because no changes are allowed to be made on
 the original address in the memory, so the variable outside the function will
 not be unintentionally modified. Therefore, `imm` is the **default behavior** of
@@ -824,12 +824,14 @@ If we apply the
 introduced in Chapter [Ownership](../advanced/ownership.md) later, this means
 that a **mutable aliases status** is created.
 
-Let's take a small number as an example. If we call the following function with `var x: Int8 = 5`, then `a` is an alias of `x` at the same address. After the call, `x` is `10`:
+Let's take a small number as an example. If we call the following function with `var x: Int8 = 5`, then `a` is an alias of `x` at the same address:
 
 ```mojo norun nocheck
 def changeit(mut a: Int8):
     a = 10
 ```
+
+When the function starts, before the line `a = 10` runs, the memory looks as follows:
 
 ```memory
 [stack] `a` is passed with `mut`: it is `x` under another name
@@ -839,6 +841,7 @@ Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 name    | | | `x`
 ```
 
+There is only one value, and it has two names. Thus, `a = 10` also changes `x`.
 If an argument is `mut`, you cannot pass the same list to another argument in the same call. For example, `extend(a, a)` does not compile for `def extend(mut a: List[Int], b: List[Int])`, because the function could change `b` without noticing it. Pass a copy instead, i.e., `extend(a, a.copy())`.
 
 :::::: details What happens in the memory - `mut`
@@ -1051,7 +1054,7 @@ def main():
 [1, 2, 3, 0]
 ```
 
-In the second call, nothing is copied. However, you cannot use `a` any more after `a^`.
+In the second call, the list is handed over without a copy. However, you cannot use `a` any more after `a^`.
 
 Let's now look at the same thing with a small number. If we call the following function with `var x: Int8 = 5`, then `a` is a copy of `x` at a new address:
 
@@ -1060,6 +1063,8 @@ def changeit(var a: Int8):
     a = 10
 ```
 
+When the function starts, before the line `a = 10` runs, the memory looks as follows:
+
 ```memory
 [stack] `a` is passed with `var`: a copy at a new address
 name    | | | | | | | `a`
@@ -1067,6 +1072,8 @@ Value   | | | 00000101 | | | | 00000101 {.hl} | |
 Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
 name    | | | `x`
 ```
+
+There are now two values at two addresses. Thus, `a = 10` does not change `x`.
 
 :::::: details What happens in the memory - `var`
 
@@ -1287,7 +1294,7 @@ This transfer of ownership is a key feature of Rust's value model, which ensures
 memory safety. But it is also very confusing for new users.
 
 In Mojo, if you pass a value (of a variable) into a function, the function (and
-the argument) will not take over the ownership of the value. Instead, the
+the argument) will not take over the ownership of the value, unless you ask for it with `var` and `^`, as in `with_zero(a^)` above. Instead, the
 argument will act as an **alias** of the variable you passed in. It has the same
 type, value, and sometimes the same address. Since the argument is of the type
 of the variable you passed in, it has the same methods and behaves the same. You
@@ -1678,7 +1685,7 @@ The result type can still be inferred from the body, so `var double = lambda (x:
 
 ::: warning Passing a lambda variable without a result type
 
-In Mojo v1.3.0, a lambda that is stored in a variable and has an inferred result type cannot yet be passed to an argument of a function type such as `def(Int) thin -> Int`. For example, with `var triple = lambda (x: Int): x * 3`, the call `apply_twice(triple, 3)` gives the error `TODO: function type conversions between closures not supported yet`. To work around it, write the result type, as in `lambda (x: Int) -> Int: x * 3`, or put the lambda directly in the call. If the type of the argument has no `thin`, as in the next section, only the second way works.
+In Mojo v1.3.0, a lambda that is stored in a variable and has an inferred result type cannot yet be passed to an argument of a function type such as `def(Int) thin -> Int`. For example, with `var triple = lambda (x: Int): x * 3`, the call `apply_twice(triple, 3)` gives the error `TODO: function type conversions between closures not supported yet`. To work around it, write the result type, as in `lambda (x: Int) -> Int: x * 3`, or put the lambda directly in the call. If the type of the argument has no `thin`, as in the next section, the result type does not help a lambda like `triple`, which captures nothing. Put it directly in the call.
 
 :::
 
@@ -1708,7 +1715,7 @@ error: Could not infer capture convention of the captured value limit
 
 The function `is_big()` is a **nested function**, i.e., a function inside another function. It uses the variable `limit`, which belongs to `main()`. We say that it **captures** this variable. A function together with the variables that it captures is called a **closure**.
 
-Now the error message makes sense. The "convention" is nothing else than the modifier that you already know from arguments, i.e., `imm`, `mut`, or `var`. Mojo asks you: may `is_big()` only read `limit`, may it change it, or does it get its own copy? You write the answer in curly brackets after the arguments. Here, reading is enough, so we write `{imm limit}`:
+Now the error message makes sense. The "convention" is simply the modifier that you already know from arguments, i.e., `imm`, `mut`, or `var`. Mojo asks you: may `is_big()` only read `limit`, may it change it, or does it get its own copy? You may wonder why Python never asks you this. In Python, the nested function simply looks up the name when it runs. In Mojo, however, a variable is a vault with an owner, so the compiler has to know whether the function may look into this vault, change what is inside, or get a vault of its own. You write the answer in curly brackets after the arguments. Here, reading is enough, so we write `{imm limit}`:
 
 ::: code-group
 
@@ -1771,7 +1778,7 @@ main()
 
 It works! Let's look at the details:
 
-1. The type of the argument `f` is `Some[def(Int) -> Bool]`. You can read it as "some function that takes an `Int` and returns a `Bool`". It also accepts functions that capture variables, while the type with `thin` in the last section does not.
+1. The type of the argument `f` is `Some[def(Int) -> Bool]`. You can read it as "some function that takes an `Int` and returns a `Bool`". It also accepts functions that capture variables, while the type with `thin` in the last section does not. Thus, if you pass such a function to `apply_twice()`, you get the same error again, and you have to change the type of `f`.
 1. In the last line, we pass a lambda that uses `limit`, too. A lambda does not need the curly brackets if it only reads the variable.
 1. In Python, you write nothing at all. The nested function can always read the variables around it.
 
@@ -1841,11 +1848,11 @@ calls: 2
 
 :::
 
-- `{imm k}`: The function `now()` gets a read-only alias of `k`. If `k` changes later, `now()` sees the new value `100`. This is also how Python behaves.
-- `{mut calls}`: The function `now()` may also change `calls`, and `main()` sees the change. In Python, you need the line `nonlocal calls` for this. If you capture several variables, separate them by commas.
+- `{imm k}`: The function `now()` gets a read-only alias of `k`. If `k` changes later, `now()` sees the new value `100`. This is also how Python behaves. If a function only reads the variables around it, you can also write `{imm}` without any names.
+- `{mut calls}`: The function `now()` may also change `calls`, and `main()` sees the change. In Python, you need the line `nonlocal calls` for this. If you capture several variables, separate them with commas.
 - `{var k}`: The function `then()` gets its own vault with a copy of `k`. The copy is made at the line where the function is defined, so `then()` still uses the old value `1`. In Python, people write `k=k` as a default value to get this result.
 
-As with arguments, `{var k}` alone does not compile for a list, because Mojo does not copy it silently. Use `imm` or `mut` instead.
+As with arguments, `{var k}` alone does not compile for a list, because Mojo does not copy it silently. Use `imm` or `mut` instead, or give the list away with `{var k^}`. After that, you cannot use `k` outside the nested function any more.
 
 ::: warning Nested functions - Mojo vs Python
 
@@ -1858,11 +1865,11 @@ Two things that you may know from Python are not possible in Mojo v1.3.0:
 
 ## Exercises
 
-This was a long chapter. Take a cup of coffee, and then try the following exercises.
+This was a long chapter. Have a cup of coffee, and then try the following exercises.
 
 ::: tip Exercise: find the error
 
-The following function should add the sum of all numbers to the end of the list, but it does not compile. What does the error message mean, and how do you repair it?
+The following function should add the sum of all numbers to the end of the list, but it does not compile. What does the error message mean, and how do you correct it?
 
 ```mojo fails
 # src/basic/functions/add_total_errors.mojo
@@ -2030,6 +2037,6 @@ def main():
 [7, 17, 27]
 ```
 
-Did you remember `ref` in the loop? Without it, `x` is read-only. You can also write `for i in range(len(numbers)):` and `numbers[i] = f(numbers[i])`.
+Did you remember `ref` in the loop (see Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Composite data types)? Without it, `x` is read-only. You can also write `for i in range(len(numbers)):` and `numbers[i] = f(numbers[i])`.
 
 :::
