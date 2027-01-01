@@ -199,13 +199,13 @@ The header of the view shows the strides `(3, 1)` and the offset `1`, the same n
 
 There is one big difference from `matmojo`. In `matmojo`, writing one element of the matrix ends every view of it, because `__setitem__()` takes `mut self`. In linamo, writing elements keeps the views valid, so `v` shows the new values after `a[0, 1] = 20.0` and `a += 100.0`. Linamo achieves this by returning a reference from `__getitem__()`, as in the answer of the exercise in Section [Exercises on views](../apply/matrix.md#exercises-on-views) of Chapter [Matrix library in Mojo](../apply/matrix.md), so that a write to one element does not need `mut self`. In the same way, the in-place operators with a number, e.g., `a += 100.0`, take `ref self` instead of `mut self`.
 
-Recall that in `matmojo`, we had to copy a view with `to_matrix()` before we could compute with it. In linamo, the operators and the routines take a matrix or a view alike, e.g., `a[:, 0:2] + a[:, 1:3]` or `la.sum(a[0, :])`.
+Recall that in `matmojo`, only the operator `@` could take a view, and only on its right side. Otherwise, we had to copy the view with `to_matrix()` first. In linamo, the operators and the routines take a matrix or a view alike, e.g., `a[:, 0:2] + a[:, 1:3]` or `la.sum(a[0, :])`.
 
 There are two differences from NumPy when you read a matrix. First, `a.transpose()` copies the elements into a new matrix, while `a.T` in NumPy and `transpose()` in our `matmojo` give a view. Second, as in `matmojo`, a single negative index, e.g., `a[-1, 0]`, raises an error instead of counting from the end. In a slice, however, a negative number counts from the end, as in Python. For example, `a[-1:, :]` is a view of the last row.
 
 ### Writable views
 
-To write through a view, you have to ask for it by name. Only the methods with `_mut` in the name, e.g., `view_mut()`, give a writable view. You may remember that this is the name that we chose in the same exercise. Let's see an example:
+To write through a view, you have to ask for it by name. Only the methods with `_mut` in the name, e.g., `view_mut()`, give a writable view. You may remember this name from the exercise in Section [Exercises on views](../apply/matrix.md#exercises-on-views) of Chapter [Matrix library in Mojo](../apply/matrix.md). Let's see an example:
 
 ```mojo norun
 # src/extend/linamo/writable_view.mojo
@@ -293,7 +293,7 @@ note: origin was invalidated here
 This is the same check that we saw in Section [Safety of views](../apply/matrix.md#safety-of-views) of Chapter [Matrix library in Mojo](../apply/matrix.md). Whether a view stays valid depends on what you do with its matrix:
 
 1. Writing elements keeps the views of a matrix valid: `a[i, j] = x`, an in-place operator with a number, e.g., `a += 1.0`, and a write through a writable view.
-1. The operations that take the whole matrix as `mut` end its views: an assignment to `a`, an in-place operator with another matrix, e.g., `a += b`, and the method `a.set()`. If you need a view after such an operation, create it again. If you need the old elements, copy them before with `to_matrix()`, e.g., `var c = a[0:1, :].to_matrix()`. Then `c` has its own elements and stays valid.
+1. The operations that take the whole matrix as `mut` end its views: an assignment to `a`, an in-place operator with another matrix, e.g., `a += b`, and the method `a.set()`. If you need a view after such an operation, create it again. If you need the old elements, copy them first with `to_matrix()`, e.g., `var c = a[0:1, :].to_matrix()`. Then `c` has its own elements and stays valid.
 
 You may wonder why `a += b` ends the views, although it does not move the elements. The reason is that the compiler only looks at the signature. A method with `mut self` could replace the memory of `a`, so the compiler does not take the risk.
 
@@ -418,7 +418,7 @@ Note that you cannot divide two matrices with `/`. The element-wise division is 
 
 ### Reductions and masks
 
-A **reduction** combines many elements into fewer, e.g., a sum or a mean. Linamo has the common reductions of NumPy, e.g., `la.sum()`, `la.prod()`, `la.mean()`, `la.min()`, and `la.max()`. Two of them have longer names: `np.std()` is `la.stddev()`, and `np.var()` is `la.variance()`. There is no median yet. As in NumPy, you can give an axis, which is the one that disappears. For example, `axis=0` combines the rows into one row, so we get one sum for each column:
+A **reduction** combines many elements into fewer, e.g., a sum or a mean. Linamo has the common reductions of NumPy, e.g., `la.sum()`, `la.prod()`, `la.mean()`, `la.min()`, and `la.max()`. Two of them have longer names: `np.std()` is `la.stddev()`, and `np.var()` is `la.variance()`. There is no median yet. As in NumPy, you can give an axis, and the elements are combined along it. For example, `axis=0` combines the rows into one row, so we get one sum for each column:
 
 ::: code-group
 
@@ -544,7 +544,7 @@ Luo Shu is a magic square: True
 After swapping 2 and 4: False
 ```
 
-`la.sum(m, 0) == target` compares each column sum with the number `target` and gives a mask, and `la.all()` checks that all of them are true. We do not write any loop, because `la.sum()` and `la.all()` go through the elements for us.
+`la.sum(m, axis=0) == target` compares each column sum with the number `target` and gives a mask, and `la.all()` checks that all of them are true. We do not write any loop, because `la.sum()` and `la.all()` go through the elements for us.
 
 Note that `la.Matrix[Int64]` does not accept a view. If you write `m: la.ReadView[Int64, _]` instead, the function takes a matrix and a view alike. The `_` means that the view can come from any matrix.
 
@@ -612,7 +612,7 @@ True
 
 `la.solve(a, b)` returns the matrix `x` such that `a @ x` is `b`. One bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. When printed, a cell that is too long ends with `…`. The second print shows that the third element is in fact 2.750000000000001, while NumPy is off in the second and the third elements. Both are off only in the last digits, which may be different on your computer. Thus, compare floating-point results with `la.allclose()` rather than `==`, as you would use `np.allclose()` in NumPy.
 
-If the system does not have exactly one solution, `la.solve()` raises an error with the message `The matrix is singular.`, as `np.linalg.solve()` raises a `LinAlgError`.
+If the system does not have exactly one solution, `la.solve()` usually raises an error with the message `The matrix is singular.`, as `np.linalg.solve()` raises a `LinAlgError`. With `Float64`, however, rounding can hide this in both libraries, and you may then get very large, meaningless numbers without an error.
 
 ::: warning Vectors - linamo vs NumPy
 
