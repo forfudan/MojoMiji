@@ -139,7 +139,7 @@ def main():
     # `lst1` is now referring to a list object with three integers
     lst2: list[int] = (
         lst1.copy()
-    )  # `lst2` is now referring to the same list object as `lst1`
+    )  # `lst2` is now referring to a new list object with the same items
     print("lst1 =", lst1)
     print("lst2 =", lst2)
     print("lst1 and lst2 are the same object:", id(lst1) == id(lst2))
@@ -180,9 +180,7 @@ lst1 and lst2 are the same object: False
 ```
 
 Note that Python does not necessarily create a new object for primitive types
-like integers and strings. This is because Python caches small integers and
-short strings for performance reasons. However, for composite types like lists,
-Python always creates a new object when using the `copy()` method.
+like integers and strings. This is because integers and strings are immutable. Nobody can change them, so a copy would be useless, and Python returns the same object. However, for composite types like lists, Python always creates a new object when using the `copy()` method.
 
 ::: background Why copies became explicit
 
@@ -711,16 +709,16 @@ The topic of ownership will be further explained in Chapter
 
 As discussed in Chapter [Variables](./variables), Python variables are
 **references to objects** but not directly linked with a space in the memory.
-When you create a variable, e.g., `a = 10.0`, Mojo actually does the following
+When you create a variable, e.g., `a = 10.0`, Python actually does the following
 things:
 
-1. Create a new object in the memory with the value `10.0`, the type `Float64`,
+1. Create a new object in the memory with the value `10.0`, the type `float`,
    and a unique ID.
 1. Put a sticker with the name `a` onto the object.
 
 When you do `a = 20.0`, Python does the following things:
 
-1. Create a new object in the memory with the value `20.0`, the type `Float64`,
+1. Create a new object in the memory with the value `20.0`, the type `float`,
    and a unique ID.
 1. Remove the sticker with the name `a` from the old object.
 1. Put a sticker with the name `a` onto the new object.

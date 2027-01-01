@@ -220,8 +220,7 @@ e.g., variable names, function names, etc. For example, `if`, `for`, `while`,
 
 Mojo inherits most of the keywords from Python. In most cases, they have the
 same meaning and functionality. For example, `if`, `for`, `while`, `def`,
-`class`, `import`, `from`, `as`, `return`, `break`, `continue`, etc. are the
-same in both languages. Let's take a look at the keywords in Mojo.
+`import`, `from`, `as`, `return`, `break`, `continue`, etc. are the same in both languages. The big exception is `class`, which Mojo does not support yet. You use `struct` instead. Let's take a look at the keywords in Mojo.
 
 ### Control flow keywords
 
@@ -487,10 +486,7 @@ operations, and more.
 In Python, we have arithmetic operators (`+`, `-`, `*`, `/`, `%`, `**`),
 comparison operators (`==`, `!=`, `<`, `>`, `<=`, `>=`), logical operators
 (`and`, `or`, `not`), bitwise operators (`&`, `|`, `^`, `~`), and assignment
-operators (`=`, `+=`, `-=`, etc.). In Mojo, we have
-**exactly the same operators** as in Python. They have the same meaning and
-functionality. Moreover, the **operator precedence and associativity** are also
-the same in both languages.
+operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integers: it gives an integer in Mojo, not a float (see the box in Chapter [Operators](../basic/operators)). Moreover, the **operator precedence and associativity** are also the same in both languages.
 
 Another important feature of operators in Python is the **chained comparison**.
 This means that you can chain multiple comparison operators together, such as

@@ -246,10 +246,7 @@ At a glance, this quaternary system is very similar to that of Mojo's variable,
 except for that the "address" in Mojo is replaced by "unique ID".
 
 However, in Python, the **type**, **value**, and **unique ID** are so tightly
-coupled together as an object that they **cannot** be separated. And, in most
-cases, you **cannot** directly manipulate the values of the object and you
-**cannot** even destroy an object manually. You can only manipulate the name and
-the relationship between the name and the object.
+coupled together as an object that they **cannot** be separated. Assigning to a name never touches the object: it only changes the relationship between the name and the object. To change the value of an object, you need a method or an item assignment, e.g., `a.append(1)` or `a[0] = 1`, and the object must be mutable. You **cannot** even destroy an object manually.
 
 The fact that Python's object is a well-encapsulated black box is the key to
 understand the **fundamental** difference between the behavior of Python
@@ -382,9 +379,7 @@ When you do `print(c)`, Python retrieves the value of the object that the label
 
 What do we learn from this example?
 
-1. In Python, we do not directly manipulate the objects in memory. We only
-   manipulate the labels (variable names) and the relationship between labels
-   and objects.
+1. In Python, assigning to a name, e.g., `a = 2`, does not change the objects in memory. It only changes the labels (variable names) and the relationship between labels and objects.
 1. The objects themselves are hidden from us. We do not need to know where they
    are stored in memory, how much space they occupy, or how they are represented
    in binary format.
@@ -398,9 +393,7 @@ What do we learn from this example?
 ### Mojo objects are directly manipulated
 
 Now we can see the fundamental difference between Python variables and Mojo
-variables: Mojo can directly manipulate the value of the variable at the a
-specific memory location, while Python only manipulates the labels (variable
-names) and the relationship between labels and objects.
+variables: `a = 2` in Mojo changes the value of the variable at a specific memory location, while `a = 2` in Python only changes the labels (variable names) and the relationship between labels and objects.
 
 As I said before, a Mojo variable is associated with a memory address. When you
 do `a = 1`, the variable `a` will be associated with a type `Int`, a value `1`,
@@ -435,9 +428,7 @@ elaborate these differences in details later in this Miji.
   (variable names) stuck onto it.
 - In Mojo, you can manually destroy a variable, which will free up the memory
   space occupied by the variable.
-- In Python, you cannot directly manipulate the value of the object. If you
-  re-assign a variable name to a new value, you are actually creating a new
-  object and changing the sticker (variable name) to refer to the new object.
+- In Python, `a = something` never changes an object. It only moves the sticker `a` to another object. Some objects, e.g., lists and dictionaries, can be changed in place with `a.append(1)` or `a[0] = 1`, and then every sticker on that object sees the change. Others, e.g., integers and strings, can never be changed.
 - In Mojo, you can directly manipulate the value of the variable at a specific
   memory location. If you re-assign a variable to a new value, you are changing
   the value stored at the same memory address.

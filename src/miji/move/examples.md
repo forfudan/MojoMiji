@@ -124,13 +124,13 @@ it out using the next example.
 The table below summarizes the differences between Python and Mojo in this
 example.
 
-| Feature           | Python                                  | Mojo                                              |
-| ----------------- | --------------------------------------- | ------------------------------------------------- |
-| `main()` function | Not needed                              | Mandatory as an entry point                       |
-| String type       | String literal is coerced to `str` type | String literal is materialized to `String` object |
-| String formatting | `str.format()` method                   | `String.format()` method                          |
-| f-strings         | Supported                               | Not supported, but there are t-strings            |
-| formatted values  | Supported, e.g., `{:0.2f}`, `{:0.3%}`   | Not supported (yet)                               |
+| Feature           | Python                                | Mojo                                              |
+| ----------------- | ------------------------------------- | ------------------------------------------------- |
+| `main()` function | Not needed                            | Mandatory as an entry point                       |
+| String type       | A string literal is a `str`           | String literal is materialized to `String` object |
+| String formatting | `str.format()` method                 | `String.format()` method                          |
+| f-strings         | Supported                             | Not supported, but there are t-strings            |
+| formatted values  | Supported, e.g., `{:0.2f}`, `{:0.3%}` | Not supported (yet)                               |
 
 :::
 

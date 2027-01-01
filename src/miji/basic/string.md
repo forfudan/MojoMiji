@@ -25,39 +25,33 @@ This chapter will cover the following topics:
 
 ## What is a string?
 
-String is an important type of Mojo and Python, which represents a sequence of
-UTF-8 encoded code points (aka characters). The coding space is so large that it
-can present almost all human languages and symbols. It is also flexible as it
-represents different characters in different lengths, allowing for efficient
-storage and processing of text data. For example, the English alphabet is
-represented by one byte per character, while Chinese characters are usually
-represented by three bytes per character.
+String is an important type of Mojo and Python, which represents a sequence of Unicode code points (aka characters). The coding space is so large that it can represent almost all human languages and symbols. Mojo stores the code points in UTF-8, which is flexible as it represents different characters in different lengths: one byte for an English letter, and three bytes for most Chinese characters. Python hides the storage from you.
 
 The following table summarizes the differences between `String` in Mojo and
 `str` in Python. Note that some features are still under development in Mojo, so
 they may not be available in the current version. This table is also referred in
 Chapter [Differences between Python and Mojo](../move/different#string).
 
-| Functionality                           | Python string                             | Mojo string                                                      |
-| --------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
-| Type of string literals                 | `Literal`                                 | `StringLiteral`                                                  |
-| String literal auto converted to string | Yes                                       | Yes                                                              |
-| Constructed string from string literals | Use `str()` constructor                   | Use `String()` constructor                                       |
-| Use string methods on string literals   | Yes, string literals are coerced to `str` | Yes, string literals are materialized into `String`              |
-| Non-owning view into a string           | N.A.                                      | `StringSpan`, and `StaticString` for constants                   |
-| Print string with `print()`             | Yes                                       | Yes                                                              |
-| Format string with `format()`           | Yes, use `{}`                             | Yes, use `{}`                                                    |
-| Named fields in `format()`              | Supported, e.g., `{name}`                 | Not supported (yet)                                              |
-| formatted values                        | Supported, e.g., `{:0.2f}`, `{:0.3%}`     | Not supported (yet)                                              |
-| f-strings                               | Supported, e.g., `f"{name}"`              | Not supported, but there are t-strings, e.g., `t"{name}"`        |
-| Iteration over characters               | Yes, use `for i in s:` directly           | Yes, use `for i in s:` directly                                  |
-| What one iteration step gives you       | One code point                            | One grapheme cluster                                             |
-| Iteration over bytes and code points    | Needs manual encoding or `ord()`          | Yes, use `s.bytes()` and `s.codepoints()`                        |
-| Length of a string                      | `len(s)`, counted in code points          | `s.byte_length()`, `s.count_codepoints()`, `s.count_graphemes()` |
-| UTF8-assured indexing and slicing       | Yes, use `s[i]` or `s[i:j]` directly      | Yes, but you must say which unit, e.g., `s[codepoint=i]`         |
-| Copy                                    | `s2 = s1` (strings are immutable)         | `s2 = s1` or `s2 = s1.copy()`                                    |
-| Reference                               | N.A.                                      | `ref` keyword                                                    |
-| Transfer ownership                      | N.A.                                      | `^` operator                                                     |
+| Functionality                           | Python string                         | Mojo string                                                      |
+| --------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- |
+| Type of string literals                 | `str`                                 | `StringLiteral`                                                  |
+| String literal auto converted to string | Yes                                   | Yes                                                              |
+| Constructed string from string literals | Just write it, it is already a `str`  | Use `String()` constructor                                       |
+| Use string methods on string literals   | Yes, a string literal is a `str`      | Yes, string literals are materialized into `String`              |
+| Non-owning view into a string           | N.A.                                  | `StringSpan`, and `StaticString` for constants                   |
+| Print string with `print()`             | Yes                                   | Yes                                                              |
+| Format string with `format()`           | Yes, use `{}`                         | Yes, use `{}`                                                    |
+| Named fields in `format()`              | Supported, e.g., `{name}`             | Not supported (yet)                                              |
+| formatted values                        | Supported, e.g., `{:0.2f}`, `{:0.3%}` | Not supported (yet)                                              |
+| f-strings                               | Supported, e.g., `f"{name}"`          | Not supported, but there are t-strings, e.g., `t"{name}"`        |
+| Iteration over characters               | Yes, use `for i in s:` directly       | Yes, use `for i in s:` directly                                  |
+| What one iteration step gives you       | One code point                        | One grapheme cluster                                             |
+| Iteration over bytes and code points    | Needs manual encoding or `ord()`      | Yes, use `s.bytes()` and `s.codepoints()`                        |
+| Length of a string                      | `len(s)`, counted in code points      | `s.byte_length()`, `s.count_codepoints()`, `s.count_graphemes()` |
+| UTF8-assured indexing and slicing       | Yes, use `s[i]` or `s[i:j]` directly  | Yes, but you must say which unit, e.g., `s[codepoint=i]`         |
+| Copy                                    | Not needed (strings are immutable)    | `s2 = s1` or `s2 = s1.copy()`                                    |
+| Reference                               | `s2 = s1`                             | `ref` keyword                                                    |
+| Transfer ownership                      | N.A.                                  | `^` operator                                                     |
 
 ## String construction
 

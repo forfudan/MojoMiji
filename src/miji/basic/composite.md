@@ -39,7 +39,7 @@ type, but it is different from Python's `list` type that can hold objects of
 | Concatenation      | Use `+` operator                         | Use `+` operator                            |
 | Printing           | Use `print()`, but verbose               | Use `print()`                               |
 | Iterating          | Use `for` loop                           | Use `for` loop                              |
-| Iterator returns   | Reference to element                     | Copy of element                             |
+| Iterator returns   | Reference to element                     | The element itself, bound to a name         |
 | List comprehension | Partially supported                      | Supported                                   |
 | Memory layout      | Metadata -> Elements                     | Pointer -> metadata -> Pointers -> Elements |
 | Shallow copy       | N.A.                                     | `list.copy()` or `copy.copy(lst)`           |
@@ -635,10 +635,7 @@ main()
 
 :::
 
-The output is still `1 2 3 4 5`, which is the original list. This is because in
-Python, `i` is a copy of the element in the list, not a reference to it. When
-you change `i`, you are only changing the copy, not the original element in the
-list. Thus, the original list remains unchanged.
+The output is still `1 2 3 4 5`, which is the original list. In Python, `i` is a name bound to the element, not a copy of it. However, `i = i + 1` does not change the element: it creates a new integer and binds the name `i` to it. The list still refers to the old one. If the elements were lists, `i.append(0)` would change them in place.
 
 ---
 
@@ -654,11 +651,7 @@ In the first case, you will have to pay for the cost of copying the books and
 you have to wait for the copies to be made. In the second case, you can read the
 books directly without any extra cost.
 
-The same applies to when you want to write something new into the books. In
-Python, you have to copy the book, make changes to the copy, and the replace the
-original book with the modified copy. In contrast, in Mojo, you can directly
-modify the book on the shelf without copying it. This is more efficient in terms
-of memory usage and performance.
+The same applies to when you want to write something new into the books. In Mojo, you can directly modify the book on the shelf without copying it. This is more efficient in terms of memory usage and performance.
 
 As a Pythonista, I always try to avoid using iteration in Python because it is
 too slow. Some third-party libraries, such as NumPy, provide optimized functions
