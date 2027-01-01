@@ -589,8 +589,8 @@ export default defineConfig({
               link: '/extend/decimo'
             },
             {
-              text: '34 Multi-dimensional arrays',
-              link: '/extend/numojo'
+              text: '34 Linear algebra',
+              link: '/extend/linamo'
             },
           ]
         },

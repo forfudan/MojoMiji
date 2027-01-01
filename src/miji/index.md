@@ -62,7 +62,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [32 Matrix library in Mojo](./apply/matrix.md)
 - [PART VI: EXTEND MOJO](./extend/extend)
   - [33 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
-  - [34 Multi-dimensional arrays](./extend/numojo) (With the library NuMojo)
+  - [34 Linear algebra](./extend/linamo) (With the library linamo)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [Use Mojo in Python](./interop/Mojo4python) -->
   <!-- - [C interoperability](./interop/cinterop) -->

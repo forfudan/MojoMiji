@@ -4,9 +4,9 @@
 > 二四爲肩，六八爲足，左三右七，戴九履一，五居中央。  
 > -- ZHEN Luan 甄鸞 (Northern Zhou), commentary on *Shu-Shu Ji-Yi 數術記遺 (Notes on the Traditions of Arithmetic Methods)*
 
-A matrix is a table of numbers, arranged in rows and columns. It is one of the most important data structures in numerical computing. In Python, you would use NumPy for matrices: `numpy.array([[1.0, 2.0], [3.0, 4.0]])` creates a 2x2 matrix, `a @ b` multiplies two matrices, and `a[0:2, 1:3]` takes a part of a matrix. A matrix is not as flexible as an N-dimensional array, which we will see in Chapter [NuMojo](../extend/numojo.md), but it is simpler, and it is enough for most problems of linear algebra.
+A matrix is a table of numbers, arranged in rows and columns. It is one of the most important data structures in numerical computing. In Python, you would use NumPy for matrices: `numpy.array([[1.0, 2.0], [3.0, 4.0]])` creates a 2x2 matrix, `a @ b` multiplies two matrices, and `a[0:2, 1:3]` takes a part of a matrix. A matrix is not as flexible as an N-dimensional array, but it is simpler, and it is enough for most problems of linear algebra.
 
-In this chapter, we will write a small matrix package in Mojo. Let's call it `matmojo`, short for "matrix in Mojo". It contains two types. The type `Matrix` owns its elements, and the type `MatrixView` looks into the elements of a matrix without copying them, like a slice of a NumPy array. Along the way, we will use much of what you have learned in the previous chapters: structs, operators, errors, parameterization, references and origins, and packages. At the end of the chapter, we will see what a full matrix library in Mojo, linamo, adds to these ideas.
+In this chapter, we will write a small matrix package in Mojo. Let's call it `matmojo`, short for "matrix in Mojo". It contains two types. The type `Matrix` owns its elements, and the type `MatrixView` looks into the elements of a matrix without copying them, like a slice of a NumPy array. Along the way, we will use much of what you have learned in the previous chapters: structs, operators, errors, parameterization, references and origins, and packages. At the end of the chapter, we will take a first look at linamo, a full matrix library in Mojo, which we will use in Chapter [Linear algebra](../extend/linamo.md).
 
 This chapter covers the following topics:
 
@@ -14,7 +14,7 @@ This chapter covers the following topics:
 - How to define the `Matrix` type, construct it, print it, and index it with `a[i, j]`.
 - How to define the arithmetic operators, including the matrix multiplication `@`.
 - How to define views for slices and the transpose, and how origins keep them safe.
-- How to make the code a package of its own, and how the library linamo compares.
+- How to make the code a package of its own, and what a full library such as linamo looks like.
 
 ## Internal representation of a matrix
 
@@ -81,7 +81,7 @@ In `matmojo`, we use row-major order only, so the strides of a matrix are always
 
 ::: info Row-major and column-major in NumPy
 
-A `numpy.ndarray` is row-major by default, but you can create a column-major array with `order='F'`. The library linamo, which we will see in Section [The linamo library](#the-linamo-library), also supports both orders.
+A `numpy.ndarray` is row-major by default, but you can create a column-major array with `order='F'`. The library linamo, which we will see in Chapter [Linear algebra](../extend/linamo.md), also supports both orders.
 
 :::
 
@@ -851,7 +851,7 @@ The strides are the same as those that NumPy printed, but counted in elements in
 
 We could go one step further. If `Matrix` could turn into a view by itself, every operator could take its right operand as a view, and it would accept a matrix or a view alike. Every routine of linear algebra could also be written once, on views. Mojo supports such automatic conversions with a constructor marked `@implicit`. Linamo is designed in this way.
 
-We do not do this in `matmojo`, because it needs a few more advanced tricks. Every operator needs an infer-only origin parameter, the implicit constructor has a complicated signature, and `Matrix` cannot keep its `__setitem__()`, because of the pitfall in the warning above. If you are curious, read the source code of linamo after this chapter.
+We do not do this in `matmojo`, because it needs a few more advanced tricks. Every operator needs an infer-only origin parameter, the implicit constructor has a complicated signature, and `Matrix` cannot keep its `__setitem__()`, because of the pitfall in the warning above. We will use linamo in Chapter [Linear algebra](../extend/linamo.md), and you can read its source code if you are curious.
 
 :::
 
@@ -998,74 +998,32 @@ Now `pixi run test` precompiles the package and runs a test program. Remember th
 
 ## The linamo library
 
-Our `matmojo` has about 240 lines of code. It is enough to understand how a matrix library works, but it is far from a library for real work. [Linamo](https://github.com/mojomath/linamo) is a matrix library in pure Mojo that starts from the same ideas: a `Matrix` that owns a `List` of elements, and a `MatrixView` with strides and an offset. It adds many things on top of them:
+Our `matmojo` has about 240 lines of code. It is enough to understand how a matrix library works, but it is far from a library for real work. [Linamo](https://github.com/mojomath/linamo) is a matrix library in pure Mojo that starts from the same ideas: a `Matrix` that owns a `List` of elements, and a `MatrixView` with strides and an offset. On top of them, it adds elements of any type, fast kernels with SIMD, routines of linear algebra, and writable views. We will use it in Chapter [Linear algebra](../extend/linamo.md), which also shows how to install it.
 
-- Elements of any type, not only `DType` scalars. For example, a matrix of `BInt`, the arbitrary-precision integer of [Decimo](https://github.com/forfudan/decimo), never overflows. We will discuss Decimo in Chapter [Arbitrary-precision numbers](../extend/decimo.md).
-- Row-major and column-major order, and the type `StaticMatrix` with a shape known at compile time.
-- Fast kernels with SIMD for the arithmetic and the matrix multiplication.
-- Routines of linear algebra, e.g., `solve()`, `det()`, `inv()`, `lu()`, `qr()`, and `svd()`.
-- Writable views, operators that take a matrix or a view alike, and conversion to and from NumPy arrays.
-
-Linamo is published on the channel Mojo Forge. To use it, add the channel at the end of the `channels` list in `pixi.toml`, and then add the package:
-
-```toml
-[workspace]
-channels = ["https://conda.modular.com/max", "https://repo.prefix.dev/modular-community", "conda-forge", "https://forge.mojolang.org"]
-```
-
-```bash
-pixi add "linamo>=0.4.0,<0.5.0"
-```
-
-Let's solve a problem from *The Nine Chapters on the Mathematical Art*, a Chinese book of mathematics from about two thousand years ago. Three bundles of top-grade millet, two of middle-grade millet, and one of low-grade millet yield 39 *dou* of grain. Two, three, and one bundles yield 34 *dou*, and one, two, and three bundles yield 26 *dou*. The book solves the problem by arranging the numbers in a table and eliminating them column by column, which is what we now call Gaussian elimination. With linamo, it is one call of `solve()`:
+Let's have a first look at it, and solve a problem from *The Nine Chapters on the Mathematical Art*, a Chinese book of mathematics from about two thousand years ago. Three bundles of top-grade millet, two of middle-grade millet, and one of low-grade millet yield 39 *dou* of grain. Two, three, and one bundles yield 34 *dou*, and one, two, and three bundles yield 26 *dou*. How much grain does one bundle of each grade yield? The book solves the problem by arranging the numbers in a table and eliminating them column by column, which is what we now call Gaussian elimination. With linamo, it is one call of `solve()`:
 
 ```mojo norun
 # src/apply/matrix/matrix_linamo.mojo
-"""The same ideas with the library linamo, and a few things that it adds."""
+"""Solves the problem of the Nine Chapters with the library linamo."""
 
 import linamo as la
 
 
 def main() raises:
-    # A matrix, a view of some of its elements, and a transpose
-    var a = la.matrix[Float64]([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
-    print(a[0:2, 1:3])
-    print(a.transpose())
-
-    # The problem of the Nine Chapters: m @ x = b, where x is the grain
-    # yielded by one bundle of top, middle, and low-grade millet
+    # m @ x = b, where x is the grain yielded by one bundle of top, middle,
+    # and low-grade millet
     var m = la.matrix[Float64](
         [[3.0, 2.0, 1.0], [2.0, 3.0, 1.0], [1.0, 2.0, 3.0]]
     )
     var b = la.matrix[Float64]([[39.0], [34.0], [26.0]])
     print(la.solve(m, b))
-    print(la.det(m))
-
-    # Any type of element, e.g., integers that never overflow
-    var fib = la.matrix[la.BInt]([[1, 1], [1, 0]])
-    print((fib**100)[0, 0])
 ```
 
 ```output mojo
-MatrixView[float64] 2x2, strides (3, 1), offset 1
-[[ 2.0  3.0 ]
- [ 5.0  6.0 ]]
-Matrix[float64] 3x2
-[[ 1.0  4.0 ]
- [ 2.0  5.0 ]
- [ 3.0  6.0 ]]
 Matrix[float64] 3x1
 [[ 9.25        ]
- [ 4.25000000… ]
- [ 2.74999999… ]]
-12.0
-573147844013817084101
+ [ 4.25        ]
+ [ 2.75000000… ]]
 ```
 
-The code above shows the following:
-
-1. The slice `a[0:2, 1:3]` is a view, with the same strides and offset as in `matmojo`. Note that linamo's `transpose()` returns a new matrix instead of a view.
-1. One bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. The dots `…` mean that the floating-point results have more digits than linamo prints: `4.25000000…` is a little more than 4.25. This is the usual rounding error of floating-point numbers, which we discussed in Section [Floating-point numbers](../basic/types.md#floating-point-numbers) of Chapter [Data types](../basic/types.md).
-1. The matrix `[[1, 1], [1, 0]]` to the power of 100 contains the 101st Fibonacci number, which has 21 digits and would overflow an `Int64`. With `BInt` elements, it is exact.
-
-If you need arrays with more than two dimensions, linamo is not the right tool. We will see NumPy-style N-dimensional arrays in Chapter [NuMojo](../extend/numojo.md).
+One bundle of each grade yields 9¼, 4¼, and 2¾ *dou*, the same answer as in the book. The dots `…` mean that a result has more digits than linamo prints, which here means that it is off from the exact answer in the last digit. This is the usual rounding error of floating-point numbers, which we discussed in Section [Floating-point numbers](../basic/types.md#floating-point-numbers) of Chapter [Data types](../basic/types.md). We will see how to get the exact answer in Chapter [Arbitrary-precision numbers](../extend/decimo.md) and Chapter [Linear algebra](../extend/linamo.md).
