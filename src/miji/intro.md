@@ -8,7 +8,7 @@ title: "Introduction to Mojo for Python users"
 > about control.  
 > -- Yuhao Zhu, *Gate of Heaven*
 
-Mojo is a new programming language developed by Modular, a company founded by [Chris Lattner](https://www.nondot.org/sabre/), the creator of Swift and LLVM. The language was made known to the public in 2023 and it has been open-sourcing its [standard library](https://github.com/modular/modular) gradually since early 2024. Mojo was first described as a future superset of the Python programming language, with modern features such as static typing, ownership, traits, and meta-programming, so that Python users could move to it easily and gain speed and safety. In October 2024, Modular changed this wording: Mojo is to use Python's syntax and to work seamlessly with Python code. The box below tells the story.
+Mojo is a new programming language developed by Modular, a company co-founded by [Chris Lattner](https://www.nondot.org/sabre/), the creator of Swift and LLVM. Since July 2026, Modular has been [a part of Qualcomm](https://www.qualcomm.com/news/releases/2026/07/qualcomm-completes-acquisition-of-modular). Mojo was made known to the public in 2023. Its [standard library](https://github.com/modular/modular) has been open-sourced step by step since March 2024, and its compiler since August 2026. Mojo was first described as a future superset of the Python programming language, with modern features such as static typing, ownership, traits, and meta-programming, so that Python users could move to it easily and gain speed and safety. In October 2024, Modular changed this wording: Mojo is to use Python's syntax and to work seamlessly with Python code. The box below tells the story.
 
 ::: background Is Mojo a superset of Python?
 
@@ -20,16 +20,7 @@ On the forum, in the thread [Mojo as a Python superset](https://forum.modular.co
 
 :::
 
-I started to use Mojo at the early stage of its development in early 2024.
-Later, I participated in the development of the
-[NuMojo library](https://github.com/Mojo-Numerics-and-Algorithms-group/NuMojo),
-which is a library for numerical computing similar to NumPy and SciPy in Python.
-During this process, Mojo kept growing — and so did I. I learned a tremendous
-amount about Mojo and found it to be a powerful, promising, attractive, and
-genuinely fun programming language. I also encountered many challenges and
-pitfalls that I had to overcome. Mojo's syntax and surface style are quite close
-to Python's, yet there are significant semantic differences that demand careful
-attention.
+I started to use Mojo at the early stage of its development in early 2024. Later, I participated in the development of the [NuMojo library](https://github.com/Mojo-Numerics-and-Algorithms-group/NuMojo), which is a library for numerical computing similar to NumPy and SciPy in Python, and wrote some libraries of my own, such as [Decimo](https://decimo.mojo-lang.com) for arbitrary-precision numbers. During this process, Mojo kept growing — and so did I. I learned a tremendous amount about Mojo and found it to be a powerful, promising, attractive, and genuinely fun programming language. I also encountered many challenges and pitfalls that I had to overcome. Mojo's syntax and surface style are quite close to Python's, yet there are significant semantic differences that demand careful attention.
 
 That is why I decided to write this Miji — to introduce the most important
 features and functionalities of Mojo to new users, so that they can quickly get
@@ -82,14 +73,9 @@ In that sense, throughout this Miji, I will focus on providing concrete examples
 
 To be as interactive as possible, I put a "Run" button at the top right corner of most of the code blocks, so you can run the code on the page to see the real output. You can also edit the sample code to check out anything you like.
 
-You do not need to be an expert in Python to read this Miji, but you should
-either have a basic understanding of Python, such as data types, control
-structures, functions, classes, and modules. Or, you have experience in
-programming with another static-typed programming language, such as C, C++,
-Rust, or Java. If you are a Pythonista, you will be more comfortable with
-reading this Miji.
+You do not need to be an expert in Python to read this Miji, but you should either have a basic understanding of Python, such as data types, control structures, functions, classes, and modules, or have experience in programming with another statically typed programming language, such as C, C++, Rust, or Java. If you are a Pythonista, you will be more comfortable with reading this Miji.
 
-This Miji will be structured as follows:
+This Miji is structured as follows:
 
 1. [START](./start/start): The first part introduces how to set up the Mojo
    environment on your computer so that you are able to write your
@@ -101,31 +87,10 @@ This Miji will be structured as follows:
    languages. If you are familiar with Python, after reading this part, you will
    be able to write Mojo code with a certain level of confidence.
    *If you have no experience in Python, you can skip this part.*
-1. [BASIC](./basic/basic): The third part covers the basic features of Mojo,
-   starting with a [conceptual model of variables](./basic/variables), and then
-   introducing [functions](./basic/functions), [data types](./basic/types),
-   [operators](./basic/operators), [structs](./basic/structs),
-   [control flows](./basic/control), [error handling](./basic/errors),
-   [modules](./basic/packages), [use Python in Mojo](./basic/py4mojo) etc. These
-   features are also present in Python, but Mojo has some differences that you
-   should be aware of. This part will help you to understand the basic syntax
-   and semantics of Mojo.
-1. [ADVANCED](./advanced/advanced): The fourth part introduces some more
-   advanced features of Mojo, such as [SIMD](./advanced/simd),
-   [parameterization](./advanced/parameterization),
-   [generic](./advanced/generic), [ownership](./advanced/ownership),
-   [reference system](./advanced/references),
-   [lifetime system](./advanced/lifetimes) etc. These features are not present
-   in Python, but they are essential for writing efficient and safe Mojo code.
-   This part will help you become a more proficient Mojo programmer, a true
-   Magician.
-1. [APPLY](./apply/apply): The fifth part consists of some small case studies.
-   We will apply the features we have learned in the previous parts to implement
-   these applications.
-1. [EXTEND](./extend/extend): The sixth part introduces several third-party
-   packages that extend the functionality of Mojo. For efficiency, the standard
-   library of Mojo cannot provide all the features. These third-party packages
-   may help fulfill our needs.
+1. [BASIC](./basic/basic): The third part covers the basic features of Mojo, starting with a [conceptual model of variables](./basic/variables) and [how values are copied and moved](./basic/copy), and then introducing [data types](./basic/types), [functions](./basic/functions), [operators](./basic/operators), [control flows](./basic/control), [error handling](./basic/errors), [structs](./basic/structs), [pattern matching](./basic/matching), [enums and unions](./basic/enums), [modules](./basic/packages), [use Python in Mojo](./basic/py4mojo) etc. Most of these features are also present in Python, but Mojo has some differences that you should be aware of. This part will help you to understand the basic syntax and semantics of Mojo.
+1. [ADVANCED](./advanced/advanced): The fourth part introduces some more advanced features of Mojo, such as [SIMD](./advanced/simd), [parameterization](./advanced/parameterization), [compile-time programming](./advanced/comptime), [generic](./advanced/generic), [ownership](./advanced/ownership), [reference system](./advanced/references), [lifetime system](./advanced/lifetimes) etc. Most of these features are not present in Python, but they are essential for writing efficient and safe Mojo code. This part will help you become a more proficient Mojo programmer, a true Magician.
+1. [APPLY](./apply/apply): The fifth part consists of two small case studies, a [calendar app](./apply/calendar) and a [matrix library](./apply/matrix). We will apply the features we have learned in the previous parts to implement them.
+1. [EXTEND](./extend/extend): The sixth part introduces third-party packages that extend the functionality of Mojo, such as [Decimo](./extend/decimo) for arbitrary-precision numbers and [NuMojo](./extend/numojo) for multi-dimensional arrays. For efficiency, the standard library of Mojo cannot provide all the features. These third-party packages may help fulfill our needs.
 1. [MISCELLANEOUS](./misc/misc): The final part covers miscellaneous topics,
    which may be further integrated into the previous parts in the future. This
    part also includes a [glossary](./misc/glossary) of key terms and concepts
@@ -134,31 +99,19 @@ This Miji will be structured as follows:
    the Miji. It is particularly helpful if you are already a Magician but want
    to avoid common pitfalls and mistakes that I encountered while using Mojo.
 
+Mojo can also be used to program GPUs. This Miji does not cover this topic yet.
+
 Is Mojo still unstable and proprietary?
 
-No, said Chris. Mojo reached its version 1.0 on 11 August 2026, which means that
-the core language is now stable: code that compiles today should keep compiling
-tomorrow. One week later, on 18 August 2026 at ModCon, Modular open-sourced the
-Mojo compiler and the whole toolchain under the Apache 2.0 license with LLVM
-exceptions^[https://www.modular.com/blog/mojo-open-source]. The standard library
-had already been open since 2024, so the entire language is now in the open.
-Note that the compiler is still written in C++ and does not yet compile itself. Since September 2026, Modular also accepts contributions to the compiler from outside, starting with bug fixes^[https://forum.modular.com/t/mojo-compiler-is-open-for-open-source-contributions/3499].
+No, said Chris. Mojo reached its version 1.0 on 11 August 2026. Most features of the core language are now [stable](https://mojolang.org/docs/api-docs/stability/), which means that new versions should mostly add things and seldom break your code. One week later, on 18 August 2026 at ModCon, Modular open-sourced the Mojo compiler and its tools under the Apache 2.0 license with LLVM exceptions^[https://www.modular.com/blog/mojo-open-source]. The part that generates code for GPUs followed in October 2026, under a license of Modular's own^[https://www.modular.com/blog/max-license]. The compiler is still written in C++ and does not yet compile itself. Since September 2026, Modular also accepts contributions to it from outside, for now bug fixes and refactors^[https://github.com/modular/modular/blob/main/Mojo/docs/contributing/contribution-areas.md].
 
-That said, Mojo is still a young language. Parts of it outside the stable core,
-such as the standard library and the tooling, will keep changing.
+That said, Mojo is still a young language. Only a small part of the standard library is marked as stable so far, and new features are added with almost every release. For example, v1.2.0 added pattern matching in October 2026, and v1.3.0 added enums and unions in December 2026. This Miji follows v1.3.0.
 
-Three releases have followed v1.0. v1.1.0 (17 September 2026) removed old syntax that v1.0 had deprecated, such as `alias` and the `read` keyword. v1.2.0 (22 October 2026) added pattern matching. v1.3.0 (17 December 2026) added enums and unions, and `except` clauses for specific types of errors. This Miji follows v1.3.0.
-
-Therefore, this Miji is expected to be updated continuously over a long period
-(around five years). Many of the examples and explanations in this Miji may
-become outdated as Mojo evolves. Thank you in advance for your understanding and
-patience! If you see any errors or inaccuracies in this Miji, please feel free
-to open an issue on the
-[GitHub repository](https://github.com/forfudan/MojoMiji). Your feedback is
-greatly appreciated.
+Therefore, this Miji is expected to be updated continuously over a long period (around five years). When a new version of Mojo is released, I will try to revise the text and the examples accordingly. Still, some of the examples and explanations in this Miji may become outdated as Mojo evolves. Thank you in advance for your understanding and patience! If you see any errors or inaccuracies in this Miji, please feel free to open an issue on the [GitHub repository](https://github.com/forfudan/MojoMiji). Your feedback is greatly appreciated.
 
 Yuhao Zhu  
 First version: May 2025  
 Revision: March 2026  
 Second revision: August 2026  
+Third revision: January 2027  
 Rotterdam, the Netherlands
