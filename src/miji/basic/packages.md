@@ -194,7 +194,7 @@ from std.math import sqrt      # Correct
 from math import sqrt          # error: unable to locate module 'math'
 ```
 
-The old form without the prefix was deprecated, and it became an error in v1.0.0b2. The reason is simple. As long as `math`, `memory`, and `time` meant the standard library, you could not safely use these names for your own modules. Now you can write your own module `math.mojo`, and there is no conflict.
+The old form without the prefix was deprecated, and it became an error in v1.0.0b2. This is because, as long as `math`, `memory`, and `time` meant the standard library, you could not safely use these names for your own modules. Now you can write your own module `math.mojo`, and there is no conflict.
 
 ::: background Python made the opposite choice
 
@@ -311,7 +311,7 @@ The struct `Expense` holds one purchase, and the two functions add up a list of 
 
 ::: tip `comptime` keyword
 
-In Chapter [Structs](../basic/structs#static-methods-and-constants), we used `comptime` for a constant that belongs to a struct. At the top level of a file, it defines a constant for the whole module, and other files can import it. For example, you can define the mathematical constant pi (π) as `comptime PI = 3.14159`. The value is fixed when the program is compiled.
+In Chapter [Structs](../basic/structs#static-methods-and-constants), we used `comptime` for a constant that belongs to a struct. At the top level of a file, it defines a constant for the whole module, and other files can import it. For example, you can define the mathematical constant pi (π) as `comptime PI = 3.14159`. During compilation, the name `PI` is replaced with the value `3.14159`, so it is constant when the program runs.
 
 The keyword can also give a new name to a type, e.g., `comptime Names = List[String]`. Such a name is called a **type alias**. Some types that you already know are type aliases, e.g., `Float64`, which stands for `SIMD[DType.float64, 1]`. We will come back to this in Chapter [Compile-time programming](../advanced/comptime).
 
@@ -495,9 +495,9 @@ def main():
 
 We import the `expenses` package as a whole, and then use `expenses.total()`. We also import the module `report` from the package and use `report.total()`. Finally, we import the struct `Expense` directly from the module `expenses.expense`.
 
-However, `import expenses` alone does not give you the module `report`. If you write `expenses.report.total(january)`, you get the error `package 'expenses' has no declaration 'report'`. You need to write `import expenses.report`, or add the line `from . import report` to `__init__.mojo`.
+However, `import expenses` alone does not give you the module `report`. If you write `expenses.report.total(january)`, you get the error `package 'expenses' has no declaration 'report'`. You need to write `import expenses.report`, which also gives you `expenses` itself, or add the line `from . import report` to `__init__.mojo`.
 
-Note that this is not a lock. Every file of a package can be imported by its full name, even if `__init__.mojo` does not mention it. If a file is only for the package itself, you can put an underscore in front of its name, e.g., `_helper.mojo`. As in Python, this is a polite request to the readers of your code.
+Note that `__init__.mojo` does not hide anything. Every file of a package can be imported by its full name, even if `__init__.mojo` does not mention it. If a file is only for the package itself, you can put an underscore in front of its name, e.g., `_helper.mojo`. As in Python, other people can still import it, but they will know that they should not.
 
 ::: details Leaving `__init__.mojo` empty
 
@@ -532,7 +532,7 @@ If you have written packages in Python, you will find two small differences. In 
 
 ## Rules of the import system
 
-Mojo v1.0.0 changed how the compiler finds an import, and v1.1.0 made the rules stricter. You will not need the following three rules every day, but they help you to understand some error messages.
+Mojo v1.0.0 changed how the compiler finds an import, and v1.1.0 made the rules stricter. You will not need the following two rules every day, but they help you to understand some error messages.
 
 ### Relative imports must use `from`
 
@@ -544,23 +544,16 @@ error: relative imports must use 'from'; did you mean 'from . import report'?
 
 A module must also import its siblings explicitly. If `report.mojo` uses `expense.Expense` without the line `from . import expense`, you get `error: use of unknown declaration 'expense'`.
 
-### `import a.b` also gives you `a`
-
-Writing `import std.math` puts both `std` and `std.math` into scope. Previously
-only the full path was available, which meant `import std` followed by
-`import std.math` was an error. Both now work, and dotted imports inside a
-function body work too.
-
 ### Two imports cannot share a name
 
-Since v1.1.0, you cannot import two functions with the same name from different modules into one file. Mojo does not merge them into one overloaded function, but stops with an error:
+Since v1.1.0, you cannot import two functions with the same name from different modules into one file. In Python, the second import silently replaces the first one. Mojo neither does this nor merges them into one overloaded function. For example, suppose that the modules `m1` and `m2` of a package `pkg` both have a function `a()`. Then you get an error:
 
 ```mojo
 from pkg.m1 import a
-from pkg.m3 import a      # error: import of 'a' is ambiguous
+from pkg.m2 import a      # error: import of 'a' is ambiguous
 ```
 
-Import the modules instead, and call `m1.a()` and `m3.a()`, or rename one of them with `as`.
+Import the modules instead, and call `m1.a()` and `m2.a()`, or rename one of them with `as`.
 
 ## Test your packages
 
@@ -654,7 +647,7 @@ pixi run mojo run src/basic/packages/test_expenses.mojo --only test_same_categor
 
 ### Test that an error is raised
 
-Sometimes an error is the correct result. For example, `Int("four")` should raise an error, because Mojo does not read English. You can test this with `assert_raises`:
+Sometimes an error is the correct result. For example, `Int("four")` should raise an error, because Mojo does not read English. You can test this with `assert_raises`, which you also import from `std.testing`:
 
 ```mojo norun nocheck
 def test_not_a_number() raises:
@@ -704,7 +697,7 @@ and it builds faster, because the compiler does not have to read your source
 again.
 
 To precompile the `expenses` package, run the following command in the root
-directory of `my_first_mojo_project`:
+directory of `my-first-mojo-project`:
 
 ```bash
 pixi run mojo precompile src/basic/packages/expenses -o expenses.mojoc

@@ -22,7 +22,7 @@ This chapter covers the following topics:
 - Handle a missing file
 - Read a table from a CSV file, and write the results to another file
 
-The programs in this chapter have no Run button, because they need files on your own computer. You can find them in the example project.
+The programs in this chapter have no Run button, because they need files on your own computer. You can find them in the folder `src/basic/files` of the example project [`my-first-mojo-project`](https://github.com/forfudan/my-first-mojo-project).
 
 ## Write and read a text file
 
@@ -71,10 +71,10 @@ The two programs are nearly the same. Please run them from the root folder of th
 
 Let's look at the Mojo code:
 
-1. `open()` takes the path of the file and the **mode**. The mode `"w"` is for writing, and `"r"` is for reading. In Python, you can leave out `"r"`. In Mojo, you always have to write the mode. Otherwise, you get the error `missing required argument: 'mode'`.
-1. A lot can go wrong with a file. For example, it may not exist, or you may not be allowed to read it. Thus, `open()` may raise an error, and `main()` needs `raises`.
-1. The `with` statement closes the file at the end of the block, also when an error is raised.
-1. `write()` does not add a line break, so we write `\n` ourselves. In Mojo, it can take several values, also numbers, e.g., `file.write("coffee ", 2, "\n")`. If you prefer, `print("coffee", 2, file=file)` also works, as in Python.
+1. `open()` takes the path of the file and the **mode**. The mode is `"w"` for writing and `"r"` for reading. In Python, you can leave out `"r"`. In Mojo, however, you always have to write the mode, otherwise you get the error `missing required argument: 'mode'`.
+1. A lot can go wrong with a file. For example, it may not exist, or you may not be allowed to read it. Thus, `open()` may raise an error, which means that `main()` needs `raises`.
+1. The `with` statement closes the file at the end of the block, also when an error is raised. You can also open a file without `with`, e.g., `var f = open(path, "r")`, but then you should close it yourself with `f^.close()`. The `^` is needed because `close()` takes the file away from you, so that you cannot use it afterwards. Without it, the program does not compile.
+1. `write()` does not add a newline, so we write `\n` ourselves. In Mojo, it can take several values, also numbers, e.g., `file.write("coffee ", 2, "\n")`. If you prefer, `print("coffee", 2, file=file)` also works, as in Python.
 
 ## Modes of files
 
@@ -86,7 +86,7 @@ The following table shows the three modes that you will need:
 | `"w"` | write   | The old text is **deleted** first | A new file is created      |
 | `"a"` | write   | The new text is added at the end  | A new file is created      |
 
-There is also the mode `"rw"`, which allows both. It does not delete the old text, but writes over it from the beginning. You will rarely need it.
+There is also the mode `"rw"`, which allows both. It does not delete the old text, but writes over it from the beginning. You will rarely need it. Other modes that you may know from Python, e.g., `"r+"`, `"rb"`, or `"x"`, do not exist in Mojo and give you an error when the program runs.
 
 The mode is easy to get wrong. What happens if you open the shopping list with `"r"` and then write to it? In Python, you get an error. Let's try it in Mojo:
 
@@ -109,7 +109,7 @@ more coffee
 
 The program says that it has added tea, but there is no tea in the file, and there was no error either. This is quite unpleasant. If your text does not arrive, please check the mode first.
 
-Mojo does notice the mistake, but it only tells you if you switch on the assertions (see Section [The `assert` statement](../basic/errors#the-assert-statement)). If you run the program with `pixi run mojo run -D ASSERT=all src/basic/files/lost_text.mojo`, it stops with the message `expected amount of bytes not written`.
+The reason is that `write()` does not raise errors in Mojo. Mojo does notice the mistake, but it only tells you if you switch on the assertions (see Section [The `assert` statement](../basic/errors#the-assert-statement)). If you run the program with `pixi run mojo run -D ASSERT=all src/basic/files/lost_text.mojo`, it stops with the message `expected amount of bytes not written`.
 
 ::: warning Files - Mojo vs Python
 
@@ -117,14 +117,13 @@ The following differences are easy to miss:
 
 | You do this                           | Python                          | Mojo                                        |
 | ------------------------------------- | ------------------------------- | ------------------------------------------- |
-| open a file without a mode            | The mode is `"r"`               | Error when you compile                      |
 | write to a file opened with `"r"`     | Error                           | **No error, and the text is lost**          |
 | write to a folder that does not exist | `FileNotFoundError`             | **No error, and the folder is created**     |
 | call `write()` many times             | Python collects the small texts | Each call goes to the system, so it is slow |
 
-Because of the third row, a typing mistake in a path may go unnoticed. You will find a new folder with a funny name later.
+Because of the second row, a typing mistake in a path may go unnoticed. You will find a new folder with a funny name later.
 
-Because of the last row, build one `String` first if you have many lines, and write it once. For 200000 short lines, this was around a hundred times faster on my computer.
+Because of the last row, build one `String` first if you have many lines, and write it once. A `String` also has the method `write()`, so you can call `text.write("coffee ", 2, "\n")` in the loop, and `file.write(text)` at the end. For 200000 short lines, this is dozens of times faster.
 
 :::
 
@@ -168,11 +167,13 @@ main()
 
 :::
 
-The method `splitlines()` removes the line breaks, so we do not need `rstrip()` as in Python. The function `enumerate()` with `start=1` gives us the number of each line.
+The method `splitlines()` removes the newlines, so we do not need `rstrip()` as in Python. The function `enumerate()` with `start=1` gives us the number of each line.
 
-Note that `read()` loads the whole file into the memory. This is fine for most files. For a file of several gigabytes, however, it may be too much.
+You may wonder why we declare `var text: String` before the `with` block. A variable that you create inside the block can only be used in this block (see Section [Scope of variables](../basic/variables#scope-of-variables)). In Python, you could still use it afterwards.
 
-If a file is not text, e.g., a picture, `read()` raises an error such as `invalid UTF-8 at byte index 0`. In this case, use `read_bytes()`, which gives you a `List[UInt8]`.
+Note that `read()` loads the whole file into the memory. This is fine for most files, but it may be too much for a file of several gigabytes.
+
+If a file is not text, e.g., a picture, `read()` raises an error such as `invalid UTF-8 at byte index 0`. In this case, open it with `"r"` as before, but use `read_bytes()`, which gives you a `List[UInt8]`.
 
 ## Paths of files
 
@@ -212,7 +213,7 @@ def main():
     try:
         with open("src/basic/files/diary.txt", "r") as file:
             print(file.read())
-    except e:
+    except as e:
         print("Cannot read the diary:", e)
 ```
 
@@ -233,7 +234,9 @@ day,category,amount
 2027-01-05,coffee,5
 ```
 
-The following program uses the package `expenses` from Chapter [Modules, packages, and imports](../basic/packages). So we save it next to the package, in the folder `src/basic/packages`. It reads the file, adds up the amounts, and writes the totals into a new file:
+Please save these lines as `expenses.csv` in the folder `src/basic/packages`.
+
+The following program uses the package `expenses` from Chapter [Modules, packages, and imports](../basic/packages), so we save the program in the same folder, next to the package. It reads the file, adds up the amounts, and writes the totals into a new file:
 
 ```mojo norun
 # src/basic/packages/report_from_file.mojo
@@ -257,7 +260,7 @@ def read_expenses(path: String) raises -> List[Expense]:
             expenses.append(
                 Expense(String(cells[0]), String(cells[1]), Int(cells[2]))
             )
-        except e:
+        except as e:
             raise Error(t"{path}, line {number}: {e}")
     return expenses^
 
@@ -283,8 +286,8 @@ books,35
 Let's look at the function `read_expenses()`:
 
 1. The first line contains only the names of the columns, so we skip it with `continue`.
-1. `split(",")` cuts a line into pieces. The pieces are only views into the text, so `String(cells[0])` makes a real string for our `Expense`.
-1. Everything in a file is text. Therefore, we need `Int(cells[2])` to turn `"35"` into a number. If your amounts have cents, use `Float64` instead.
+1. `split(",")` cuts a line into pieces. The pieces are only views into the text (see Section [String, StringSpan, and StaticString](../basic/string#string-stringspan-and-staticstring)), so `String(cells[0])` copies the piece into a new `String`, which our `Expense` can own.
+1. Everything in a file is text. Therefore, we need `Int(cells[2])` to turn `"35"` into a number. If your amounts have cents, the easiest way is to write all of them in cents, e.g., `3550` for 35.50 euros. You can also use `Float64`, but then you have to change the types in the package, too, and the totals may show small rounding errors, e.g., `1.1 + 2.2` gives `3.3000000000000003`, as in Python.
 1. People make mistakes when they type. If there is an error in a line, we catch it and raise it again with the name of the file and the number of the line. This is what we learned in Section [Add context when it helps](../basic/errors#add-context-when-it-helps).
 
 Let's test the last point. If we change the third line to `2027-01-03,books,35.50`, the program stops with the following message:
@@ -295,11 +298,19 @@ Unhandled exception caught during execution: src/basic/packages/expenses.csv, li
 
 With this message, you can go directly to line 3 and correct it. Without the number, you would have to search the whole file.
 
-Your expenses now survive the end of the program, and you can write February without touching the code.
+Well done! Your expenses are now in a file. For February, you only need to change the file, and the program stays the same.
 
 ::: tip Commas inside a value
 
-Our function is very simple. If a value contains a comma itself, as in `"coffee, tea"`, `split(",")` cuts it into two pieces. Mojo does not have a module for CSV or JSON files in its standard library yet, but you can use the one of Python:
+Our function is very simple. If a value contains a comma itself, as in `"coffee, tea"`, `split(",")` cuts it into two pieces. Mojo does not have a module for CSV or JSON files in its standard library yet, but you can use the one of Python. For example, the file `src/basic/files/quotes.csv` has the following lines:
+
+```text
+day,category,amount
+2027-01-02,"coffee, tea",4
+2027-01-03,books,35
+```
+
+The quotation marks keep the comma and the two words together:
 
 ```mojo norun
 # src/basic/files/python_csv.mojo
@@ -376,9 +387,9 @@ The function `read_expenses()` would also be useful for other programs. Move it 
 
 ::: details Answer
 
-The new file of the package is as follows:
+In the example project, the answer is in the folder `src/basic/files/exercise`, with its own copy of the package. You can change your package in `src/basic/packages` directly. The new file starts as follows:
 
-```mojo
+```mojo nocheck
 # src/basic/files/exercise/expenses/file.mojo
 """Read expenses from a file."""
 
@@ -387,25 +398,9 @@ from .expense import Expense
 
 def read_expenses(path: String) raises -> List[Expense]:
     """Read one expense from each line after the header."""
-    var text: String
-    with open(path, "r") as file:
-        text = file.read()
-
-    var expenses: List[Expense] = []
-    for number, line in enumerate(text.splitlines(), start=1):
-        if number == 1:
-            continue
-        try:
-            var cells = line.split(",")
-            if len(cells) != 3:
-                raise Error("expected 3 values")
-            expenses.append(
-                Expense(String(cells[0]), String(cells[1]), Int(cells[2]))
-            )
-        except e:
-            raise Error(t"{path}, line {number}: {e}")
-    return expenses^
 ```
+
+The function itself does not change. Only the import is new, because the file is now inside the package.
 
 The file `__init__.mojo` needs one more line:
 
