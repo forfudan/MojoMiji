@@ -32,7 +32,7 @@ python3 tools/check_code.py
 The **Run** button sends a small copy of decimo's `BigInt` with the programs that need it. Make it again when there is a new version of decimo:
 
 ```bash
-python3 tools/decimo_core.py <folder of decimo>
+python3 tools/decimo_core.py <folder with a release of decimo>
 ```
 
 ## License

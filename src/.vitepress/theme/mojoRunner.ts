@@ -195,7 +195,7 @@ export async function runProgram(
     buildStderr,
     network: null,
     // Godbolt gives a long-running program about twenty seconds, then kills it.
-    killed: /processing time exceeded|SIGKILL/.test(`${stdout}\n${stderr}`),
+    killed: /processing time exceeded|execution timed out|SIGKILL/.test(`${stdout}\n${stderr}`),
   }
 }
 
@@ -538,15 +538,19 @@ async function handleRun(button: HTMLElement): Promise<void> {
   try {
     const result = await runProgram(lang, source, controller.signal)
     if (!panel.isConnected) return
-    cache.set(key, result)
+    // After a network error or a timeout, the next click should try again.
+    if (!result.network) cache.set(key, result)
     const seconds = `${((performance.now() - started) / 1000).toFixed(1)} s`
     shown.set(block, { result, seconds })
     render(panel, result, seconds)
   } catch {
     // Aborted by the reader. Nothing to report.
   } finally {
-    running.delete(block)
-    button.removeAttribute("data-busy")
+    // The reader may have stopped this run and started another one already.
+    if (running.get(block) === controller) {
+      running.delete(block)
+      button.removeAttribute("data-busy")
+    }
   }
 }
 

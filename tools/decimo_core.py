@@ -26,7 +26,7 @@ __divmod__ __neg__ __pos__ __abs__ __bool__ __int__ __eq__ __ne__ __lt__ __le__
 __gt__ __ge__ __iadd__ __isub__ __imul__ __ifloordiv__ __imod__ __radd__
 __rsub__ __rmul__ __rfloordiv__ __rmod__ __lshift__ __rshift__ write_to
 write_repr_to copy truncate_divide truncate_modulo number_of_digits is_zero
-is_negative zero one from_string""".split()
+is_negative zero one from_string BInt""".split()
 
 # Functions that mention these are left out.
 DROP = re.compile(

@@ -1,5 +1,5 @@
 # Used by decimo_core.py: the small and the full decimo must print the same.
-from decimo import BigInt
+from decimo import BigInt, BInt
 
 
 def show(a: BigInt, b: BigInt) raises:
@@ -31,7 +31,7 @@ def main() raises:
     var s = String(BigInt(3) ** 9000)
     print(BigInt(s) == BigInt(3) ** 9000, BigInt("-42"), BigInt("1000"))
     print(Int(BigInt(-99)), BigInt(2) ** BigInt(100), BigInt(5).is_zero())
-    print(BigInt(0) == 0, BigInt(1) << 70, (BigInt(1) << 70) >> 65, BigInt.zero(), BigInt.one())
+    print(BigInt(0) == 0, BigInt(1) << 70, (BigInt(1) << 70) >> 65, BigInt.zero(), BInt.one())
     var items: List[BigInt] = [BigInt(1), BigInt(2)]
     print(items[1] * items[1], String(items[0]))
     try:

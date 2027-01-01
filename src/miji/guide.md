@@ -9,7 +9,7 @@ The chapters of this Miji are ordered from easy to hard, so you can simply read 
 
 ## You know Python, but no compiled language
 
-Read [Part I](./start/start), [Part II](./move/move), and [Part III](./basic/basic) in order. Many topics will look familiar, so you can quickly scan the sections that you already know from Python and pay attention to the tables and to the yellow and red boxes, which point out the differences. However, take your time for [Variables](./basic/variables) and [Copy and move](./basic/copy), because this is where Mojo starts to differ from Python.
+Read [Part I](./start/start), [Part II](./move/move), and [Part III](./basic/basic) in order. Many topics will look familiar, so you can quickly scan the sections that you already know from Python and pay attention to the tables and the colored boxes, which point out the differences. However, take your time for [Variables](./basic/variables) and [Copy and move](./basic/copy), because this is where Mojo starts to differ from Python.
 
 Then, read [Ownership](./advanced/ownership), which explains why Mojo behaves in this way. The other chapters of Part IV can wait until you need them.
 
