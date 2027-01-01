@@ -5,6 +5,10 @@ title: "Dictionaries, sets, and tuples in Mojo"
 
 # Dictionaries, sets, and tuples
 
+> If one seeks me in forms, if one seeks me in sounds, he practices a deviant way, and cannot see the Tathagata.  
+> 若以色見我，以音聲求我，是人行邪道，不能見如來。  
+> -- *Jin-Gang Jing 金剛經 (The Diamond Sutra)*, translated by the Buddhist Text Translation Society
+
 In Chapter [Composite data types](../basic/composite), we met lists and arrays, which keep their elements in a row and number them from `0`. This is not always what we need. Sometimes we want to look up a value by a name instead of a number, to know whether we have already seen something, or to keep a few values of different types together. Python has `dict`, `set`, and `tuple` for these jobs, and Mojo has `Dict`, `Set`, and `Tuple`. If you use them in Python every day, you will soon feel at home in this chapter.
 
 The following table helps you to choose:
