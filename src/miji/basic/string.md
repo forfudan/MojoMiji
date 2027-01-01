@@ -282,7 +282,7 @@ def main():
     var ptr2 = s2._ptr_or_data  # Unsafe pointer to the string
 
     print(s1)
-    print("My meta data is store at the address", String(ImmPointer(to=s1)))
+    print("My metadata is stored at the address", String(ImmPointer(to=s1)))
     print("My first letter is stored at the address ", ptr1)
     for i in range(66):
         # Print each character of the string literal unsafely
@@ -290,7 +290,7 @@ def main():
     print()
     print("=" * 80)
     print(s2)
-    print("My meta data is stored at the address", String(Pointer(to=s2)))
+    print("My metadata is stored at the address", String(Pointer(to=s2)))
     print("My first letter is stored at the address", ptr2)
     for i in range(51):
         # Print each character of the string unsafely
@@ -299,12 +299,12 @@ def main():
 
 ```output mojo
 I am of the string literal type with the type name `StringLiteral`
-My meta data is store at the address 0x16f200408
+My metadata is stored at the address 0x16f200408
 My first letter is stored at the address  0x3100040b0
 I   a m   o f   t h e   s t r i n g   l i t e r a l   t y p e   w i t h   t h e   t y p e   n a m e   ` S t r i n g L i t e r a l `
 ================================================================================
 I am of the string type with the type name `String`
-My meta data is stored at the address 0x16f200390
+My metadata is stored at the address 0x16f200390
 My first letter is stored at the address 0x310004030
 I   a m   o f   t h e   s t r i n g   t y p e   w i t h   t h e   t y p e   n a m e   ` S t r i n g `
 ```

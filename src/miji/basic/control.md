@@ -868,8 +868,7 @@ Let's break down the Mojo code and see how it works in Mojo internally:
     1. Start the iteration until all elements of the list are iterated over.
 1. `total += number` adds the value of `number` to the `total` variable in each
    iteration.
-1. The variable `number` is destroyed after the for loop ends, and the iterator
-   in the background is also destroyed.
+1. After the for loop ends, the name `number` can no longer be used. It is only a reference, so nothing is destroyed with it. The iterator in the background is destroyed.
 1. `print("The sum of all items = ", total)` prints the final value of `total`,
    which is `16.5`.
 

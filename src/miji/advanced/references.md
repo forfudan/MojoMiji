@@ -46,7 +46,7 @@ Since it is not a new type, it is therefore, sharing the same behaviors of the o
 
 For example, if you pass `a: Int` into function `def copyit(imm some: Int)`, then `some` is an immutable reference (alias) of `a` and behave exactly as `a`. The code `b = some.copy()` within the function would call `a`'s `copy()` method. To print the value, you can simply use `print(some)` without any de-referencing operator.
 
-If you want to use a Rust-type reference, e.g., `&Type`, you should use the `Pointer` type, which is a safe pointer that will not be null or dangling. Then, you need to always dereference it to access the value. The following code illustrates how to achieve similar functionality to the "Rust-type reference" in Mojo.
+If you want to use a Rust-style reference, e.g., `&Type`, you should use the `Pointer` type, which is a safe pointer that will not be null or dangling. Then, you need to always dereference it to access the value. The following code illustrates how to achieve similar functionality to the "Rust-style reference" in Mojo.
 
 ::: code-group
 
@@ -560,7 +560,7 @@ def main():
     print(elem)     # `elem` may now point at memory that was freed.
 ```
 
-A `List` keeps its elements in one block of memory on the heap. When it runs out of capacity, `append()` asks for a **bigger block**, copies the elements over, and frees the old one. Any reference into the old block now points at memory that was already freed. In Chapter [Ownership](../advanced/ownership.md) we called this a dangling reference.
+A `List` keeps its elements in one block of memory on the heap. When it runs out of capacity, `append()` asks for a **bigger block**, copies the elements over, and frees the old one. Any reference into the old block now points at memory that was already freed. This is called a **dangling reference**. It is the same problem as the dangling pointer in Chapter [Ownership](../advanced/ownership.md).
 
 Before v1.0.0, the reference `elem` was tied to the origin of the *whole list*, and the whole list was still valid after `append()`, so the compiler did not report an error. The program compiled and read freed memory.
 

@@ -101,7 +101,7 @@ Do you know that you can verify the memory layout of a struct by using the
 Are you aware that your coding style is influenced by the syntax of the
 programming language you use?
 
-[You can be still safe without knowing the ownership model](../advanced/ownership.md):
+[You can still be safe without knowing the ownership model](../advanced/ownership.md):
 Do you know that you can still be safe without understanding the ownership
 model? But this does not apply if you begin to dive into the ocean of unsafe
 Mojo.
