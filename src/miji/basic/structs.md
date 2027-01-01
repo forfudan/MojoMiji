@@ -709,7 +709,7 @@ yourself.
 
 ## Methods that change the struct
 
-The methods of `Complex` only read the two numbers and return a new one. However, many structs have to change their own fields. Let's go back to the library that we visited in Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Composite data types, and write a struct for a book. It should remember its title, whether it is lent at the moment, and how many times it has been lent. In Python, you would simply write `self.times_lent += 1` in a method. Let's try the same in Mojo:
+The methods of `Complex` only read the two numbers and return a new one. However, many structs have to change their own fields. Let's go back to the library that we visited in Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Composite data types, and write a struct for a book. When I was a librarian in high school, the loans were already kept in a computer, and a book usually had a barcode on its last page. However, some of the books still had an old paper pocket, with a card that recorded their past loans. Our struct is like one of these old books: it carries its own record. Thus, if we lend it, we have to write something into the book itself. It should remember its title, whether it is lent at the moment, and how many times it has been lent. In Python, you would simply write `self.times_lent += 1` in a method. Let's try the same in Mojo:
 
 ```mojo fails
 # src/basic/structs/book_errors.mojo
