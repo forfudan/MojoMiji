@@ -107,7 +107,7 @@ That said, Mojo is still a young language. Only a small part of the standard lib
 
 Therefore, this Miji is expected to be updated continuously over a long period (around five years). When a new version of Mojo is released, I will try to revise the text and the examples accordingly. Still, some of the examples and explanations in this Miji may become outdated as Mojo evolves. Thank you in advance for your understanding and patience! If you see any errors or inaccuracies in this Miji, please feel free to open an issue on the [GitHub repository](https://github.com/forfudan/MojoMiji). Your feedback is greatly appreciated.
 
-Yuhao Zhu  
+Yuhao Zhu (朱宇浩)  
 First version: May 2025  
 Revision: March 2026  
 Second revision: August 2026  
