@@ -634,7 +634,7 @@ def main() raises:
 
     print("Array a (5x2):\n", a, end="\n\n", sep="")
     print("Array b (2x5):\n", b, end="\n\n", sep="")
-    print("Result of a @ b:\n", a_mul_b, end="\n\n", sep="")
+    print("Result of np.matmul(a, b):\n", a_mul_b, end="\n\n", sep="")
 ```
 
 ```python norun
@@ -651,7 +651,7 @@ def main():
 
     print("Array a (5x2):\n", a, end="\n\n", sep="")
     print("Array b (2x5):\n", b, end="\n\n", sep="")
-    print("Result of a @ b:\n", a_mul_b, end="\n\n", sep="")
+    print("Result of np.matmul(a, b):\n", a_mul_b, end="\n\n", sep="")
 
 
 main()
@@ -673,7 +673,7 @@ Array b (2x5):
 [[ 1.  2.  3.  4.  5.]
  [ 6.  7.  8.  9. 10.]]
 
-Result of a @ b:
+Result of np.matmul(a, b):
 [[ 13.  16.  19.  22.  25.]
  [ 27.  34.  41.  48.  55.]
  [ 41.  52.  63.  74.  85.]
@@ -681,7 +681,7 @@ Result of a @ b:
  [ 69.  88. 107. 126. 145.]]
 ```
 
-It is something exiting to see that we can use Python's powerful libraries in
+It is exciting to see that we can use Python's powerful libraries in
 our Mojo code. This allows us to leverage the rich ecosystem of Python libraries
 and tools while still enjoying the performance benefits of Mojo. What's more,
 you never need to worry that your knowledge about Python will be wasted when you

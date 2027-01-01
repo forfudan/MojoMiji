@@ -673,7 +673,7 @@ pb -> hb : valid after the transfer
 
 When you copy a value, you are creating a new value that is equal but
 independent of the original value, and then let `b` to own this new value. After
-the copy, `a` will still be valid and can be used as before.If you change the
+the copy, `a` will still be valid and can be used as before. If you change the
 value of `a`, it will not affect the value of `b`, and vice versa. In other
 words, copying is to create an **isolated status**.
 
@@ -796,10 +796,7 @@ you want to transfer the ownership of a value, you have to explicitly use the
 
 This design pattern has the following concerns and advantages:
 
-1. **Pythonic**: The default behavior of `=` operator is to copy the value,
-   which is more Pythonic. After doing `var b = a`, you can still use `a` as
-   before. This is more intuitive for Python users. In Rust, `var b = a` will
-   make `a` invalid and you cannot use it anymore.
+1. **Familiar to Python users**: After doing `var b = a`, you can still use `a` as before, as in Python. This works for types that can be copied with `=`, such as `Int` and `String`. For a `List`, you have to write `a.copy()`. Note that the reason is different: in Python, `=` does not copy the value, but lets both names refer to the same object. In Rust, `let b = a` makes `a` invalid for types such as `String`, and you cannot use it anymore.
 1. **Efficient for small structs**: For small structs located on the stack,
    copying the value is not that expensive. The transfer of ownership is needed
    mainly for large structs with data located on the heap.
@@ -821,7 +818,7 @@ Many people are not aware that their coding behavior is largely shaped or
 influenced by the syntax of the programming language they use.
 
 For example, in Rust, the default behavior of `=` operator is to transfer the
-ownership of a value, after which the variable become invalid. In order not to
+ownership of a value (except for simple types, such as integers, which are copied), after which the variable becomes invalid. In order not to
 lose the variable, you tend to use safe pointers (Rust-type references) more,
 e.g., `let b = &a` or `let b = &mut a`, even for some small structs. The more
 you use pointers, the more you encounter compilation errors due to lifetime
@@ -830,7 +827,7 @@ destroyed).
 
 In Mojo, the default behavior of `=` operator is to copy the value, which is
 safe and simple. You do not need to use safe pointers because they are also more
-verbose compared to Rust, e.g., `var b = Pointer(to=a)`. Since most of the the
+verbose compared to Rust, e.g., `var b = Pointer(to=a)`. Since most of the
 values are copied by default, you encounter less compilation errors due to
 ownership issues. However, you may unconsciously make a lot of copies of big
 objects that are not necessary, which leads to performance issues.
@@ -1157,7 +1154,7 @@ error: use of unknown declaration 'b'
                  ^
 ```
 
-This is because the the lifetime of the variable `b` ends after the `if` block
+This is because the lifetime of the variable `b` ends after the `if` block
 is finished. The Mojo compiler automatically destroys the variable `b` and the
 value it owns. If you try to use `b` after the `if` block, the Mojo compiler
 will raise an error.
@@ -1357,7 +1354,7 @@ Thus, the governor decided to add one item to the rules and restart the work:
 1. Every worker is assigned and owns a notebook.
 1. Every worker can modify the texts on notebooks.
 1. Every worker returns the notebook when he leaves the island.
-1. (new) A worker can assess to another notebook if he knows the the location of
+1. (new) A worker can assess to another notebook if he knows the location of
    that notebook.
 
 :::
@@ -1395,9 +1392,9 @@ they need special permission.
 1. Every worker is assigned and owns a notebook.
 1. (changed) Every worker can modify the texts on their own notebook.
 1. Every worker returns the notebook when he leaves the island.
-1. A worker can read another notebook if he knows the the location of that
+1. A worker can read another notebook if he knows the location of that
    notebook.
-1. A worker can write on another notebook if he knows the the location of that
+1. A worker can write on another notebook if he knows the location of that
    notebook and has a special permission.
 
 :::

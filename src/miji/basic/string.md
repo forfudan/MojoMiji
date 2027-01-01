@@ -32,26 +32,26 @@ The following table summarizes the differences between `String` in Mojo and
 they may not be available in the current version. This table is also referred in
 Chapter [Differences between Python and Mojo](../move/different#string).
 
-| Functionality                           | Python string                         | Mojo string                                                      |
-| --------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- |
-| Type of string literals                 | `str`                                 | `StringLiteral`                                                  |
-| String literal auto converted to string | Yes                                   | Yes                                                              |
-| Constructed string from string literals | Just write it, it is already a `str`  | Use `String()` constructor                                       |
-| Use string methods on string literals   | Yes, a string literal is a `str`      | Yes, string literals are materialized into `String`              |
-| Non-owning view into a string           | N.A.                                  | `StringSpan`, and `StaticString` for constants                   |
-| Print string with `print()`             | Yes                                   | Yes                                                              |
-| Format string with `format()`           | Yes, use `{}`                         | Yes, use `{}`                                                    |
-| Named fields in `format()`              | Supported, e.g., `{name}`             | Not supported (yet)                                              |
-| formatted values                        | Supported, e.g., `{:0.2f}`, `{:0.3%}` | Not supported (yet)                                              |
-| f-strings                               | Supported, e.g., `f"{name}"`          | Not supported, but there are t-strings, e.g., `t"{name}"`        |
-| Iteration over characters               | Yes, use `for i in s:` directly       | Yes, use `for i in s:` directly                                  |
-| What one iteration step gives you       | One code point                        | One grapheme cluster                                             |
-| Iteration over bytes and code points    | Needs manual encoding or `ord()`      | Yes, use `s.bytes()` and `s.codepoints()`                        |
-| Length of a string                      | `len(s)`, counted in code points      | `s.byte_length()`, `s.count_codepoints()`, `s.count_graphemes()` |
-| UTF8-assured indexing and slicing       | Yes, use `s[i]` or `s[i:j]` directly  | Yes, but you must say which unit, e.g., `s[codepoint=i]`         |
-| Copy                                    | Not needed (strings are immutable)    | `s2 = s1` or `s2 = s1.copy()`                                    |
-| Reference                               | `s2 = s1`                             | `ref` keyword                                                    |
-| Transfer ownership                      | N.A.                                  | `^` operator                                                     |
+| Functionality                           | Python string                         | Mojo string                                                                          |
+| --------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------ |
+| Type of string literals                 | `str`                                 | `StringLiteral`                                                                      |
+| String literal auto converted to string | Not needed, it is already a `str`     | Yes                                                                                  |
+| Constructed string from string literals | Just write it, it is already a `str`  | Just write it, e.g., `var s = "Hello"`, or use `String()`                            |
+| Use string methods on string literals   | Yes, a string literal is a `str`      | Most of them. For others, e.g., `replace()`, write `String("...")`                   |
+| Non-owning view into a string           | N.A.                                  | `StringSpan`, and `StaticString` for constants                                       |
+| Print string with `print()`             | Yes                                   | Yes                                                                                  |
+| Format string with `format()`           | Yes, use `{}`                         | Yes, use `{}`                                                                        |
+| Named fields in `format()`              | Supported, e.g., `{name}`             | Not supported (yet)                                                                  |
+| formatted values                        | Supported, e.g., `{:0.2f}`, `{:0.3%}` | Not supported (yet)                                                                  |
+| f-strings                               | Supported, e.g., `f"{name}"`          | Not supported, but there are t-strings, e.g., `t"{name}"`                            |
+| Iteration over characters               | Yes, use `for i in s:` directly       | Yes, use `for i in s:` directly                                                      |
+| What one iteration step gives you       | One code point                        | One grapheme cluster                                                                 |
+| Iteration over bytes and code points    | Needs manual encoding or `ord()`      | Yes, use `s.bytes()` and `s.codepoints()`                                            |
+| Length of a string                      | `len(s)`, counted in code points      | `s.byte_length()`, `s.count_codepoints()`, or `s.count_graphemes()`, and no `len(s)` |
+| UTF8-assured indexing and slicing       | Yes, use `s[i]` or `s[i:j]` directly  | Yes, but you must say which unit, e.g., `s[codepoint=i]`                             |
+| Copy                                    | Not needed (strings are immutable)    | `s2 = s1` or `s2 = s1.copy()`                                                        |
+| Reference                               | `s2 = s1`                             | `ref` keyword                                                                        |
+| Transfer ownership                      | N.A.                                  | `^` operator                                                                         |
 
 ## String construction
 
@@ -145,7 +145,7 @@ reserve some memory, copy the letters into it, and remember where they are. That
 would be a shame, because the letters are already sitting in your compiled
 program, and copying them again buys you nothing.
 
-I don' do that, says Mojo. When a string literal is materialized into a
+I don't do that, says Mojo. When a string literal is materialized into a
 `String`, the `String` simply
 **remembers where, in the memory, the letters already are**. No memory is
 reserved and no letter is copied. The `String` only makes a copy of the letters
@@ -317,8 +317,7 @@ sentences. If you later want to use some string-specific methods, such as
 `format()`, you can simply wrap the string literal with the `String()`
 constructor to convert it to a `String` instance.
 
-After Mojo v25.5, this distinction is no longer relevant, as all string literals
-are automatically converted to `String` instances at run time.
+Since Mojo v25.5, a variable such as `var s = "Hello"` is a `String`, so you rarely meet this distinction. You only see it when you call a method directly on a literal. For example, `"abc".replace("a", "b")` is an error, because `StringLiteral` does not have all the methods of `String`. In this case, put the literal in a variable first, or write `String("abc")`.
 
 :::
 
@@ -525,8 +524,7 @@ Today is 1 January 2023
 
 ::: tip When does `format()` need a `raises`?
 
-You may have noticed that the example above does not need `def main() raises:`,
-even though `format()` is a function that can fail. The reason is worth knowing.
+You may have noticed that the example above is marked with `def main() raises:`. However, not every call of `format()` needs it. The reason is worth knowing.
 
 When you call `format()` on a **string literal**, as in `"{} apples".format(3)`,
 the compiler can read the format string during compilation, check that the curly
@@ -682,7 +680,7 @@ This is the reason why Mojo chose t-strings over f-strings. An f-string always
 builds a new string, even when you are going to throw it away one line later. A
 t-string lets you skip that work when you do not need it.
 
-Python 3.14 also has t-strings, with the same prefix. Be careful: a t-string in Python is a `Template` object that you process yourself, and `print()` does not show the text. A t-string in Mojo can be printed directly, so you can use it like an f-string in Python.
+Python 3.14 also has t-strings, with the same prefix. Be careful: a t-string in Python is a `Template` object that you process yourself, and `print()` does not show the text. A t-string in Mojo can be printed directly, like an f-string in Python. However, it is not yet a `String`. If you need a `String`, e.g., to pass it to a function or to call `upper()` on it, write `String(t"...")`.
 
 ::: warning You still cannot specify formatting styles
 

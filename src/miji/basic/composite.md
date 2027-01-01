@@ -635,15 +635,13 @@ main()
 
 :::
 
-The output is still `1 2 3 4 5`, which is the original list. In Python, `i` is a name bound to the element, not a copy of it. However, `i = i + 1` does not change the element: it creates a new integer and binds the name `i` to it. The list still refers to the old one. If the elements were lists, `i.append(0)` would change them in place.
+The output is still `1 2 3 4 5`, which is the original list. In Python, `i` is a name bound to the element, not a copy of it. However, `i = i + 1` does not change the element: it computes another integer and binds the name `i` to it. The list still refers to the same elements as before. If the elements were lists, `i.append(0)` would change them in place.
 
 ---
 
-Returning a reference instead of a copy of the value makes Mojo's iteration more
-memory-efficient. Imagine that you want to read a list of books in a library.
-You can either:
+Neither Python nor Mojo copies the elements when you loop over a list, and this saves memory. To see why, imagine that you want to read a list of books in a library. You can either:
 
-- Ask the administrator to copy these books and give your the copies.
+- Ask the administrator to copy these books and give you the copies.
 - Ask the administrator to give you the locations of these books, and you go to
   the corresponding shelves to read them.
 
@@ -651,7 +649,7 @@ In the first case, you will have to pay for the cost of copying the books and
 you have to wait for the copies to be made. In the second case, you can read the
 books directly without any extra cost.
 
-The same applies to when you want to write something new into the books. In Mojo, you can directly modify the book on the shelf without copying it. This is more efficient in terms of memory usage and performance.
+The same applies to when you want to write something new into the books. In Mojo, you can modify the book directly on the shelf with `ref`, even if it is a number. In Python, the loop variable only lets you do this if the book is a mutable object, such as a list. To replace a number, you need its index, e.g., `my_list[0] = 2`.
 
 As a Pythonista, I always try to avoid using iteration in Python because it is
 too slow. Some third-party libraries, such as NumPy, provide optimized functions

@@ -117,19 +117,19 @@ To illustrate, the following is the general syntax of a function declaration in
 Mojo.
 
 ```mojo
-def function_name[parameter1: Type1, parameter2: Type2, ...](argmuent1, argument2, ...) raises -> ReturnType:
+def function_name[parameter1: Type1, parameter2: Type2, ...](argument1, argument2, ...) raises -> ReturnType:
     ...
     return
 ```
 
 Note that there is something wrapped within square brackets `[]`. This is
-something related to parametrization. Python 3.12 added a similar syntax, `def f[T](x: T)`, but only for type checkers. In Mojo, the compiler uses it, and a parameter can also be a value. We will
+something related to parametrization. Python 3.12 added a similar syntax, `def f[T](x: T)`, but only for type checkers. In Mojo, the compiler itself uses what is in the brackets. A name in the brackets can stand for a type, as in Python, or for a value, e.g., a number. You always have to write what it is after a colon, e.g., `[n: Int]`. We will
 cover it in Chapter [Parametrization](../advanced/parameterization.md) as an
 advanced topic. For now, we can safely ignore it. So the following is a
 simplified version of the function declaration syntax:
 
 ```mojo
-def function_name(argmuent1, argument2, ...) raises -> ReturnType:
+def function_name(argument1, argument2, ...) raises -> ReturnType:
     ...
     return
 ```

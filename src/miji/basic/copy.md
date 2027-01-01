@@ -765,7 +765,7 @@ This is because both `lst1` and `lst2` are referring to the same list object in
 the memory. Let's see what Python does when you run the code above:
 
 1. `lst1 = [1, 2, 3]`: Create a new list object in the memory with the value
-   `[1, 2, 3]` and type `list[int]`. Put a sticker with the name `lst1` onto the
+   `[1, 2, 3]` and type `list`. Put a sticker with the name `lst1` onto the
    object.
 1. `lst2 = lst1`: Find the object with the name `lst1` in the memory. Put
    another sticker with the name `lst2` onto the same object.

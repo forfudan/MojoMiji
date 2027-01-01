@@ -195,7 +195,7 @@ for the corresponding types. We will discuss this in detail in Chapter
 Identifiers are names used to identify variables, functions, structs, classes,
 etc.
 
-Mojo has almost the same rules for identifiers as Python does. The main difference is that Python also accepts letters of other scripts, such as `é` or `名`, while Mojo only accepts ASCII letters. To be more specific, Mojo has the following rules on identifiers:
+Mojo has almost the same rules for identifiers as Python does. The main difference is that Python also accepts letters outside ASCII, such as `é` or `名`, while Mojo only accepts ASCII letters. To be more specific, Mojo has the following rules on identifiers:
 
 - Identifiers must consist of letters (both uppercase and lowercase), digits, and underscores (`_`), e.g., `my_variable`, `MyVariable`, `my_variable_1`, `_temp_variable`, etc.
 - Identifiers cannot start with a digit, e.g., `1st_variable` is not a valid
@@ -486,7 +486,7 @@ operations, and more.
 In Python, we have arithmetic operators (`+`, `-`, `*`, `/`, `%`, `**`),
 comparison operators (`==`, `!=`, `<`, `>`, `<=`, `>=`), logical operators
 (`and`, `or`, `not`), bitwise operators (`&`, `|`, `^`, `~`), and assignment
-operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integers: it gives an integer in Mojo, not a float (see the box in Chapter [Operators](../basic/operators)). Moreover, the **operator precedence and associativity** are also the same in both languages.
+operators (`=`, `+=`, `-=`, etc.). In Mojo, we have **almost the same operators** as in Python, and most of them have the same meaning. The big exception is `/` between two integer variables: if `a` is `7` and `b` is `2`, then `a / b` is `3` in Mojo, not `3.5` (see the box in Chapter [Operators](../basic/operators)). Moreover, the **operator precedence and associativity** are also the same in both languages.
 
 Another important feature of operators in Python is the **chained comparison**.
 This means that you can chain multiple comparison operators together, such as
@@ -536,7 +536,7 @@ and then conduct the operation.
 
 You see, dunder methods allow you to use the same function `print()` to print different objects, each in its own way. If you create a new class `Human`, you do not need to modify the system function `print()` in order to get it printed nicely, but just add a `__str__()` method in the class `Human`.
 
-Mojo also inherits this feature. You can use system functions like `print()`, `len()`, `abs()`, etc., on your own structs by defining the corresponding dunder methods. One name differs: where Python uses `__str__()` for printing, Mojo uses a method called `write_to()`, which serves both `print()` and `String()`. Moreover, this is also related to the concept "trait". A type that conforms to a trait guarantees that it implements all of the features of the trait. We will discuss this in detail as an advanced topic in Chapter [Generic and traits](../advanced/generic.md).
+Mojo also inherits this feature. You can use system functions like `print()`, `len()`, `abs()`, etc., on your own structs by defining the corresponding dunder methods. One name differs: where Python uses `__str__()` for printing, Mojo uses a method called `write_to()`, which serves both `print()` and `String()`. Moreover, this is also related to the concept "trait". A type that conforms to a trait guarantees that it implements all of the features of the trait. Unlike in Python, defining the method is often not enough: the struct also has to name the trait, e.g., `Writable` for `print()` and `Sized` for `len()`. You write it as `struct Human(Writable):`. We will discuss traits in detail as an advanced topic in Chapter [Generic and traits](../advanced/generic.md).
 
 ## Modules, packages, and imports
 

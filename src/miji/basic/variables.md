@@ -219,7 +219,7 @@ In Python, a variable is a **name** that refers to an object in memory. The
 object itself contains the type information and the value. The memory layout and
 the location of the object are not directly accessible, but are abstracted away
 from the user. Each object has a unique identifier (which can be obtained using
-the built-in `id()` function). In CPython, this number happens to be the memory address of the object, but this is a detail of the implementation, and you cannot use it to read or change the memory.
+the built-in `id()` function). In CPython, this number happens to be the memory address of the object, but this is a detail of the implementation. You normally use it only to tell objects apart, not to read or change the memory.
 
 Thus, the conceptual model of a variable in Python can be simplified as the
 following system:
@@ -245,7 +245,7 @@ At a glance, this quaternary system is very similar to that of Mojo's variable,
 except for that the "address" in Mojo is replaced by "unique ID".
 
 However, in Python, the **type**, **value**, and **unique ID** are so tightly
-coupled together as an object that they **cannot** be separated. Assigning to a name never touches the object: it only changes the relationship between the name and the object. To change the value of an object, you need a method or an item assignment, e.g., `a.append(1)` or `a[0] = 1`, and the object must be mutable. You **cannot** even destroy an object manually.
+coupled together as an object that they **cannot** be separated. Assigning to a name, e.g., `a = 2`, never touches the object: it only changes the relationship between the name and the object. To change the value of an object, you go through the object itself, e.g., `a.append(1)`, `a[0] = 1`, or `a.age = 5`, and the object must be mutable. Be careful with `a += [1]`: it looks like an assignment to a name, but it changes a list in place. You **cannot** even destroy an object manually.
 
 The fact that Python's object is a well-encapsulated black box is the key to
 understand the **fundamental** difference between the behavior of Python
@@ -382,9 +382,7 @@ What do we learn from this example?
 1. The objects themselves are hidden from us. We do not need to know where they
    are stored in memory, how much space they occupy, or how they are represented
    in binary format.
-1. Change the value of a variable (re-assignment) does not necessarily change
-   the object itself. It may create a new object and change the label to refer
-   to the new object.
+1. Re-assigning a variable, e.g., `a = 2`, never changes the old object. It moves the label to another object, which may be a new one.
 1. `del` statement only removes the label from the object but does not delete
    the object itself. The object will be automatically deleted by Python's
    garbage collector when there are no more labels stuck onto it.
@@ -445,7 +443,7 @@ elaborate these differences in details later in this Miji.
 Identifiers are names used to identify variables, functions, structs, classes,
 etc.
 
-Mojo has almost the same rules for identifiers as Python does. The main difference is that Python also accepts letters of other scripts, such as `é` or `名`, while Mojo only accepts ASCII letters. To be more specific, Mojo has the following rules on identifiers:
+Mojo has almost the same rules for identifiers as Python does. The main difference is that Python also accepts letters outside ASCII, such as `é` or `名`, while Mojo only accepts ASCII letters. To be more specific, Mojo has the following rules on identifiers:
 
 - Identifiers must consist of letters (both uppercase and lowercase), digits,
   and underscores (`_`), e.g, `my_variable`, `MyVariable`, `my_variable_1`,
@@ -483,7 +481,7 @@ achieving polymorphism.
 
 ## Create variables
 
-Now we look into how to create a variable in Mojo with help of the the
+Now we look into how to create a variable in Mojo with help of the
 conceptual model and the figure introduced above.
 
 ### Declare and initialize variables
@@ -675,7 +673,7 @@ error: invalid redefinition of 'a'
 
 :::::: info Variable shadowing
 
-Though not possible in Mojo, redefining a variable with the same name (even with
+Though not possible in the same scope in Mojo, redefining a variable with the same name (even with
 a different type) is allowed in some other languages. In Rust, this is called **variable shadowing**: the second `a` is a new variable that hides the first one. Python does something that looks similar: the name `a` is simply bound to a new object. For example, the following code is legal in the two languages:
 
 ::: code-group
@@ -697,7 +695,7 @@ main()
 
 :::
 
-But in Mojo, it is not allowed. I find this a good design choice, as it helps to
+But in Mojo, it is not allowed in the same scope. I find this a good design choice, as it helps to
 avoid confusion and potential bugs caused by variable shadowing. If you want to
 change the type of a variable, please instead use a different name for the new
 variable.
