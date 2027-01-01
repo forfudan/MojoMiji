@@ -142,7 +142,7 @@ Once you use these operations, the mistakes that the previous chapters protected
 1. **Out of bounds.** We have seen this in the example above: a `List` knows its own length, but a pointer to its elements does not. A write is worse than a read, because it can change the value of another variable.
 1. **Dangling pointer.** The value is destroyed, but the pointer still holds the address. Reading it is also called **use after free**.
 1. **Reallocation.** When a list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer that you took before the `append()` still points at the old block.
-1. **Wrong type.** `unsafe_bitcast[U]()` reads the same bytes as a value of the type `U`. Mojo does not check whether these bytes really are a `U`, so you have to know it yourself. In a folded box of Chapter [Structs](../basic/structs#memory-layout-of-struct), we read the fields of `Human` in this way, and it worked only because we knew the type and the position of each field.
+1. **Wrong type.** `unsafe_bitcast[U]()` reads the same bytes as a value of the type `U`. Mojo does not check whether these bytes really are a `U`, so you have to know it yourself. In a collapsed box of Chapter [Structs](../basic/structs#memory-layout-of-struct), we read the fields of `Human` in this way, and it worked only because we knew the type and the position of each field.
 1. **Aliasing.** Two pointers hold the address of the same value, but the code assumes that there are two different values.
 
 Whether the compiler can help you depends on the origin. The following table shows what it reports as long as the origin is tracked. Once you throw the origin away, it reports none of the five.
