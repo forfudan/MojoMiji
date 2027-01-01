@@ -30,7 +30,7 @@ corresponding types in Python:
 | ----------- | ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------ |
 | `int`       | `Int`              | [Integer](#integers)                         | Integers in Mojo has ranges. Be careful of **overflow**.                       |
 | `float`     | `Float64`          | [Floating-pointing](#floating-point-numbers) | Almost same behaviors. You can safely use it.                                  |
-| `bool`      | `Bool`             | [Boolean](#boolean)                          | Same.                                                                          |
+| `bool`      | `Bool`             | [Boolean](#boolean)                          | A `Bool` is not a number in Mojo: `True + False` is an error.                  |
 | `list`      | `List`             | List                                         | Elements in `List` in Mojo must be of the same data type.                      |
 | `tuple`     | `Tuple`            | Tuple                                        | Very similar, but you cannot iterate over a `Tuple` in Mojo.                   |
 | `set`       | `collections.Set`  | Set                                          | Elements in `Set` in Mojo must be of the same data type.                       |
@@ -73,23 +73,23 @@ name of the type.
 The table below summarizes the integer types in Mojo and corresponding integer
 types in Python:
 
-| Mojo Type            | Python Type      | Description                                                 |
-| -------------------- | ---------------- | ----------------------------------------------------------- |
-| `Int`                | `numpy.intp`     | 32-bit or 64-bit signed integer, depending on the system.   |
-| `Int8`               | `numpy.int8`     | 8-bit signed integer. Range: -128 to 127.                   |
-| `Int16`              | `numpy.int16`    | 16-bit signed integer. Range: -32768 to 32767.              |
-| `Int32`              | `numpy.int32`    | 32-bit signed integer. Range: -2147483648 to 2147483647.    |
-| `Int64`              | `numpy.int64`    | 64-bit signed integer. Range: -2^63 to 2^63-1.              |
-| `Int128`             | `decimo.Int128`  | 128-bit signed integer. Range: -2^127 to 2^127-1.           |
-| `Int256`             | `decimo.Int256`  | 256-bit signed integer. Range: -2^255 to 2^255-1.           |
-| `UInt`               | `numpy.uintp`    | 32-bit or 64-bit unsigned integer, depending on the system. |
-| `UInt8`              | `numpy.uint8`    | 8-bit unsigned integer. Range: 0 to 255.                    |
-| `UInt16`             | `numpy.uint16`   | 16-bit unsigned integer. Range: 0 to 65535.                 |
-| `UInt32`             | `numpy.uint32`   | 32-bit unsigned integer. Range: 0 to 4294967295.            |
-| `UInt64`             | `numpy.uint64`   | 64-bit unsigned integer. Range: 0 to 2^64-1.                |
-| `UInt128`            | `decimo.UInt128` | 128-bit unsigned integer. Range: 0 to 2^128-1.              |
-| `UInt256`            | `decimo.UInt256` | 256-bit unsigned integer. Range: 0 to 2^256-1.              |
-| `decimo.BInt`        | `int`            | Arbitrary-precision. Binary (base 2^64) representation.     |
+| Mojo Type     | Python Type    | Description                                                 |
+| ------------- | -------------- | ----------------------------------------------------------- |
+| `Int`         | `numpy.intp`   | 32-bit or 64-bit signed integer, depending on the system.   |
+| `Int8`        | `numpy.int8`   | 8-bit signed integer. Range: -128 to 127.                   |
+| `Int16`       | `numpy.int16`  | 16-bit signed integer. Range: -32768 to 32767.              |
+| `Int32`       | `numpy.int32`  | 32-bit signed integer. Range: -2147483648 to 2147483647.    |
+| `Int64`       | `numpy.int64`  | 64-bit signed integer. Range: -2^63 to 2^63-1.              |
+| `Int128`      | N.A.           | 128-bit signed integer. Range: -2^127 to 2^127-1.           |
+| `Int256`      | N.A.           | 256-bit signed integer. Range: -2^255 to 2^255-1.           |
+| `UInt`        | `numpy.uintp`  | 32-bit or 64-bit unsigned integer, depending on the system. |
+| `UInt8`       | `numpy.uint8`  | 8-bit unsigned integer. Range: 0 to 255.                    |
+| `UInt16`      | `numpy.uint16` | 16-bit unsigned integer. Range: 0 to 65535.                 |
+| `UInt32`      | `numpy.uint32` | 32-bit unsigned integer. Range: 0 to 4294967295.            |
+| `UInt64`      | `numpy.uint64` | 64-bit unsigned integer. Range: 0 to 2^64-1.                |
+| `UInt128`     | N.A.           | 128-bit unsigned integer. Range: 0 to 2^128-1.              |
+| `UInt256`     | N.A.           | 256-bit unsigned integer. Range: 0 to 2^256-1.              |
+| `decimo.BInt` | `int`          | Arbitrary-precision. Binary (base 2^64) representation.     |
 
 Since **Mojo v1.0.0**, `Int` is not a type of its own any more: it is a name for `Scalar[DType.int]`, which is the same thing as `SIMD[DType.int, 1]`. You do not have to think about this most of the time, but it explains why the compiler sometimes talks about `SIMD` when you thought you were writing an `Int`. We come back to this in Section [Type of SIMD](../advanced/simd.md#type-of-simd) of Chapter [Data type - SIMD](../advanced/simd.md).
 
@@ -323,7 +323,7 @@ def main():
     a = 3.14
     # Create a 64-bit float with type annotation
     b: float = 2.718
-    # Create a 16-bit float with constructor
+    # Create a float with constructor (Python has only 64-bit floats)
     c = float(1.414)
 
     print(a, b, c)

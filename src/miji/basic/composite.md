@@ -392,14 +392,14 @@ compile time. Try to run the following example:
 ```mojo
 def main():
     var my_list_of_integers: List[Int] = [1, 2, 3, 4, 5]
-    var tenth_element = my_list_of_integers[9]  # The thenth element
+    var tenth_element = my_list_of_integers[9]  # The tenth element
     print("Tenth element:", tenth_element)
 ```
 
 ```python
 def main():
     my_list_of_integers = [1, 2, 3, 4, 5]
-    tenth_element = my_list_of_integers[9]  # The thenth element
+    tenth_element = my_list_of_integers[9]  # The tenth element
     print("Tenth element:", tenth_element)
 
 main()
@@ -618,7 +618,7 @@ work as expected:
 def main():
     my_list = [1, 2, 3, 4, 5]
 
-    # Change teh variable i inside the loop
+    # Change the variable i inside the loop
     for i in my_list:
         i = i + 1
 

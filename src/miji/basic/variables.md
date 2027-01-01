@@ -219,8 +219,7 @@ In Python, a variable is a **name** that refers to an object in memory. The
 object itself contains the type information and the value. The memory layout and
 the location of the object are not directly accessible, but are abstracted away
 from the user. Each object has a unique identifier (which can be obtained using
-the built-in `id()` function), but this identifier is not the same as a memory
-address and should not be relied upon for memory management.
+the built-in `id()` function). In CPython, this number happens to be the memory address of the object, but this is a detail of the implementation, and you cannot use it to read or change the memory.
 
 Thus, the conceptual model of a variable in Python can be simplified as the
 following system:
@@ -369,7 +368,7 @@ c -> one
 
 When you do `print(a, b, c)`, Python retrieves the values of the objects that
 the labels `a`, `b`, and `c` refer to, and prints them. It prints
-`"Hello world!" 1 1`.
+`Hello world! 1 1`.
 
 When you do `del b`, Python removes the label `b` from the first object. Now
 only the label `c` is stuck onto the first object.
@@ -446,9 +445,7 @@ elaborate these differences in details later in this Miji.
 Identifiers are names used to identify variables, functions, structs, classes,
 etc.
 
-Mojo has the exactly the same rules for identifiers as Python does. You can
-always use your existing knowledge of Python identifiers in Mojo. To be more
-specific, Mojo has the following rules on identifiers:
+Mojo has almost the same rules for identifiers as Python does. The main difference is that Python also accepts letters of other scripts, such as `é` or `名`, while Mojo only accepts ASCII letters. To be more specific, Mojo has the following rules on identifiers:
 
 - Identifiers must consist of letters (both uppercase and lowercase), digits,
   and underscores (`_`), e.g, `my_variable`, `MyVariable`, `my_variable_1`,
@@ -679,9 +676,7 @@ error: invalid redefinition of 'a'
 :::::: info Variable shadowing
 
 Though not possible in Mojo, redefining a variable with the same name (even with
-a different type) is allowed in some other languages. This is called
-**variable shadowing** (or "redefinition"). For example, in Rust and Python, the
-following code is legal:
+a different type) is allowed in some other languages. In Rust, this is called **variable shadowing**: the second `a` is a new variable that hides the first one. Python does something that looks similar: the name `a` is simply bound to a new object. For example, the following code is legal in the two languages:
 
 ::: code-group
 
@@ -694,8 +689,9 @@ fn main() {
 
 ```python
 def main():
-    a: int = 1
-    a: str = "Hello"  # Redefine variable `a` with a different type
+    a = 1
+    a = "Hello"  # Bind the name `a` to an object of a different type
+
 main()
 ```
 
@@ -772,8 +768,7 @@ strongly-typed, we mean that Python enforces type checking at runtime and there
 are less implicit type conversions. When we say that it is dynamic, we mean that
 Python does not require you to declare the type of a variable before using it.
 You can assign any value to a variable, and Python will determine its type at
-runtime. From Python 3.5 onwards, Python also supports type hints, which allows
-you to annotate the types of variables and function arguments, but these are
+runtime. Python also supports type hints, which allow you to annotate the types of function arguments (from Python 3.5) and variables (from Python 3.6), but these are
 optional and do not affect the runtime behavior and performance of the code.
 Giving incorrect type hints will not cause any errors. The Python's type hints
 are primarily for static analysis tools and IDEs to help you catch potential

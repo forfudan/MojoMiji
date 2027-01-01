@@ -509,7 +509,7 @@ to be inserted. For example:
 ```mojo
 # src/basic/string/string_printing_and_formatting.mojo
 def main() raises:
-    var a = String("Today is {} {} {}").format(1, "Janurary", 2023)
+    var a = String("Today is {} {} {}").format(1, "January", 2023)
     var b = String("{0} plus {1} equals {2}").format(1.1, 2.34, 3.45)
     var c = "{0} apples plus {1} oranges is {2}".format(3, 2, "nonsense")
     print(a)
@@ -518,7 +518,7 @@ def main() raises:
 ```
 
 ```output mojo
-Today is 1 Janurary 2023
+Today is 1 January 2023
 1.1 plus 2.34 equals 3.45
 3 apples plus 2 oranges is nonsense
 ```
@@ -568,7 +568,7 @@ For example, the following code will not work in Mojo:
 # This code will not compile
 def main():
     var a = String("Today is {day} {month} {year}").format(
-        day=1, month="Janurary", year=2023
+        day=1, month="January", year=2023
     )
     var b = String("{0:.2f} plus {1:.2%} equals {2:.3g}").format(
         1.1, 2.34, 3.45
@@ -595,7 +595,7 @@ Note that the above code will work in Python.
 
 ```python
 def main():
-    a = "Today is {day} {month} {year}".format(day=1, month="Janurary", year=2023)
+    a = "Today is {day} {month} {year}".format(day=1, month="January", year=2023)
     b = "{0:.2f} plus {1:.2%} equals {2:.3g}".format(1.1, 2.34, 3.45)
     print(a)
     print(b)
@@ -603,7 +603,7 @@ main()
 ```
 
 ```output python
-Today is 1 Janurary 2023
+Today is 1 January 2023
 1.10 plus 234.00% equals 3.45
 ```
 
@@ -681,6 +681,8 @@ get a real `String` that you can keep.
 This is the reason why Mojo chose t-strings over f-strings. An f-string always
 builds a new string, even when you are going to throw it away one line later. A
 t-string lets you skip that work when you do not need it.
+
+Python 3.14 also has t-strings, with the same prefix. Be careful: a t-string in Python is a `Template` object that you process yourself, and `print()` does not show the text. A t-string in Mojo can be printed directly, so you can use it like an f-string in Python.
 
 ::: warning You still cannot specify formatting styles
 
@@ -934,7 +936,7 @@ writing bytes to a file, `byte_length()` is the one.
 
 Python has exactly the same issue, it just does not tell you about it. In
 Python, `len("café")` gives you 4 or 5 depending on which of the two spellings
-you typed, and there is no built-in way to get the answer 4 for both. Mojo did
+you typed, and `len()` has no option to change this. To get the answer 4 for both, you need the module `unicodedata` of the standard library: you can normalize the string first, or, from Python 3.15, count with `iter_graphemes()`. Mojo did
 not create this complication; it inherited it from Unicode, and decided to be
 honest about it.
 

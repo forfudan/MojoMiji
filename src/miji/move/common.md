@@ -195,7 +195,7 @@ for the corresponding types. We will discuss this in detail in Chapter
 Identifiers are names used to identify variables, functions, structs, classes,
 etc.
 
-Mojo has exactly the same rules for identifiers as Python does. You can always use your existing knowledge of Python identifiers in Mojo. To be more specific, Mojo has the following rules on identifiers:
+Mojo has almost the same rules for identifiers as Python does. The main difference is that Python also accepts letters of other scripts, such as `é` or `名`, while Mojo only accepts ASCII letters. To be more specific, Mojo has the following rules on identifiers:
 
 - Identifiers must consist of letters (both uppercase and lowercase), digits, and underscores (`_`), e.g., `my_variable`, `MyVariable`, `my_variable_1`, `_temp_variable`, etc.
 - Identifiers cannot start with a digit, e.g., `1st_variable` is not a valid
@@ -520,7 +520,7 @@ We look at t-strings in Chapter
 ## Dunder methods
 
 ***Dunder methods***, which is short for "double underscore" methods, are
-special methods defined in Python functions that start and end with double
+special methods defined in Python classes that start and end with double
 underscores. The most popular dunder method, I believe, is `__init__()`, which
 is used to initialize an object. You should have learnt it in the first lesson
 on Python class. There are many other dunder methods, such as `__str__()`,
@@ -528,14 +528,13 @@ on Python class. There are many other dunder methods, such as `__str__()`,
 universal behaviors and provide a uniformed interface to interact with objects.
 
 For example, `__str__()` is used to define the string representation of an
-object. If you define a `__str__()` method in your class, you can use the
-function `print()` to print the object. Another example is `__add__()`, which is
+object. You can print any Python object, but by default you get something like `<__main__.Human object at 0x109b34ad0>`. If you define a `__str__()` method in your class, `print()` shows your text instead. Another example is `__add__()`, which is
 used to define the behavior of the `+` operator. If you define a `__add__()`
 method in your class, you can use the `+` operator to add two objects of the
 class. In other words, Python will first translate `a + b` into `a.__add__(b)`
 and then conduct the operation.
 
-You see, dunder methods allow you to use the same function `print()` to print different objects, as long as these objects have the `__str__()` method defined. If you create a new class `Human`, you do not need to modify the system function `print()` in order to get it printed, but just add a `__str__()` method in the class `Human`.
+You see, dunder methods allow you to use the same function `print()` to print different objects, each in its own way. If you create a new class `Human`, you do not need to modify the system function `print()` in order to get it printed nicely, but just add a `__str__()` method in the class `Human`.
 
 Mojo also inherits this feature. You can use system functions like `print()`, `len()`, `abs()`, etc., on your own structs by defining the corresponding dunder methods. One name differs: where Python uses `__str__()` for printing, Mojo uses a method called `write_to()`, which serves both `print()` and `String()`. Moreover, this is also related to the concept "trait". A type that conforms to a trait guarantees that it implements all of the features of the trait. We will discuss this in detail as an advanced topic in Chapter [Generic and traits](../advanced/generic.md).
 

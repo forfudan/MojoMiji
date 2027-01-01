@@ -158,7 +158,7 @@ def main() raises:
     var py_float = Python.float(200.808) / Python.float(12.34)
     print(
         "200.808 / 12.34 with Python's float:\n",
-        py_float**py_float,
+        py_float,
         end="\n\n",
         sep="",
     )
@@ -166,7 +166,7 @@ def main() raises:
     var mojo_float = Float64(200.808) / Float64(12.34)
     print(
         "200.808 / 12.34 with Mojo's Float:  \n",
-        mojo_float**mojo_float,
+        mojo_float,
         end="\n\n",
         sep="",
     )
@@ -180,7 +180,7 @@ def main():
     py_float = float(200.808) / float(12.34)
     print(
         "200.808 / 12.34 with Python's float:\n",
-        py_float**py_float,
+        py_float,
         end="\n\n",
         sep="",
     )
@@ -195,10 +195,10 @@ It will print the following output:
 
 ```sh
 200.808 / 12.34 with Python's float:
-5.177299519736755e+19
+16.27293354943274
 
 200.808 / 12.34 with Mojo's Float:  
-5.177299519823977e+19
+16.27293354943274
 ```
 
 The results match perfectly, which is expected because both Python's `float` and
@@ -475,16 +475,16 @@ The length of 'Hello, world! 你好世界！' using Mojo's count_codepoints():
 ```
 
 You can see that both Python's `max()` and Mojo's `max()` functions give us the
-same result, but Python's `len()` and Mojo's `len()` functions give us different
+same result, but Python's `len()` and Mojo's `byte_length()` give us different
 results. This is because Python's `len()` function counts the number of
-characters (valid Unicode code points) in the string, while Mojo's `len()`
-function counts the number of bytes in the string. Since the string contains
+characters (valid Unicode code points) in the string, while Mojo's `byte_length()`
+method counts the number of bytes in the string. Since the string contains
 both ASCII characters and Chinese characters, the number of bytes is greater
 than the number of characters.
 
 ::: tip UTF-8 encoding for the example string
 
-The string "Hello, world! 你好世界！" contains 19 characters, but it is encoded in UTF-8 as a sequence of bytes. Each of the 14 ASCII characters (the letters, the comma, the exclamation mark "!", and the two spaces) takes 1 byte, while each of the other 5 characters (the four Chinese characters and the full-width exclamation mark "！") takes 3 bytes. Therefore, the string takes `14 + 5 * 3 = 29` bytes, which is what Mojo's `len()` returns. Python's `len()` counts the 19 characters instead.
+The string "Hello, world! 你好世界！" contains 19 characters, but it is encoded in UTF-8 as a sequence of bytes. Each of the 14 ASCII characters (the letters, the comma, the exclamation mark "!", and the two spaces) takes 1 byte, while each of the other 5 characters (the four Chinese characters and the full-width exclamation mark "！") takes 3 bytes. Therefore, the string takes `14 + 5 * 3 = 29` bytes, which is what Mojo's `byte_length()` returns. Python's `len()` counts the 19 characters instead.
 
 The following figure shows some of these bytes:
 
@@ -522,7 +522,7 @@ import decimo  # Pure Mojo implementation
 
 def main() raises:
     var decimal = Python.import_module("decimal")
-    decimal.getcontext().prec = 36  # Set precision to 36 decimal places
+    decimal.getcontext().prec = 36  # Set precision to 36 significant digits
     var py_pi = decimal.Decimal("3.1415926535897932384626433832795028841971")
     var py_e = decimal.Decimal("2.7182818284590452353602874713526624977572")
     var py_ratio = py_pi / py_e
@@ -548,7 +548,7 @@ import decimal
 
 
 def main():
-    decimal.getcontext().prec = 36  # Set precision to 36 decimal places
+    decimal.getcontext().prec = 36  # Set precision to 36 significant digits
     py_pi = decimal.Decimal("3.1415926535897932384626433832795028841971")
     py_e = decimal.Decimal("2.7182818284590452353602874713526624977572")
     py_ratio = py_pi / py_e
@@ -634,7 +634,7 @@ def main() raises:
 
     print("Array a (5x2):\n", a, end="\n\n", sep="")
     print("Array b (2x5):\n", b, end="\n\n", sep="")
-    print("Result of a * b:\n", a_mul_b, end="\n\n", sep="")
+    print("Result of a @ b:\n", a_mul_b, end="\n\n", sep="")
 ```
 
 ```python norun
@@ -651,7 +651,7 @@ def main():
 
     print("Array a (5x2):\n", a, end="\n\n", sep="")
     print("Array b (2x5):\n", b, end="\n\n", sep="")
-    print("Result of a * b:\n", a_mul_b, end="\n\n", sep="")
+    print("Result of a @ b:\n", a_mul_b, end="\n\n", sep="")
 
 
 main()
@@ -673,7 +673,7 @@ Array b (2x5):
 [[ 1.  2.  3.  4.  5.]
  [ 6.  7.  8.  9. 10.]]
 
-Result of a * b:
+Result of a @ b:
 [[ 13.  16.  19.  22.  25.]
  [ 27.  34.  41.  48.  55.]
  [ 41.  52.  63.  74.  85.]
@@ -741,7 +741,7 @@ from std.python import Python
 
 def main() raises:
     var decimal = Python.import_module("decimal")
-    decimal.getcontext().prec = 36  # Set precision to 36 decimal places
+    decimal.getcontext().prec = 36  # Set precision to 36 significant digits
     var py_pi = decimal.Decimal("3.1415926535897932384626433832795028841971")
     var py_e = decimal.Decimal("2.7182818284590452353602874713526624977572")
     var py_ratio = py_pi / py_e

@@ -84,7 +84,7 @@ structs and Python classes:
 | Define methods             | `def method(self):`                     | `def method(self):`                                             |
 | Static methods             | `@staticmethod`                         | `@staticmethod`                                                 |
 | Initializer method         | `def __init__(out self):`               | `def __init__(self):`                                           |
-| Parametrization            | Yes, define parameters in `[]`          | No                                                              |
+| Parametrization            | Yes, define parameters in `[]`          | For type checkers only, e.g., `class Box[T]` (3.12+)            |
 | Inheritance                | Limited (via default method of trait)   | Supports hierarchical inheritance                               |
 | Composition                | Yes, via traits                         | Possible                                                        |
 | Constructor                | `var obj = StructName(arg1, arg2, ...)` | `obj = ClassName(arg1, arg2, ...)`                              |
@@ -592,36 +592,8 @@ Here are some notes:
 There are some differences between Mojo and Python in this part:
 
 1. In Mojo, we use `Self` to refer to the type of the struct itself. You can
-   also use the struct name directly. In Python, however, if you want to give a
-   type annotation for the struct, you need to use the struct name directly with
-   quotation marks, e.g., `other: "Complex"`. From Python 3.11, you can also
-   `from typing import Self` and use `Self` in type annotations, which is
-   similar to Mojo's way.
+   also use the struct name directly. In Python, you can also use the class name, but before Python 3.14, you usually have to put it in quotation marks, e.g., `other: "Complex"`. From Python 3.11, you can also `from typing import Self` and use `Self` in type annotations, which is similar to Mojo's way.
 1. In Python, you can raise different types of errors, such as `ZeroDivisionError`, `ValueError`, etc., and catch them separately. In Mojo, a function raises the generic `Error` type by default. You can define your own error type, but a function declares at most one error type in its signature. Since Mojo v1.3.0, you can catch different types of errors separately, with one `except` clause for each type, as in Python. See Section [Handle different types of errors](../basic/errors.md#handle-different-types-of-errors) of Chapter [Error handling and raises](../basic/errors.md).
-
-Note that the error message in the Python's output is slightly different from
-Mojo's, but it is still clear that the division by zero is not allowed.
-
-```console
-Complex Number 1: 3.0+4.0i
-Complex Number 2: 1.0-2.0i
-Complex Number 3: 0.0+0.0i
-c1 + c2 = 4.0+2.0i
-c1 - c2 = 2.0+6.0i
-c1 * c2 = 11.0-2.0i
-c1 / c2 = -1.0+2.0i
-c1 + c3 = 3.0+4.0i
-c1 - c3 = 3.0+4.0i
-c1 * c3 = 0.0+0.0i
-Traceback (most recent call last):
-  File "/Users/ZHU/Programs/my-first-mojo-project/src/advanced/complex_number.py", line 65, in <module>
-    main()
-  File "/Users/ZHU/Programs/my-first-mojo-project/src/advanced/complex_number.py", line 63, in main
-    print("c1 / c3 =:", c1 / c3)
-  File "/Users/ZHU/Programs/my-first-mojo-project/src/advanced/complex_number.py", line 40, in __truediv__
-    raise ZeroDivisionError("Cannot divide by zero in complex division.")
-ZeroDivisionError: Cannot divide by zero in complex division.
-```
 
 :::
 

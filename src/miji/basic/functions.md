@@ -123,7 +123,7 @@ def function_name[parameter1: Type1, parameter2: Type2, ...](argmuent1, argument
 ```
 
 Note that there is something wrapped within square brackets `[]`. This is
-something related to parametrization and does not appear in Python. We will
+something related to parametrization. Python 3.12 added a similar syntax, `def f[T](x: T)`, but only for type checkers. In Mojo, the compiler uses it, and a parameter can also be a value. We will
 cover it in Chapter [Parametrization](../advanced/parameterization.md) as an
 advanced topic. For now, we can safely ignore it. So the following is a
 simplified version of the function declaration syntax:

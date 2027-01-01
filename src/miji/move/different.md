@@ -241,32 +241,32 @@ We will discuss the list type in more detail in Chapter [Composite data types](.
 In addition to the differences in data types, there are some other differences
 (maybe nuances) between Mojo and Python that you should be aware of:
 
-| feature                                     | python                                 | mojo                                                              |
-| ------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
-| Variable definition                         | No keyword                             | `var` (required)                                                  |
-| Variable re-definition possible?            | Yes                                    | No                                                                |
-| Function definition                         | `def`                                  | `def`                                                             |
-| Argument behavior depends on?               | Type                                   | Modifiers, e.g., `imm`, `mut`, `var`                              |
-| Argument passed by?                         | Reference                              | Value (`var`) or reference (`imm`, `mut`)                         |
-| Default argument value                      | Evaluated once and shared by all calls | Immutable (default to `imm` modifier)                             |
-| Raises in the function signature            | No need                                | Needed (`raises`)                                                 |
-| Catch a specific type of error              | `except ValueError as e:`              | `except IOError as e:` (v1.3.0+), no exception hierarchy          |
-| A main function is needed                   | No                                     | Yes                                                               |
-| Function overloading                        | No                                     | Yes                                                               |
-| Lambda expressions                          | `lambda x: x * 2`                      | `lambda (x: Int): x * 2`, types inferred from context (v1.3.0+)   |
-| Chained comparison                          | Yes                                    | Yes                                                               |
-| `a = b` for lists                           | Copy reference                         | Error, use `b.copy()` (deep copy) or `b^` (transfer)              |
-| Define a type                               | `class`                                | `struct`                                                          |
-| Class or struct inheritable?                | Yes                                    | No                                                                |
-| Define attributes in class / struct         | No, but can use type annotation        | Yes, use `var`                                                    |
-| Compile time parametrization                | No                                     | Yes                                                               |
-| Generic and traits                          | No                                     | Yes                                                               |
-| Dunder methods to access built-in functions | Yes                                    | Yes, via traits                                                   |
-| Operators overloading                       | Yes                                    | Yes, via traits                                                   |
-| Pattern matching                            | `match`/`case` (3.10+)                 | `match`/`case` (v1.2.0+), no mapping or positional class patterns |
-| Enumerations                                | `enum` module, `class Color(Enum)`     | `enum` and `union` keywords (v1.3.0+)                             |
-| Early exit with `guard`                     | No                                     | `guard` statement (v1.3.0+)                                       |
-| Transfer ownership of variables             | No                                     | Yes, use `a = b^`                                                 |
+| feature                                     | python                                                 | mojo                                                              |
+| ------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------- |
+| Variable definition                         | No keyword                                             | `var` (required)                                                  |
+| Variable re-definition possible?            | Yes                                                    | No                                                                |
+| Function definition                         | `def`                                                  | `def`                                                             |
+| Argument behavior depends on?               | Whether the object is mutable                          | Modifiers, e.g., `imm`, `mut`, `var`                              |
+| Argument passed by?                         | New name for the same object                           | Value (`var`) or reference (`imm`, `mut`)                         |
+| Default argument value                      | Evaluated once and shared by all calls                 | Immutable (default to `imm` modifier)                             |
+| Raises in the function signature            | No need                                                | Needed (`raises`)                                                 |
+| Catch a specific type of error              | `except ValueError as e:`                              | `except IOError as e:` (v1.3.0+), no exception hierarchy          |
+| A main function is needed                   | No                                                     | Yes                                                               |
+| Function overloading                        | No                                                     | Yes                                                               |
+| Lambda expressions                          | `lambda x: x * 2`                                      | `lambda (x: Int): x * 2`, types inferred from context (v1.3.0+)   |
+| Chained comparison                          | Yes                                                    | Yes                                                               |
+| `a = b` for lists                           | Copy reference                                         | Error, use `b.copy()` (deep copy) or `b^` (transfer)              |
+| Define a type                               | `class`                                                | `struct`                                                          |
+| Class or struct inheritable?                | Yes                                                    | No                                                                |
+| Define attributes in class / struct         | No, but can use type annotation                        | Yes, use `var`                                                    |
+| Compile time parametrization                | No                                                     | Yes                                                               |
+| Generic and traits                          | For type checkers only, e.g., `def f[T](x: T)` (3.12+) | Yes                                                               |
+| Dunder methods to access built-in functions | Yes                                                    | Yes, via traits                                                   |
+| Operators overloading                       | Yes                                                    | Yes, via traits                                                   |
+| Pattern matching                            | `match`/`case` (3.10+)                                 | `match`/`case` (v1.2.0+), no mapping or positional class patterns |
+| Enumerations                                | `enum` module, `class Color(Enum)`                     | `enum` and `union` keywords (v1.3.0+)                             |
+| Early exit with `guard`                     | No                                                     | `guard` statement (v1.3.0+)                                       |
+| Transfer ownership of variables             | No                                                     | Yes, use `a = b^`                                                 |
 
 ::: info Where these are explained
 
