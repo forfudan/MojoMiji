@@ -1,6 +1,6 @@
 ---
-description: "Lists, arrays, and dictionaries in Mojo, compared with Python: how to construct, index, slice, extend, copy, and print them, and how they lie in memory."
-title: "Lists, arrays, and dictionaries in Mojo"
+description: "Lists and arrays in Mojo, compared with Python: how to construct, index, slice, extend, copy, and print them, and how they lie in memory."
+title: "Lists and arrays in Mojo"
 ---
 
 # Composite data types
@@ -11,7 +11,7 @@ title: "Lists, arrays, and dictionaries in Mojo"
 In this chapter, we continue to learn about the composite data types in Mojo.
 Composite data types are data types that can hold multiple values of the same or
 different types. They are also known as **compound types** or
-**collection types**. We will cover the following topics:
+**collection types**. This chapter is about lists and arrays. [Dictionaries, sets, and tuples](../basic/collections) have a chapter of their own, which comes next. We will cover the following topics:
 
 - How to create a list and access to its elements
 - How to iterate over a list
@@ -1181,42 +1181,3 @@ time and it is small; use a `List` when you do not, or when it is not.
 If the words "stack" and "heap" are not yet familiar, here is the short version: the stack is fast, automatically cleaned up, and limited in size, so it suits small values whose size is known while compiling. The heap is flexible and larger, at the cost of an allocation, so it suits values that grow. We will come back to them in Chapter [Ownership](../advanced/ownership).
 
 :::
-
-## Dictionaries
-
-A `Dict` (dictionary) is a mutable, variable-length composite data type that is
-used to store a collection of key-value pairs. You can think of it as a
-real-world dictionary, where each key is a word and each value is the definition
-of that word. You can use the word (key) to look up the definition (value) in
-the dictionary. In a real-world dictionary, the words are unique, and each word
-has only one definition. Similarly, in a `Dict`, the keys are unique, and each
-key has only one value associated with it.
-
-Mojo's `Dict` type is similar to Python's `dict` type, Rust's `HashMap` type,
-C#'s `HashTable` type, or C++'s `std::unordered_map` type. Compared to Python's
-`dict`, the keys and values in a Mojo's `Dict` must be **of the same type**. In
-Python, the keys can be of any type as long as they can be hashable, while the
-values can also be of any type.
-
-The table below compares Mojo's `Dict` with Python's `dict`:
-
-| Functionality      | Mojo `Dict`                  | Python `dict`                         |
-| ------------------ | ---------------------------- | ------------------------------------- |
-| Type of elements   | Homogeneous type             | Heterogenous types                    |
-| Mutability         | Mutable                      | Mutable                               |
-| Initialization     | `Dict[Type, Type]()` or `{}` | `dict()` or `{}`                      |
-| Unique keys        | Yes                          | Yes                                   |
-| Unique values      | No                           | No                                    |
-| Key-value mapping  | Many-to-one mapping          | Many-to-one mapping                   |
-| Ordered            | Yes (insertion order)        | Yes (>= Python 3.7)                   |
-| Indexing           | Use brackets `[key]`         | Use brackets `[key]`                  |
-| Slicing            | No                           | No                                    |
-| Extending by items | Use `update()`               | Use `update()`                        |
-| Extending by dicts | Use `update()`               | Use `update()`                        |
-| Printing           | Use `print()`                | Use `print()`                         |
-| Iterating          | Use `for` loop to get keys   | Use `for` loop to get keys            |
-| Iterator returns   | Reference to element         | The element itself                    |
-| Shallow copy       | N.A.                         | `dct.copy()` or `copy.copy(dct)`      |
-| Deep copy          | `dct.copy()`                 | `copy.deepcopy(dct)`                  |
-| Reference          | `ref` keyword                | `dct2 = dct1`                         |
-| Transfer ownership | `^` operator                 | N.A.                                  |

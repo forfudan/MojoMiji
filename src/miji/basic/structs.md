@@ -295,7 +295,7 @@ It is expected, yet several things to note here:
 1. The `__init__()` method is defined with the `out` keyword before `self`,
    which is required in Mojo to indicate that `self` is the output of the
    method.
-1. We set default values for the `real` and `imag` parameters in the
+1. We set [default values](../basic/functions#default-values) for the `real` and `imag` parameters in the
    `__init__()` method, so that we can create a complex number without providing
    any arguments.
 1. The `write_to()` method is defined to enable the `print()` function to work

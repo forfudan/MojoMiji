@@ -23,7 +23,7 @@ The following chapters are enough to write your first useful programs:
 1. [Install pixi](./start/pixi), [initiate a project](./start/project), and run [your first Mojo program](./start/hello).
 1. [Convert Python code into Mojo](./move/examples), to see what changes in four small programs.
 1. [Things that are different](./move/different), to avoid the most common surprises.
-1. [Variables](./basic/variables), [Copy and move](./basic/copy), [Data types - composite](./basic/composite), and [Functions](./basic/functions). You can skip the sections on the memory layout.
+1. [Variables](./basic/variables), [Copy and move](./basic/copy), [Data types - composite](./basic/composite), [Dictionaries, sets, and tuples](./basic/collections), and [Functions](./basic/functions). You can skip the sections on the memory layout.
 1. [Structs](./basic/structs), which take the place of Python classes.
 1. [Use Python in Mojo](./basic/py4mojo), so that you can continue to use your Python libraries.
 

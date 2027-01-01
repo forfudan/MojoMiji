@@ -472,7 +472,7 @@ The following table summarizes these data structures.
 | Python type | Mojo type              | Description                        | Behavior          |
 | ----------- | ---------------------- | ---------------------------------- | ----------------- |
 | `list`      | `List`                 | Dynamic allocated array of objects | Partially similar |
-| `tuple`     | `Tuple`                | Immutable array of objects         | Mostly similar    |
+| `tuple`     | `Tuple`                | Fixed group of values              | Mostly similar    |
 | `set`       | `std.collections.Set`  | Unordered collection of objects    | Partially similar |
 | `dict`      | `std.collections.Dict` | Key-value pairs                    | Partially similar |
 

@@ -496,37 +496,40 @@ export default defineConfig({
               text: '10 Data types - composite', link: '/basic/composite',
             },
             {
-              text: '11 Data type - string', link: '/basic/string',
+              text: '11 Data types - dictionary, set, tuple', link: '/basic/collections',
             },
             {
-              text: '12 Literals and type inference', link: '/basic/literal',
+              text: '12 Data type - string', link: '/basic/string',
             },
             {
-              text: '13 Functions', link: '/basic/functions',
+              text: '13 Literals and type inference', link: '/basic/literal',
             },
             {
-              text: '14 Operators and assignment', link: '/basic/operators',
+              text: '14 Functions', link: '/basic/functions',
             },
             {
-              text: '15 Control flows', link: '/basic/control',
+              text: '15 Operators and assignment', link: '/basic/operators',
             },
             {
-              text: "16 Error handling and raises", link: '/basic/errors',
+              text: '16 Control flows', link: '/basic/control',
             },
             {
-              text: '17 Structs', link: '/basic/structs',
+              text: "17 Error handling and raises", link: '/basic/errors',
             },
             {
-              text: '18 Pattern matching', link: '/basic/matching',
+              text: '18 Structs', link: '/basic/structs',
             },
             {
-              text: '19 Enums and unions', link: '/basic/enums',
+              text: '19 Pattern matching', link: '/basic/matching',
             },
             {
-              text: "20 Modules and packages", link: '/basic/packages',
+              text: '20 Enums and unions', link: '/basic/enums',
             },
             {
-              text: '21 Use Python in Mojo', link: '/basic/py4mojo',
+              text: "21 Modules and packages", link: '/basic/packages',
+            },
+            {
+              text: '22 Use Python in Mojo', link: '/basic/py4mojo',
             }
           ],
         },
@@ -535,27 +538,27 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '22 Data type - SIMD', link: '/advanced/simd',
+              text: '23 Data type - SIMD', link: '/advanced/simd',
             },
             {
-              text: '23 Parameterization', link: '/advanced/parameterization',
+              text: '24 Parameterization', link: '/advanced/parameterization',
             },
             {
-              text: '24 Compile-time programming', link: '/advanced/comptime',
+              text: '25 Compile-time programming', link: '/advanced/comptime',
             },
             {
-              text: '25 Generic and traits', link: '/advanced/generic',
+              text: '26 Generic and traits', link: '/advanced/generic',
             },
             {
-              text: '26 Ownership',
+              text: '27 Ownership',
               link: '/advanced/ownership'
             },
             {
-              text: '27 References and pointers',
+              text: '28 References and pointers',
               link: '/advanced/references'
             },
             {
-              text: '28 Lifetimes and origins',
+              text: '29 Lifetimes and origins',
               link: '/advanced/lifetimes'
             }
           ]
@@ -565,11 +568,11 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '29 Calendar app in Mojo',
+              text: '30 Calendar app in Mojo',
               link: '/apply/calendar'
             },
             {
-              text: '30 Matrix library in Mojo',
+              text: '31 Matrix library in Mojo',
               link: '/apply/matrix'
             },
           ]
@@ -579,11 +582,11 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '31 Arbitrary-precision numbers',
+              text: '32 Arbitrary-precision numbers',
               link: '/extend/decimo'
             },
             {
-              text: '32 Multi-dimensional arrays',
+              text: '33 Multi-dimensional arrays',
               link: '/extend/numojo'
             },
           ]

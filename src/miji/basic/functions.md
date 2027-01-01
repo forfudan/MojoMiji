@@ -16,7 +16,7 @@ This chapter covers the following topics:
 - Declaration and usage of functions
 - Functions defined with `def`, and raising functions
 - The `main()` function and the REPL
-- Positional, keyword, and variadic arguments
+- Positional and keyword arguments, default values, and variadic arguments
 - Mutability of arguments, with the keywords `imm`, `mut`, and `var`
 - Function overloading
 - Lambda expressions and their type inference
@@ -461,6 +461,48 @@ error: invalid call to 'my_subtract': missing required argument: 'b'
     var b = my_subtract(3.1415, a=1)  # This will cause an error
             ~~~~~~~~~~~^
 ```
+
+### Default values
+
+You can give an argument a default value with `=`, just as in Python. If you do not pass in a value for this argument, the function uses the default value:
+
+::: code-group
+
+```mojo
+# src/basic/functions/default_values.mojo
+def greet(name: String, greeting: String = "Hello", times: Int = 1):
+    for _ in range(times):
+        print(greeting, name)
+
+
+def main():
+    greet("Ada")
+    greet("Ada", "Good morning")
+    greet("Ada", times=2)
+```
+
+```output mojo
+Hello Ada
+Good morning Ada
+Hello Ada
+Hello Ada
+```
+
+:::
+
+In the last call, the value of `greeting` is left out, and the value of `times` is given by its name.
+
+Arguments without a default value have to come first. If you write `def greet(greeting: String = "Hello", name: String):`, you get an error, just as in Python:
+
+```console
+error: required positional argument follows optional positional argument; change the ordering
+def greet(greeting: String = "Hello", name: String):
+                                      ^     ~~~~~~
+```
+
+In Mojo, the default value is computed by the compiler, and not when the function is called. Thus, it has to be something that the compiler can compute. Numbers, strings, and empty lists are fine. However, the current time is not known to the compiler, so `time: Float64 = perf_counter()` does not compile.
+
+In Python, a list as a default value is a well-known source of bugs, because all calls share the same list. In Mojo, this cannot happen. We will see why in Section [Keyword `var`](#keyword-var), after we have discussed the mutability of arguments.
 
 ### Variadic arguments
 
@@ -1054,6 +1096,58 @@ Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb
 name    | | | `x`
 ```
 
+#### A list as a default value - Mojo vs Python
+
+The keyword `var` is also useful if you want to use a list as a default value. What does the following program print in the two languages? Try to answer it before you look at the output.
+
+::: code-group
+
+```mojo
+# src/basic/functions/default_list.mojo
+def add(x: Int, var items: List[Int] = []) -> List[Int]:
+    items.append(x)
+    return items^
+
+
+def main():
+    print(add(1))
+    print(add(2))
+```
+
+```output mojo
+[1]
+[2]
+```
+
+```python
+# src/basic/functions/default_list.py
+def add(x: int, items: list[int] = []) -> list[int]:
+    items.append(x)
+    return items
+
+
+def main():
+    print(add(1))
+    print(add(2))
+
+
+main()
+```
+
+```output python
+[1]
+[1, 2]
+```
+
+:::
+
+In Python, the default list is created only once, and all calls share it. The second call gets the list that already contains `1`. Python programmers therefore write `items=None` and create a new list in the function.
+
+In Mojo, each call gets its own list, because `var items` means that the function owns the value of this argument. The other two kinds of arguments do not have this problem either:
+
+- Without `var`, `items` is read-only, so `items.append(x)` does not compile.
+- With `mut`, you get the error `'mut' arguments must not have defaults`. If a function changes a variable of the caller, the caller has to pass in a variable.
+
 ## Function overloading
 
 Function overloading is a cool feature of Mojo which does not appear in Python.
@@ -1096,12 +1190,7 @@ type. If the user only passes in one variable, `b` will be `None` and the value
 of `a` will be returned. If the user passes in two values, then the bigger
 number will be returned.
 
-However, in Mojo, this trick may not be helpful. Mojo is a statically-typed
-language and each variable must have a fixed type (well, you can use `Optional`
-type, but you have to do some de-packing and it will not be efficient). Luckily,
-Mojo allows function overloading. This feature allows you to define functions
-with the same name multiple times as long as they are with different arguments.
-See the following example:
+In Mojo, an `Int` can never be `None`. The same trick works if you use the type `Optional[Int]` and write `b: Optional[Int] = None`. However, you then have to take the number out of the `Optional` before you can compare it (see Section [Optional values](../basic/matching#optional-values) of Chapter Pattern matching). Luckily, Mojo allows function overloading. This feature allows you to define functions with the same name multiple times as long as they are with different arguments. See the following example:
 
 ::: code-group
 
@@ -1364,6 +1453,47 @@ In this example:
 1. Python's `sort()` method takes a different kind of function: a "key" function that turns each element into the value to sort by. Thus, the Python code uses `key=lambda x: -x` to get the same order.
 
 You can also give the types of some arguments and leave out the others, e.g., `lambda (x: Int, y): x + y`, as long as the context tells Mojo the type of `y`.
+
+With such a lambda, you can also sort a list of tuples by any of their elements. The following program sorts people by their ages, the oldest first:
+
+::: code-group
+
+```mojo
+# src/basic/functions/sort_pairs.mojo
+def main():
+    var people: List[Tuple[String, Int]] = [("Ada", 36), ("Bob", 41), ("Cyd", 29)]
+    sort[stable=True](people, lambda (a, b): a[1] > b[1])
+    for name, age in people:
+        print(name, age)
+```
+
+```output mojo
+Bob 41
+Ada 36
+Cyd 29
+```
+
+```python
+# src/basic/functions/sort_pairs.py
+def main():
+    people = [("Ada", 36), ("Bob", 41), ("Cyd", 29)]
+    people.sort(key=lambda p: p[1], reverse=True)
+    for name, age in people:
+        print(name, age)
+
+
+main()
+```
+
+```output python
+Bob 41
+Ada 36
+Cyd 29
+```
+
+:::
+
+Here, `a` and `b` are two tuples of the list, and `a[1] > b[1]` compares their ages. The parameter `stable=True` means that people of the same age stay in the order in which they were before. Python's `sort()` always does this, while Mojo's `sort()` does not promise it if you leave the parameter out.
 
 ---
 

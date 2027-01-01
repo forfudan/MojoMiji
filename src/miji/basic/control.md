@@ -570,7 +570,7 @@ Note that `respond()` returns a `String`, so every possible input must lead to a
 
 So far, every pattern has been a fixed value, such as `"hi"` or `"bye"`. A pattern can also contain **names**. Before we use names in a `match` statement, let's look at something that you already know from Python.
 
-A **tuple** is a fixed group of values in parentheses, such as `(10, 2)`. You can unpack a tuple into several variables in one line:
+Recall from Chapter [Dictionaries, sets, and tuples](../basic/collections#unpack-a-tuple) that a tuple is a fixed group of values in parentheses, such as `(10, 2)`, and that you can unpack it into several variables in one line:
 
 ::: code-group
 
@@ -601,7 +601,7 @@ main()
 
 :::
 
-This is called **tuple unpacking**. The names `x` and `y` are bound to the first and second parts of the value `(10, 2)`, so you can use `x` and `y` afterwards.
+The names `x` and `y` are bound to the first and second parts of the value `(10, 2)`, so you can use `x` and `y` afterwards.
 
 This one line actually does two things:
 
@@ -720,7 +720,7 @@ a block of code. Several points to note:
 1. **Iterate** means to go through each element of something one by one.
 1. **Iterable** is an object that is able to be iterated. Usually, it contains a
    finite number of elements and can be sequentially accessed, such as a list,
-   tuple, or string.
+   dictionary, or string.
 1. When you iterate over an iterable, an **iterator** is created behind the
    scenes. This iterator will give you one element at a time from the iterable
    until there are no more elements left.
@@ -756,7 +756,7 @@ else:
 ### for-in syntax
 
 Let's begin with the `for ... in ...` syntax. The `for in` syntax is used to
-iterate over an iterable object, such as a list, tuple, or string. It can be
+iterate over an iterable object, such as a list, dictionary, or string. It can be
 used to simplify the code block that is repeated for several times. The syntax
 is **identical** to Python's `for ... in ...` syntax, so it should be familiar
 to you.
@@ -1830,7 +1830,7 @@ learned so far about iteration, iterables, and iterators.
 1. **Iterate** means to go through each element of something one by one.
 1. **Iterable** is an object that is able to be iterated. Usually, it contains a
    finite number of elements and can be sequentially accessed, such as a list,
-   tuple, or string.
+   dictionary, or string.
 1. When you iterate over an iterable, an **iterator** is created behind the
    scenes. This iterator will give you one element at a time from the iterable
    until there are no more elements left.

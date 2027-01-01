@@ -269,7 +269,7 @@ Note that this only happens in the unpacking statement. In a `match` statement, 
 
 ## Optional values
 
-Let's teach our assistant to remember people's ages. We can store the ages in a dictionary of the type `Dict[String, Int]`. But what should `ages.get("Rust")` return if the assistant has never heard of Rust?
+Let's teach our assistant to remember people's ages. We can store the ages in a [dictionary](../basic/collections#dictionaries) of the type `Dict[String, Int]`. But what should `ages.get("Rust")` return if the assistant has never heard of Rust?
 
 In Python, `dict.get()` returns either the value or `None`. This is very convenient. However, it is also a source of bugs. If you forget to check for `None`, your program may run well for months, and then one day stop with an error like `TypeError: '<' not supported between instances of 'NoneType' and 'int'`.
 
