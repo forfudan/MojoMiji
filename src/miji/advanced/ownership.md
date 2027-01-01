@@ -670,7 +670,7 @@ However, the name `a` is not lost. You can give it a new value, e.g., `a = [5.0,
 ::: info No copy made on list elements during ownership transfer
 
 As we have discussed in Chapter
-[Composite data types](../basic/composite#memory-layout-of-list-type), a list is
+[Data types - composite](../basic/composite#memory-layout-of-list-type), a list is
 stored in the memory with two layers:
 
 - The first layer is the metadata of the list, which contains the information about the list, *i.e.*, the **address of the first element**, the capacity of the list, and the length of the list. This metadata is stored on the stack. You can use `Pointer(to=a)` to get the address of the metadata.

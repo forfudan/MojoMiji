@@ -81,7 +81,7 @@ Perhaps Ada does not want to tell us her age any more, and we write `age = "old 
 
 You may meet another surprise when you write your first `if` statement. A variable that you create inside an `if` block, or inside a loop, can only be used in this block. This is different from Python, and Section [Scope of variables](#scope-of-variables) shows you what to do.
 
-For a list, please also write the type, e.g., `var numbers: List[Int] = [1, 2, 3]`. Without the type, Mojo gives you an array, which cannot grow. Thus, `numbers.append(4)` would not compile (see Section [Arrays](../basic/composite#arrays) of Chapter Composite data types).
+For a list, please also write the type, e.g., `var numbers: List[Int] = [1, 2, 3]`. Without the type, Mojo gives you an array, which cannot grow. Thus, `numbers.append(4)` would not compile (see Section [Arrays](../basic/composite#arrays) of Chapter Data types - composite).
 
 With this, you can already write many small programs. If you want to do so now, you can jump to Section [Create variables](#create-variables). However, please come back to the conceptual model before you read Chapters [Copy and move](../basic/copy) and [Ownership](../advanced/ownership), because I will use it there again.
 
@@ -919,7 +919,7 @@ You can think of value re-assignment disposing the old value from the vault and
 putting a new value into the it. The name, type, and address printed on the door
 of the vault remain unchanged.
 
-The short forms that you know from Python, e.g., `a += 1` or `a *= 2`, also work in Mojo. You can also create two variables in one line with `var a, b = 1, 2`. We will see more of this in Section [Unpack a tuple](../basic/collections#unpack-a-tuple) of Chapter Dictionaries, sets, and tuples.
+The short forms that you know from Python, e.g., `a += 1` or `a *= 2`, also work in Mojo. You can also create two variables in one line with `var a, b = 1, 2`. We will see more of this in Section [Unpack a tuple](../basic/collections#unpack-a-tuple) of Chapter Data types - dictionary, set, and tuple.
 
 ## Use of variables
 

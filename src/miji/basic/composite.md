@@ -11,7 +11,7 @@ title: "Lists and arrays in Mojo"
 In this chapter, we continue to learn about the composite data types in Mojo.
 Composite data types are data types that can hold multiple values of the same or
 different types. They are also known as **compound types** or
-**collection types**. This chapter is about lists and arrays. [Data types - dictionary, set, and tuple](../basic/collections) have a chapter of their own, which comes next. We will cover the following topics:
+**collection types**. This chapter is about lists and arrays. [Dictionaries, sets, and tuples](../basic/collections) have a chapter of their own, which comes next. We will cover the following topics:
 
 - How to create a list and access to its elements
 - How to iterate over a list
@@ -688,7 +688,7 @@ the element instead of a pointer. You can directly use the element without
 de-referencing it.
 
 For the difference between a pointer and a reference, please refer to Chapter
-[Reference system](../advanced/references#references-are-not-pointers) and
+[References and pointers](../advanced/references#references-are-not-pointers) and
 Chapter [Ownership](../advanced/ownership#four-statuses-of-ownership).
 
 :::

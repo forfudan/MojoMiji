@@ -203,8 +203,8 @@ It will print the following output:
 
 The results match perfectly, which is expected because both Python's `float` and
 Mojo's `Float64` are implemented using the IEEE 754 double-precision
-floating-point format, as mentioned in the Chapter
-[Data Types](./types.md#floating-point-numbers).
+floating-point format, as mentioned in Chapter
+[Data types - basic](./types.md#floating-point-numbers).
 
 Therefore, for floating-point numbers, you **do not need** to use Python's
 `float` type, and Mojo's `Float64` type is sufficient for most use cases.
@@ -499,7 +499,7 @@ Byte index     | 0 | 1 | | 14 | 15 | 16 | | 26 | 27 | 28
 ```
 
 For more details about how strings are represented in Python and Mojo, please
-refer to the Chapter [Data type - string](./string.md#utf-8-encoding).
+refer to Chapter [Data type - string](./string.md#utf-8-encoding).
 
 :::
 

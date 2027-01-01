@@ -273,7 +273,7 @@ Let's teach our assistant to remember people's ages. We can store the ages in a 
 
 In Python, `dict.get()` returns either the value or `None`. This is very convenient. However, it is also a source of bugs. If you forget to check for `None`, your program may run well for months, and then one day stop with an error like `TypeError: '<' not supported between instances of 'NoneType' and 'int'`.
 
-In Mojo, a variable of the type `Int` is always an integer. It can never be `None`. For the situations where "nothing" is a valid answer, Mojo provides a dedicated type, `Optional`. An `Optional[Int]` is either an integer or nothing. You can think of it as the [blind box](../basic/errors#result-is-a-blind-box) in Chapter Error handling, with one difference: that box contains either a value or an error, while this box contains either a value or nothing. The method `Dict.get()` returns such a box.
+In Mojo, a variable of the type `Int` is always an integer. It can never be `None`. For the situations where "nothing" is a valid answer, Mojo provides a dedicated type, `Optional`. An `Optional[Int]` is either an integer or nothing. You can think of it as the [blind box](../basic/errors#result-is-a-blind-box) in Chapter Error handling and raises, with one difference: that box contains either a value or an error, while this box contains either a value or nothing. The method `Dict.get()` returns such a box.
 
 The following example shows how to create and use `Optional` values:
 
@@ -650,7 +650,7 @@ The last line shows a difference between the two languages. "Mojo" is found at t
 
 ::: warning `find()` and `-1` - Mojo vs Python
 
-Do not compare the result of `find()` with `-1` in Mojo. The code `text.find("slow") == -1` still compiles without any warning, but it does not do what it does in Python. Mojo quietly turns `-1` into a box that contains `-1`, and `find()` never returns such a box, because a position cannot be negative. Thus, `== -1` is always false and `!= -1` is always true, whether the substring is found or not. Use `if case .some(i) = ...` or `if case .none = ...` instead. See also Section [String indexing and slicing](../basic/string#string-indexing-and-slicing) of Chapter Data type - String.
+Do not compare the result of `find()` with `-1` in Mojo. The code `text.find("slow") == -1` still compiles without any warning, but it does not do what it does in Python. Mojo quietly turns `-1` into a box that contains `-1`, and `find()` never returns such a box, because a position cannot be negative. Thus, `== -1` is always false and `!= -1` is always true, whether the substring is found or not. Use `if case .some(i) = ...` or `if case .none = ...` instead. See also Section [String indexing and slicing](../basic/string#string-indexing-and-slicing) of Chapter Data type - string.
 
 :::
 

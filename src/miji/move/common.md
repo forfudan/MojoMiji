@@ -515,7 +515,7 @@ def main() raises:
 ```
 
 We look at t-strings in Chapter
-[String](../basic/string.md#template-strings-t-strings).
+[Data type - string](../basic/string.md#template-strings-t-strings).
 
 ## Dunder methods
 

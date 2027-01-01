@@ -709,7 +709,7 @@ yourself.
 
 ## Methods that change the struct
 
-The methods of `Complex` only read the two numbers and return a new one. However, many structs have to change their own fields. Let's go back to the library that we visited in Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Composite data types, and write a struct for a book. When I was a librarian in high school, the loans were already kept in a computer, and a book usually had a barcode on its last page. However, some of the books still had an old paper pocket, with a card that recorded their past loans. Our struct is like one of these old books: it carries its own record. Thus, if we lend it, we have to write something into the book itself. It should remember its title, whether it is lent at the moment, and how many times it has been lent. In Python, you would simply write `self.times_lent += 1` in a method. Let's try the same in Mojo:
+The methods of `Complex` only read the two numbers and return a new one. However, many structs have to change their own fields. Let's go back to the library that we visited in Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Data types - composite, and write a struct for a book. When I was a librarian in high school, the loans were already kept in a computer, and a book usually had a barcode on its last page. However, some of the books still had an old paper pocket, with a card that recorded their past loans. Our struct is like one of these old books: it carries its own record. Thus, if we lend it, we have to write something into the book itself. It should remember its title, whether it is lent at the moment, and how many times it has been lent. In Python, you would simply write `self.times_lent += 1` in a method. Let's try the same in Mojo:
 
 ```mojo fails
 # src/basic/structs/book_errors.mojo
@@ -1243,7 +1243,7 @@ Mojo always remembers the first address of the struct of `human` in memory, whic
 
 You can easily (but not safely) verify whether the above memory layout is correct by casting the values in the memory block to a sequence of bytes or other types. Users of C language may be familiar with this approach. In Mojo, we could use the `unsafe_bitcast()` method of a `Pointer` to achieve this.
 
-Note how many times the word "unsafe" appears in the code below. `UnsafePointer` was removed in Mojo v1.3.0 in favor of `Pointer`. It is the individual *operations* that are marked unsafe, not the type. Reading through a pointer at an offset you calculated yourself is exactly the kind of thing the compiler cannot check for you, so it makes you spell it out. We will look at this properly in Chapter [Unsafe pointers](../advanced/unsafe.md).
+Note how many times the word "unsafe" appears in the code below. `UnsafePointer` was removed in Mojo v1.3.0 in favor of `Pointer`. It is the individual *operations* that are marked unsafe, not the type. Reading through a pointer at an offset you calculated yourself is exactly the kind of thing the compiler cannot check for you, so it makes you spell it out. We will look at this properly in Chapter [Unsafe Mojo](../advanced/unsafe.md).
 
 But be warned that this is an unsafe operation! You should not touch this unless you are sure about what you are doing.
 

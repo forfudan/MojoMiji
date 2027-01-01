@@ -1997,11 +1997,11 @@ to print more than 93 Fibonacci numbers, you will get a wrong value for the
 94-th number due to integer overflow (`-6246583658587674878`).
 
 We have discussed the integer overflow issue in Chapter
-[Data types](../basic/types#integer-overflow). If you really want to print more
+[Data types - basic](../basic/types#integer-overflow). If you really want to print more
 than 93 Fibonacci numbers, you can use the `BigInt` type, which is discussed in
 Section [Compute with BigInt](../extend/decimo#compute-with-bigint) of Chapter [Arbitrary-precision numbers](../extend/decimo).
 
-To avoid this issue, you can raise an error or print a warning message if the input number is greater than 93, as in the solution above. The `return` statement exits the function early, so that the users will not get an incorrect result.
+To avoid this issue, you can check the input number first. The solution above prints a warning message if the number is greater than 93, and the `return` statement exits the function early, so that the users will not get an incorrect result. You can also raise an error instead.
 
 Note that this problem will **not** happen in Python, because Python's `int`
 type can handle arbitrarily large integers.

@@ -590,7 +590,7 @@ def main():
 ```
 
 We will come back to the difference between `Array` and `List` in Chapter
-[Composite data types](../basic/composite#arrays).
+[Data types - composite](../basic/composite#arrays).
 
 After all changes, we have our final Mojo code as follows:
 

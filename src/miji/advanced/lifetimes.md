@@ -683,7 +683,7 @@ an owned value instead of a reference, which is not what we want.
 
 Now that we know what an origin is, we can go back to a type that we met much
 earlier, in Chapter
-[String](../basic/string#string-stringspan-and-staticstring): the `StringSpan`.
+[Data type - string](../basic/string#string-stringspan-and-staticstring): the `StringSpan`.
 
 Recall that a `StringSpan` does not own its characters. It only looks at
 characters that some other variable owns. That is exactly the situation the

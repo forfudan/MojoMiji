@@ -30,7 +30,7 @@ String is an important type of Mojo and Python, which represents a sequence of U
 The following table summarizes the differences between `String` in Mojo and
 `str` in Python. Note that some features are still under development in Mojo, so
 they may not be available in the current version. This table is also referred in
-Chapter [Differences between Python and Mojo](../move/different#string).
+Chapter [Things that are different](../move/different#string).
 
 | Functionality                           | Python string                         | Mojo string                                                                          |
 | --------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -134,7 +134,7 @@ This is a string literal that spans multiple lines.
 
 When you run the code, the `StringLiteral` type will be automatically
 **materialized** into a `String` type. We will meet this word again in Chapter
-[Literals](../basic/literal#no-type-annotation): a literal lives inside the
+[Literals and type inference](../basic/literal#no-type-annotation): a literal lives inside the
 compiler, and materialization is the moment when it has to become a value that
 your program carries around at run time.
 

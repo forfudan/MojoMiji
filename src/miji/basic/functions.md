@@ -194,7 +194,7 @@ You will see that Mojo code is almost identical with Python's code
 But remember, in Mojo, you **have to** always indicate the types of the
 arguments and the return type. Failing to do so will cause a compilation error. If you forget the type of an argument, the message is `argument type must be specified`. If you forget the return type, Mojo thinks that the function returns `None`, and you get a message like `cannot implicitly convert 'Int' value to 'None' in return value`.
 
-A function can also return several values, e.g., the smallest and the biggest number of a list. See Section [Return several values from a function](../basic/collections#return-several-values-from-a-function) of Chapter Dictionaries, sets, and tuples.
+A function can also return several values, e.g., the smallest and the biggest number of a list. See Section [Return several values from a function](../basic/collections#return-several-values-from-a-function) of Chapter Data types - dictionary, set, and tuple.
 
 In the previous example, when you call the function `mysum()`, the compiler
 checks whether the types of the values passed into the function match with the
@@ -2037,6 +2037,6 @@ def main():
 [7, 17, 27]
 ```
 
-Did you remember `ref` in the loop (see Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Composite data types)? Without it, `x` is read-only. You can also write `for i in range(len(numbers)):` and `numbers[i] = f(numbers[i])`.
+Did you remember `ref` in the loop (see Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Data types - composite)? Without it, `x` is read-only. You can also write `for i in range(len(numbers)):` and `numbers[i] = f(numbers[i])`.
 
 :::
