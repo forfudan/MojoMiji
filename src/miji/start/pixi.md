@@ -21,7 +21,7 @@ Before programming in Mojo, you need to first set up two things:
 
 [Pixi](https://pixi.sh/latest/) is a package manager and virtual environment
 manager for Mojo (as well as other languages). You can install Pixi on MacOS,
-Linus, or Windows Subsystem for Linux (WSL) by running the following command in
+Linux, or Windows Subsystem for Linux (WSL) by running the following command in
 your terminal:
 
 ```bash
