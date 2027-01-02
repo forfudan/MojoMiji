@@ -19,6 +19,7 @@ This chapter will cover the following topics:
 - [Import the module in Python](#import-the-module-in-python)
 - [Reserve memory for lists](#reserve-memory-for-lists)
 - [Calls and errors](#calls-and-errors)
+- [Work on a NumPy array](#work-on-a-numpy-array)
 - [Share the module with others](#share-the-module-with-others)
 - [When to use Mojo in Python](#when-to-use-mojo-in-python)
 
@@ -340,6 +341,141 @@ The first row is the most dangerous one. As in every Mojo program, a wrong index
 
 The second row comes from our translator, since `String(py=a)` converts everything into text. A missing value in a pandas column often becomes the word "nan" in the same way, so remove these values first, e.g., with `dropna()`.
 
+## Work on a NumPy array
+
+So far, we have passed words to Mojo. Many Python programs work with NumPy arrays instead. Usually, NumPy has a function that does the loop for you. But what if it does not?
+
+Let's see an example. A rain barrel in the garden holds 50 liters. The rain fills it, and we take 4 liters of water every day. On how many days is the barrel empty in the evening? The array `rain` holds the liters that come in on each day:
+
+```python
+# src/advanced/mojo4py/slow_barrel.py
+def count_empty_days(rain):
+    level = 0.0
+    empty_days = 0
+    for amount in rain:
+        level = min(level + amount, 50.0)  # Not more than 50 liters
+        level = max(level - 4.0, 0.0)  # Take 4 liters, if there are any
+        if level == 0.0:
+            empty_days += 1
+    return empty_days
+```
+
+The water of today depends on the water of yesterday. Moreover, the barrel cannot hold more than 50 liters (the rest flows over), and it cannot hold less than nothing. Thus, functions like `np.cumsum()` do not help here, and we need a loop. However, such a loop is slow in Python. Each number of the array has to be wrapped into a Python object first, and then Python carries out every `+`, `min()`, and `max()` on these objects.
+
+Let's write the same loop in Mojo:
+
+```mojo norun
+# src/advanced/mojo4py/fast_barrel.mojo
+from std.os import abort
+from std.python import PythonObject
+from std.python.bindings import PythonModuleBuilder
+from std.python.numpy import from_numpy_array
+
+
+def count_empty_days(rain: Span[Float64, _]) -> Int:
+    var level = 0.0
+    var empty_days = 0
+    for amount in rain:
+        level = min(level + amount, 50.0)  # Not more than 50 liters
+        level = max(level - 4.0, 0.0)  # Take 4 liters, if there are any
+        if level == 0.0:
+            empty_days += 1
+    return empty_days
+
+
+def py_count_empty_days(rain: PythonObject) raises -> PythonObject:
+    var view = from_numpy_array[DType.float64](rain)
+    return count_empty_days(view)
+
+
+@export
+def PyInit_fast_barrel() abi(.c) -> PythonObject:  # Name of the file
+    try:
+        var module = PythonModuleBuilder("fast_barrel")  # Name of the file
+        module.def_function[py_count_empty_days]("count_empty_days")
+        return module.finalize()
+    except e:
+        abort(t"Cannot create the module fast_barrel: {e}")
+```
+
+Two things are new:
+
+- The argument `rain` of our function is a [`Span`](../basic/composite.md#index-or-slice-a-list), i.e., a view of numbers that belong to somebody else. The `_` means that we accept any owner, e.g., a Mojo list or a NumPy array. Without it, the program does not compile.
+- In the translator, `from_numpy_array()` makes such a view of the array. `DType.float64` is the name of the type `Float64` for the elements of an array, like `np.float64` in NumPy.
+
+We can use the function like the other ones:
+
+```python
+# src/advanced/mojo4py/use_barrel.py
+import mojo.importer
+import numpy as np
+from fast_barrel import count_empty_days
+
+rain = np.array([5.0, 0.0, 0.0, 9.0, 0.0, 0.0])
+print(count_empty_days(rain))
+```
+
+```txt
+3
+```
+
+It works! The barrel is empty on the second, the third, and the last evening.
+
+Recall that, in `edit_distance()`, the translator had to copy every letter of the two words into a Mojo `String`. This time, it only tells our function where the numbers are and how many there are:
+
+```values
+title: the array and the view look at the same numbers
+
+[stack]
+rain: PythonObject
+  pointer {#r}
+view: Span[Float64]
+  pointer {#v} | length: 6
+
+[heap]
+the NumPy array {#arr}
+  shape: (6,) | dtype: float64 | data {#d}
+{#n}
+  5.0 | 0.0 | 0.0 | 9.0 | 0.0 | 0.0
+
+r -> arr
+d -> n
+v -> n
+```
+
+Let's measure it with ten million days. This is about 27,000 years, so I had to invent the weather. I also tried [Numba](https://numba.pydata.org), which compiles a Python function while the program is running. You only write `@njit` above the function. The time to compile is not included:
+
+```bars
+title: the time for ten million days, where a shorter bar is faster
+unit: ms
+
+Python loop      | 982
+Numba (`@njit`)  | 27
+Mojo             | 22
+```
+
+The Mojo function is the same loop as in Python, line by line, but it is about 45 times as fast. Note that Numba is almost as fast, with only one more line. If such a loop is all you need, use Numba. The Mojo function is useful if you also want to call it in a Mojo program, or if it needs more than numbers and arrays.
+
+::: warning Which arrays can be used?
+
+`from_numpy_array()` only accepts an array with one dimension, whose numbers are next to each other in memory. The data type also has to be the one in the square brackets, here `float64`. Otherwise, it raises an error:
+
+| Message                                                        | What to do                                                                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `'list' object has no attribute 'ndim'`                        | This is a Python list. Use `np.array(rain)`.                                                            |
+| `dtype mismatch: array is 'int64' but 'float64' was requested` | Use `rain.astype(np.float64)`.                                                                          |
+| `array must be C-contiguous`                                   | The numbers are not next to each other, e.g., in a column of a table. Use `np.ascontiguousarray(rain)`. |
+| `expected a 1-D array, got ndim=2`                             | This is a table. Pass one row or one column of it.                                                      |
+| `'C_CONTIGUOUS'`                                               | This is a column of a pandas table. Use `table["rain"].to_numpy()`.                                     |
+
+The first three solutions make a copy.
+
+You do not get a message for a missing value (`nan`), and the two functions do not even agree on it. In Python, `min(nan, 50.0)` is `nan`, so the level stays `nan` and no later day counts as empty. In Mojo, it is `50.0`, so the barrel is suddenly full. Both results are wrong. Thus, replace these values first. For example, `np.nan_to_num(rain)` replaces them with 0, as if it had not rained on these days.
+
+:::
+
+Use the view only during the call, as we do here. Do not keep it for later, and do not resize the array in the meantime. Mojo does not see what Python does to the array, so the view may then look at memory that is already freed.
+
 ## Share the module with others
 
 You can also compile the module yourself. First create the folder `dist`, and then run:
@@ -356,7 +492,7 @@ The module for Python has to be one file. However, this file can import a Mojo p
 
 ## When to use Mojo in Python
 
-Let's compare our function with two other solutions. [Numba](https://numba.pydata.org) compiles Python functions while the program is running. You only write `@njit` above the function. [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) is a library written in C++ that calculates edit distances. All functions are called from Python for each word. The time to compile is not included. For Numba, it is about half a second at every start of the program, unless you use `cache=True`. The numbers in the table have the same meaning as before:
+Let's compare our function `edit_distance()` with two other solutions. The first one is Numba, which we have just used for the rain barrel. [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) is a library written in C++ that calculates edit distances. All functions are called from Python for each word. The time to compile is not included either. For Numba, it is about half a second at every start of the program, unless you use `cache=True`. The numbers in the table have the same meaning as before:
 
 | Solution                                         | Short words | Long texts  |
 | ------------------------------------------------ | ----------- | ----------- |
@@ -373,7 +509,7 @@ Before you write a function in Mojo, you can ask the following questions:
 
 1. Is there a library that does this? Then use it.
 1. Does the function do enough work in each call, more than adding two numbers? If not, move the loop into the function, too.
-1. Does the function mainly work with numbers and arrays? Then try Numba first, because you only add one line.
+1. Does the function mainly work with numbers and arrays? Then try Numba first, because you only add one line. The [rain barrel](#work-on-a-numpy-array) is such a case.
 1. Do other people have to install it with `pip`? This is not easy with Mojo yet. You can also write such a module in Rust (with PyO3) or in C++ (with pybind11), which is easier to publish today.
 
 Otherwise, write the function in Mojo as we did in this chapter: translate it line by line, check the results with the Python function, and then look at the lists.
@@ -439,8 +575,52 @@ To measure both of them, write the same loop in Python and call each function 10
 
 :::
 
+::: tip Exercise: a smaller barrel
+
+Give `count_empty_days()` in Mojo a second argument `size`, so that we can ask the same question for other barrels. In the translator, `Float64(py=size)` converts the second argument, just as `String(py=a)` did for the words. How many empty days do you get for the array `rain` from above and a small barrel of 5 liters?
+
+Next, take a table with one row for each day and one column for each garden:
+
+```python nocheck
+table = np.array([[5.0, 0.0], [0.0, 8.0], [0.0, 0.0], [9.0, 2.0]])
+```
+
+Before you run it, guess which of these calls work: `count_empty_days(table[0], 50.0)`, `count_empty_days(table[:, 1], 50.0)`, and `count_empty_days(table, 50.0)`. How do you get the answer for the second garden?
+
+:::
+
+::: details Answer
+
+The function takes `size: Float64` and uses it in the place of `50.0`. The translator has to convert the second argument:
+
+```mojo norun
+# src/advanced/mojo4py/exercise/barrel_with_size.mojo
+def count_empty_days(rain: Span[Float64, _], size: Float64) -> Int:
+    var level = 0.0
+    var empty_days = 0
+    for amount in rain:
+        level = min(level + amount, size)
+        level = max(level - 4.0, 0.0)
+        if level == 0.0:
+            empty_days += 1
+    return empty_days
+
+
+def py_count_empty_days(
+    rain: PythonObject, size: PythonObject
+) raises -> PythonObject:
+    var view = from_numpy_array[DType.float64](rain)
+    return count_empty_days(view, Float64(py=size))
+```
+
+For the barrel of 5 liters, the result is 4 instead of 3, because most of the rain on the fourth day does not fit into it.
+
+Of the three calls with the table, only the first one works, because the numbers of a row are next to each other. However, a row holds the rain of one day in all gardens, so the result makes no sense. The second call raises `array must be C-contiguous`, and the third one raises `expected a 1-D array, got ndim=2`. For the second garden, call `count_empty_days(np.ascontiguousarray(table[:, 1]), 50.0)`, which gives 3.
+
+:::
+
 ## Next step
 
-You can also turn a Mojo struct into a Python class, accept keyword arguments, or use a NumPy array without copying it. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual.
+There is more that you can do, e.g., turn a Mojo struct into a Python class or accept keyword arguments. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual. You can also write into a NumPy array or read an array with more dimensions, with the functions in the [module `numpy`](https://mojolang.org/docs/std/python/numpy/) of the standard library.
 
 If you have read all of Part IV, the hardest part of this Miji is behind you. You do not need to remember everything, and you can always come back. In the next part, we will use what we have learned to build something: a [calendar app](../apply/calendar.md).

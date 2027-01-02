@@ -25,7 +25,8 @@ This chapter will cover the following topics:
 - [Size of SIMD](#size-of-simd)
 - [Type of SIMD](#type-of-simd)
 - [Other operations on SIMD](#other-operations-on-simd)
-- [Performance of SIMD](#performance-of-simd)
+- [Arithmetic on SIMDs](#arithmetic-on-simds)
+- [SIMD on a long list](#simd-on-a-long-list)
 
 ## Why SIMD?
 
@@ -212,7 +213,7 @@ No error message is raised, but you may notice something intriguing:
 
 If you do, then you can find out the answer by continuing reading this chapter.
 
-:::::: tip Uninitialized values - before Mojo v0.25.6
+:::::: details Uninitialized values - before Mojo v0.25.6
 
 *This part is only relevant to versions of Mojo before v0.25.6. You can very
 well skip this part.*
@@ -334,15 +335,15 @@ For the first option, you not only waste precious memory on stack, but also risk
 
 For the second option, you can apply vectorized operations on the first 8 SIMDs sequentially, and then use the iteration to process the last SIMD. This way, you not only save memory space (63 uninitialized values vs 511 in the first approach), but also gain performance by applying vectorized operations on the first 8 SIMDs.
 
-You can see that there is more than one way to split the data into smaller SIMDs. The optimal size of SIMD? I have no definitive answer for that. It depends on the specific use cases. Maybe you need to experiment with different sizes to find the best one for your application.
-
 :::
 
----
+From v0.25.6, this is no longer allowed. This change is made to help you avoid using uninitialized values inadvertently.
 
-From v0.25.6, this is no longer allowed. You must provide exactly the same number of elements as the size you indicated. This change is made to help you avoid using uninitialized values inadvertently.
+::::::
 
-Note that the compiler does not check it for you (as of Mojo v1.3.0). If the numbers do not match, the program compiles, but crashes at runtime with only `error: execution crashed` and a stack trace. To see the reason, run it again with assertions turned on, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. Then you will get:
+::: warning Give exactly as many elements as the size
+
+You must provide exactly the same number of elements as the size you indicated. The only exception is a single value, which fills all elements, e.g., `SIMD[DType.float64, 4](0.0)` gives four zeros. Note that the compiler does not check the number for you (as of Mojo v1.3.0). If the numbers do not match, the program compiles, but crashes at runtime with only `error: execution crashed` and a stack trace. To see the reason, run it again with assertions turned on, e.g., `pixi run mojo run -D ASSERT=all file.mojo`. Then you will get:
 
 ```console
 Assert Error: mismatch in the number of elements in the SIMD variadic constructor
@@ -350,7 +351,7 @@ Assert Error: mismatch in the number of elements in the SIMD variadic constructo
 
 Since v1.3.0, there is a safer spelling: a list literal, e.g., `var a: SIMD[DType.int32, 4] = [1, 2, 3, 4]`. With a list literal, the compiler counts the elements for you. If you write `[1, 2, 3]` instead, the program does not compile, and the compiler reports `constraint failed: expected 4 elements in the SIMD list literal, found 3`.
 
-::::::
+:::
 
 ## Size of SIMD
 
@@ -567,9 +568,9 @@ For `<` and `>`, an "all elements" rule would break the usual rule that `a < b` 
 
 :::
 
-## Performance of SIMD
+## Arithmetic on SIMDs
 
-Now we finally come to see how SIMD can help us to achieve high performance in numerical computing. Let's re-write our previous example of adding two lists element-wise, but this time, using SIMDs.
+Now, let's re-write our previous example of adding two lists element-wise, but this time, using SIMDs.
 
 ```mojo
 # src/advanced/simd/add_simds.mojo
@@ -590,71 +591,81 @@ as `-`, `*`, `/`, etc. to perform element-wise subtraction, multiplication, and
 division, respectively. Note that these operations are done in parallel for all
 elements in the SIMD.
 
----
-
-We can make a quick comparison between the performance of the two approaches. In the following program, we add up `[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]`, element-wise, 10,000,000 times:
-
-- The first approach is to iterate over the elements of two lists. This is the traditional approach we discussed earlier.
-- The second approach is to use the `+` operator on two SIMD objects.
-
-To calculate the time taken for each approach, we use the function `perf_counter_ns()` of the `time` module, which returns the current time in nanoseconds. We also pass each result to the function `keep()` of the `benchmark` module. It tells the compiler that the result is used, so that the compiler does not optimize the whole loop away.
-
-```mojo
-# src/advanced/simd/simd_performance.mojo
-from std.benchmark import keep
-from std.time import perf_counter_ns
-
-
-def main():
-    var number_of_iterations = 10_000_000
-
-    # Use a loop over the elements of two lists
-    var list_a: List[Float64] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    var list_sum: List[Float64] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-    var t0 = perf_counter_ns()
-    for _ in range(number_of_iterations):
-        for i in range(8):
-            list_sum[i] += list_a[i]
-    keep(list_sum[0])
-    var time_list = perf_counter_ns() - t0
-    print("Use a loop over two lists:")
-    print("Result is", list_sum, "in", time_list, "nanoseconds.")
-
-    print()
-
-    # Use one operation on two SIMDs
-    var simd_a = SIMD[DType.float64, 8](1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)
-    var simd_sum = SIMD[DType.float64, 8](0.0)
-    t0 = perf_counter_ns()
-    for _ in range(number_of_iterations):
-        simd_sum += simd_a
-    keep(simd_sum)
-    var time_simd = perf_counter_ns() - t0
-    print("Use one operation on two SIMDs:")
-    print("Result is", simd_sum, "in", time_simd, "nanoseconds.")
-
-    print()
-    print("Speedup:", Float64(time_list) / Float64(time_simd))
-```
-
-```output mojo
-Use a loop over two lists:
-Result is [10000000.0, 20000000.0, 30000000.0, 40000000.0, 50000000.0, 60000000.0, 70000000.0, 80000000.0] in 27028000 nanoseconds.
-
-Use one operation on two SIMDs:
-Result is [10000000.0, 20000000.0, 30000000.0, 40000000.0, 50000000.0, 60000000.0, 70000000.0, 80000000.0] in 4975000 nanoseconds.
-
-Speedup: 5.432763819095477
-```
-
-Run it with `pixi run mojo run src/advanced/simd/simd_performance.mojo`.
-
-Both approaches give the same result, but the SIMD operation is about 5 times faster on my machine (Apple M4 Pro).
-
-Note that not all of this comes from SIMD. The loop over the lists also checks every index, and it writes the sum back to the memory after every addition, while the sum in the SIMD stays in the registers of the processor. If you add one long list to another, SIMD is about 2.6 times faster on the same machine. Thus, always measure your own program.
-
 ::: warning Do not loop over the elements of a SIMD
 
 You can read and change a single element of a SIMD, e.g., `a[0]`. However, if you do this for every element in a loop, it is much slower than the same loop over a list. Thus, use a SIMD when you can work on all elements at once.
 
 :::
+
+## SIMD on a long list
+
+Now we finally come to see how SIMD can help us to achieve high performance in numerical computing. A SIMD holds only a few numbers, but a list may hold millions. How can we use SIMD to add them up? We go through the list in steps and take, e.g., four numbers at a time. The numbers that remain at the end are added one by one. In the following figure, `sums` is a SIMD of size 4, which holds one sum for each column:
+
+```match
+title: the sum of ten numbers with a SIMD of size 4
+
+numbers       | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+step 1        | 1 {.yes} | 2 {.yes} | 3 {.yes} | 4 {.yes}
+step 2        |   |   |   |   | 5 {.yes} | 6 {.yes} | 7 {.yes} | 8 {.yes}
+the remaining |   |   |   |   |   |   |   |   | 9 {.name} | 10 {.name}
+---
+`sums`        | 1 + 5 {.yes} | 2 + 6 {.yes} | 3 + 7 {.yes} | 4 + 8 {.yes}
+```
+
+In the end, `reduce_add()` adds up the four sums, which gives 36, and the remaining 9 and 10 make it 55.
+
+Let's write this as a program and compare it with a plain loop. To calculate the time, we use the function `perf_counter_ns()` of the `time` module, which returns the current time in nanoseconds. We also pass each result to the function `keep()` of the `benchmark` module. It tells the compiler that the result is used, so that the compiler does not optimize the whole loop away.
+
+```mojo
+# src/advanced/simd/sum_list.mojo
+from std.benchmark import keep
+from std.time import perf_counter_ns
+
+
+def total_loop(numbers: List[Float64]) -> Float64:
+    var result = 0.0
+    for number in numbers:
+        result += number
+    return result
+
+
+def total_simd(numbers: List[Float64]) -> Float64:
+    var sums = SIMD[DType.float64, 4](0.0)
+    var end = len(numbers) // 4 * 4
+    for i in range(0, end, 4):
+        sums += [numbers[i], numbers[i + 1], numbers[i + 2], numbers[i + 3]]
+    var result = sums.reduce_add()
+    for i in range(end, len(numbers)):  # The remaining numbers
+        result += numbers[i]
+    return result
+
+
+def main():
+    var numbers = [Float64(i % 10) for i in range(10_000_000)]
+
+    var t0 = perf_counter_ns()
+    var result = total_loop(numbers)
+    keep(result)
+    print("Loop:", result, "in", perf_counter_ns() - t0, "nanoseconds")
+
+    t0 = perf_counter_ns()
+    result = total_simd(numbers)
+    keep(result)
+    print("SIMD:", result, "in", perf_counter_ns() - t0, "nanoseconds")
+```
+
+```output mojo
+Loop: 45000000.0 in 6312000 nanoseconds
+SIMD: 45000000.0 in 1455000 nanoseconds
+```
+
+Two lines of `total_simd()` need a closer look:
+
+1. `len(numbers) // 4 * 4` is the largest multiple of 4 that is not greater than the length, since `//` rounds down. For ten numbers, it is 8. This is where the first loop stops, and the second loop adds the rest.
+1. In Python, `+=` with a list literal would make a list longer. Here, the four numbers in the brackets become a SIMD, because `sums` is a SIMD of size 4, and `+=` adds them to the four sums element-wise.
+
+The results are the same, but the version with SIMD is about four times as fast on my machine (Apple M4 Pro).
+
+You may ask: why does the compiler not do this by itself? The answer is that we have changed the order of the additions. Recall that [floating-point values are inexact](../basic/types.md), so each addition may round a little. For a list of ten times `0.1`, `total_loop()` returns `0.9999999999999999`, while `total_simd()` returns `1.0`. This does not mean that SIMD is more exact: for twelve times `0.1`, the loop returns `1.2`, and the SIMD returns `1.2000000000000002`. The compiler should not change your result without asking, so it keeps your order. If the last digits do not matter to you, you can change the order yourself, as we did here.
+
+We took four numbers at a time, but you can also take two or eight. The optimal size of SIMD? I have no definitive answer for that. It depends on the specific use cases. Maybe you need to experiment with different sizes to find the best one for your application.
