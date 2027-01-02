@@ -42,6 +42,7 @@ The following changes affect most of the older code:
 
 - `fn` is removed. You always write `def`, and a function that can raise an error needs `raises`. See [Functions](./basic/functions).
 - A new variable always needs `var`. See [Variables](./basic/variables).
+- The keywords before an argument have new names: `borrowed` and `read` are now `imm`, `inout` is now `mut`, and `owned` is now `var`. See [References and pointers](./advanced/references).
 - A list cannot be copied with `=`. See [Copy and move](./basic/copy).
 - `[1, 2, 3]` is an `Array` instead of a `List`, and negative indices are not supported. See [Data types - composite](./basic/composite).
 - The modules of the standard library are imported with `std.` in front. See [Modules and packages](./basic/packages).
