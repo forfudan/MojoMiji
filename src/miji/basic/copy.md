@@ -4,7 +4,7 @@ description: "Why a list is not copied by = in Mojo: explicit and implicit copie
 
 # Copy and move
 
-We have briefly touched the topic of value assignment between variables in
+We have briefly touched on the topic of value assignment between variables in
 Chapter [Variables](./variables). In this chapter, we will take a deeper look
 into how values are transferred between variables in Mojo. More advanced topics
 such as ownership and borrowing will be covered in later chapters.
@@ -227,7 +227,7 @@ and Python's copying methods:
 
 ::: tip Copy behavior
 
-The `copy()` method performs a deep copy for composite types (e.g., lists, structs). This means that every level is copied: a new list gets its own block of elements on the heap, and each element is copied in turn. There is one exception that you do not see: a copied `String` shares its bytes with the original, and it gets bytes of its own only when one of the two is changed (see Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)). Either way, changing the copy never changes the original.
+The `copy()` method performs a deep copy for composite types (e.g., lists, structs). This means that every level is copied: a new list gets its own block of elements on the heap, and each element is copied in turn. There is one exception that you do not see: a copied `String` usually shares its bytes with the original, and it gets bytes of its own only when one of the two is changed (see Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes)). Either way, changing the copy never changes the original.
 
 :::
 
@@ -244,7 +244,7 @@ def main():
     print("a =", a)
     print("b =", b)
     print(
-        "a and b has the same address:",
+        "a and b have the same address:",
         Pointer(to=a) == Pointer(to=b),
     )
 
@@ -255,7 +255,7 @@ def main():
     print("str1 =", str1)
     print("str2 =", str2)
     print(
-        "str1 and str2 has the same address:",
+        "str1 and str2 have the same address:",
         Pointer(to=str1) == Pointer(to=str2),
     )
 
@@ -265,7 +265,7 @@ def main():
     print("lst1 =", lst1)
     print("lst2 =", lst2)
     print(
-        "lst1 and lst2 has the same address:",
+        "lst1 and lst2 have the same address:",
         Pointer(to=lst1) == Pointer(to=lst2),
     )
 ```
@@ -273,13 +273,13 @@ def main():
 ```output mojo
 a = 1
 b = 1
-a and b has the same address: False
+a and b have the same address: False
 str1 = Hello
 str2 = Hello
-str1 and str2 has the same address: False
+str1 and str2 have the same address: False
 lst1 = [1, 2, 3]
 lst2 = [1, 2, 3]
-lst1 and lst2 has the same address: False
+lst1 and lst2 have the same address: False
 ```
 
 ```python
@@ -353,9 +353,9 @@ If you read Mojo code from before September 2025, a plain `var b = a` on a list 
 
 ## Implicitly copy values
 
-On the one hand, it would be tedious if you have to use the `copy()` method
+On the one hand, it would be tedious if you had to use the `copy()` method
 every time you want to copy a value between variables. On the other hand, if
-"copy" can always done implicitly, you may unknowingly create multiple copies of
+"copy" can always be done implicitly, you may unknowingly create multiple copies of
 the same data, and this leads to performance issues, especially when dealing
 with large data structures. We need a balance between convenience and
 performance.
@@ -424,7 +424,7 @@ var b = a^  # Move the value of `a` into a new variable `b`
 
 The following table summarizes the syntax `b = a^`:
 
-| Item                   | `Int`, `Float64`, `Bool`         | Other types, e.g., lists   |
+| Item                   | `Int`, `Float64`, `Bool`, `SIMD` | Other types, e.g., lists   |
 | ---------------------- | -------------------------------- | -------------------------- |
 | Behavior               | Copy value                       | Move value to the new name |
 | Potential errors?      | Yes, a warning will be displayed | No                         |
@@ -446,7 +446,7 @@ def main():
 ```console
 error: use of uninitialized value 'a'
     print(a)     # This does not compile
-          ^
+         ^
 ```
 
 The fix is to say what you meant. If you want both variables to stay alive,
@@ -513,7 +513,7 @@ def main():
     print("a =", a)
     print("b =", b)
     print(
-        "a and b has the same address:",
+        "a and b have the same address:",
         Pointer(to=a) == Pointer(to=b),
     )
 ```
@@ -527,17 +527,17 @@ warning: transfer from a value of trivial register type 'Int' has no effect and 
              
 a = 1
 b = 1
-a and b has the same address: False
+a and b have the same address: False
 ```
 
-`^` also has no effect on an argument that only borrows the value; see [Functions](../basic/functions#keyword-imm).
+`^` also has no effect when you pass a value to a function that only borrows it; see [Functions](../basic/functions#keyword-imm).
 
 ## Types and their behaviors
 
 Based on what we have learnt in the previous sections, a quick conclusion may
 immediately come to your mind: If a type is not implicitly copyable, then you
 must either explicitly copy it using the `copy()` method or move it using the
-move operator `^`. This is indeed the case. Let's summarize the behaviors of
+transfer operator `^`. This is indeed the case. Let's summarize the behaviors of
 different types in Mojo when it comes to value assignment between variables.
 
 | Type    | `b = a`            | `b = a.copy()` | `b = a^`          |
@@ -553,7 +553,8 @@ different types in Mojo when it comes to value assignment between variables.
 
 Since **Mojo v1.0.0b2**, a collection no longer requires its elements to be
 copyable at all. `List`, `Dict`, `Set`, `Deque`, and `Array` ask only that the
-element type be movable. So a type of yours that models a unique resource, and
+element type be movable (the elements of a `Set` and the keys of a `Dict` must
+also be hashable and support `==`). So a type of yours that models a unique resource, and
 deliberately cannot be copied, can now live in a `List`. Before, putting a value
 in a container forced that value, and everything inside it, to become copyable.
 
@@ -604,11 +605,11 @@ It will produce the following compilation error:
 3 |     let b = a;
   |             - value moved here
 4 |     println!("{a}");
-  |               ^^^ value borrowed here after move
+  |                ^ value borrowed here after move
 ```
 
 The compilation error occurs because the identifier `a` transfers its ownership
-of the string value to the identifier `b`, making a unusable.
+of the string value to the identifier `b`, making `a` unusable.
 
 The following table summarizes the differences between common data types in Rust
 and Mojo when it comes to value assignment `b = a`:
@@ -628,12 +629,12 @@ on whether the type implements the `Copy` trait. It may be confusing to know
 whether a copy or move operation is performed, especially for beginners. This
 would cause extra mental burden during programming.
 
-Compared to Rust, the copy and move operations in Mojo are more explicit. If
+Compared to Rust, the copy and move operations in Mojo are more explicit. Here,
 `b = a` is always a copy if it is allowed. Otherwise, you have to explicitly
 choose between copy and move. This makes the behavior of variable assignment
 more predictable and easier to understand.
 
-The downside of Mojo's semantic is that you have to use an extra `^` sigil every
+The downside of Mojo's semantics is that you have to use an extra `^` sigil every
 time for move operations.
 
 :::
