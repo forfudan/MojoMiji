@@ -115,7 +115,7 @@ time.
 
 I would say that I love almost every piece of Python syntax, except for two
 things: (1)
-[no optional block ending keyword](../misc/wishes#optional-block-ending-keyword)
+[no optional block ending keyword](../move/common#code-blocks)
 and (2) chained comparison.
 
 Some people may find chained comparison a very sweet and useful syntax sugar.

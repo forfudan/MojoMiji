@@ -632,10 +632,6 @@ export default defineConfig({
               link: '/misc/resources'
             },
             {
-              text: 'Wishes for the Mojo language',
-              link: '/misc/wishes'
-            },
-            {
               text: 'About the author',
               link: '/misc/author'
             }

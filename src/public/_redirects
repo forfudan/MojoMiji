@@ -4,6 +4,8 @@
 /apply/work                  /apply/matrix          301
 /advanced/lifetime           /advanced/lifetimes    301
 /extend/numojo               /extend/linamo         301
+/miji/misc/wishes            /move/common#code-blocks  301
+/misc/wishes                 /move/common#code-blocks  301
 /miji       /                              301
 /miji/*     /:splat                        301
 /decimo     https://decimo.mojo-lang.com/  301
