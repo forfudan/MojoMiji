@@ -509,31 +509,34 @@ export default defineConfig({
               text: '14 Functions', link: '/basic/functions',
             },
             {
-              text: '15 Operators and assignment', link: '/basic/operators',
+              text: '15 Functions - imm, mut, and var', link: '/basic/modifiers',
             },
             {
-              text: '16 Control flows', link: '/basic/control',
+              text: '16 Operators and assignment', link: '/basic/operators',
             },
             {
-              text: "17 Error handling and raises", link: '/basic/errors',
+              text: '17 Control flows', link: '/basic/control',
             },
             {
-              text: '18 Structs', link: '/basic/structs',
+              text: "18 Error handling and raises", link: '/basic/errors',
             },
             {
-              text: '19 Pattern matching', link: '/basic/matching',
+              text: '19 Structs', link: '/basic/structs',
             },
             {
-              text: '20 Enums and unions', link: '/basic/enums',
+              text: '20 Pattern matching', link: '/basic/matching',
             },
             {
-              text: "21 Modules and packages", link: '/basic/packages',
+              text: '21 Enums and unions', link: '/basic/enums',
             },
             {
-              text: '22 Read and write files', link: '/basic/files',
+              text: "22 Modules and packages", link: '/basic/packages',
             },
             {
-              text: '23 Use Python in Mojo', link: '/basic/py4mojo',
+              text: '23 Read and write files', link: '/basic/files',
+            },
+            {
+              text: '24 Use Python in Mojo', link: '/basic/py4mojo',
             }
           ],
         },
@@ -542,13 +545,13 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '24 Weiqi in Mojo', link: '/apply/weiqi',
+              text: '25 Weiqi in Mojo', link: '/apply/weiqi',
             },
             {
-              text: '25 Calendar app in Mojo', link: '/apply/calendar',
+              text: '26 Calendar app in Mojo', link: '/apply/calendar',
             },
             {
-              text: '26 Use Mojo in Python', link: '/advanced/mojo4py',
+              text: '27 Use Mojo in Python', link: '/advanced/mojo4py',
             },
           ]
         },
@@ -557,34 +560,34 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '27 Structs - special methods', link: '/basic/iteration',
+              text: '28 Structs - special methods', link: '/basic/iteration',
             },
             {
-              text: '28 Parameterization', link: '/advanced/parameterization',
+              text: '29 Parameterization', link: '/advanced/parameterization',
             },
             {
-              text: '29 Data type - SIMD', link: '/advanced/simd',
+              text: '30 Data type - SIMD', link: '/advanced/simd',
             },
             {
-              text: '30 Compile-time programming', link: '/advanced/comptime',
+              text: '31 Compile-time programming', link: '/advanced/comptime',
             },
             {
-              text: '31 Generic and traits', link: '/advanced/generic',
+              text: '32 Generic and traits', link: '/advanced/generic',
             },
             {
-              text: '32 Functions as arguments', link: '/advanced/function-arguments',
+              text: '33 Functions as arguments', link: '/advanced/function-arguments',
             },
             {
-              text: '33 Ownership', link: '/advanced/ownership',
+              text: '34 Ownership', link: '/advanced/ownership',
             },
             {
-              text: '34 References and pointers', link: '/advanced/references',
+              text: '35 References and pointers', link: '/advanced/references',
             },
             {
-              text: '35 Lifetimes and origins', link: '/advanced/lifetimes',
+              text: '36 Lifetimes and origins', link: '/advanced/lifetimes',
             },
             {
-              text: '36 Unsafe Mojo', link: '/advanced/unsafe',
+              text: '37 Unsafe Mojo', link: '/advanced/unsafe',
             },
           ]
         },
@@ -593,16 +596,16 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '37 Matrix library in Mojo', link: '/apply/matrix',
+              text: '38 Matrix library in Mojo', link: '/apply/matrix',
             },
             {
-              text: '38 Arbitrary-precision numbers', link: '/extend/decimo',
+              text: '39 Arbitrary-precision numbers', link: '/extend/decimo',
             },
             {
-              text: '39 Linear algebra', link: '/extend/linamo',
+              text: '40 Linear algebra', link: '/extend/linamo',
             },
             {
-              text: '40 Chinese calendar in Mojo', link: '/extend/chinese-calendar',
+              text: '41 Chinese calendar in Mojo', link: '/extend/chinese-calendar',
             },
             {
               text: 'Afterword', link: '/extend/afterword',

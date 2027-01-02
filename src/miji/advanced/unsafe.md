@@ -197,13 +197,13 @@ To keep the owner alive, use it once more after the last use of the pointer, e.g
 ```timeline
 title: an unsafe pointer does not keep its owner alive
 
-the program above               | a | p
+the program above               | a | p -> a
 var a = Notebook("poems")       | #
 var p = Pointer(to=a). ...      | # | =
 print("before the last look")   |   | !
 print("read", p[].title)        |   | !    => no: `a` is destroyed
 ---
-with one more line              | a | p
+with one more line              | a | p -> a
 var a = Notebook("poems")       | #
 var p = Pointer(to=a). ...      | # | =
 print("before the last look")   | # | =

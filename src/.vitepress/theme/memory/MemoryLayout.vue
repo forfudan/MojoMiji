@@ -15,6 +15,8 @@
 // bars-layout.js.
 // With kind="board" it draws a parsed ```board block: boards of weiqi, placed
 // by board-layout.js.
+// With kind="rooms" it draws a parsed ```rooms block: a caller and a function
+// with a wall between them, placed by rooms-layout.js.
 // The layout is worked out here, during server rendering, so the SVG is in the
 // HTML and the page does not move when the script loads.
 import { computed } from "vue"
@@ -25,6 +27,7 @@ import { layoutFlow } from "./flow-layout.js"
 import { layoutTimeline } from "./timeline-layout.js"
 import { layoutBars } from "./bars-layout.js"
 import { layoutBoard } from "./board-layout.js"
+import { layoutRooms } from "./rooms-layout.js"
 
 const layouts = {
   memory: layout,
@@ -34,11 +37,12 @@ const layouts = {
   timeline: layoutTimeline,
   bars: layoutBars,
   board: layoutBoard,
+  rooms: layoutRooms,
 }
 
 const props = defineProps({
   spec: { type: [Object, String], required: true },
-  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars", "board"].includes(k) },
+  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars", "board", "rooms"].includes(k) },
 })
 
 const scene = computed(() => {
@@ -307,6 +311,18 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
 .memory-layout .tl-name {
   font-size: 13px;
 }
+.memory-layout .tl-ref {
+  fill: none;
+  stroke: var(--vp-c-text-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.memory-layout .tl-ref.tl-gives {
+  stroke-dasharray: none;
+}
+.memory-layout .tl-refhead {
+  fill: var(--vp-c-text-2);
+}
 .memory-layout .tl-bar {
   fill: var(--vp-c-brand-soft);
   stroke: var(--vp-c-brand-1);
@@ -342,6 +358,54 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
 /* Only in bars diagrams. */
 .memory-layout .br-bar {
   fill: var(--vp-c-brand-1);
+}
+/* Only in rooms diagrams. */
+.memory-layout .rm-room {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1.5;
+}
+.memory-layout .rm-wall {
+  fill: var(--vp-c-text-2);
+}
+.memory-layout .rm-window {
+  fill: color-mix(in srgb, #38bdf8 35%, var(--vp-c-bg));
+  stroke: var(--vp-c-text-2);
+  stroke-width: 1.5;
+}
+.memory-layout .rm-tag,
+.memory-layout .rm-mark {
+  fill: var(--vp-c-brand-1);
+}
+.memory-layout .rm-alias {
+  fill: var(--vp-c-default-soft);
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1.5;
+}
+.memory-layout .rm-gone {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+.memory-layout text.rm-name {
+  fill: var(--vp-c-bg);
+  font-weight: 700;
+}
+.memory-layout text.rm-code {
+  fill: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+.memory-layout text.rm-text,
+.memory-layout text.rm-note {
+  font-family: var(--vp-font-family-base);
+  font-size: 12.5px;
+}
+.memory-layout text.rm-note {
+  fill: var(--vp-c-text-2);
+}
+.memory-layout text.rm-old {
+  fill: var(--vp-c-text-2);
 }
 /* Only in board diagrams. Wood and stones keep their own colours, so that
    black is black in the dark theme, too. */

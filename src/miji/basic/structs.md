@@ -755,7 +755,7 @@ error: expression must be mutable for in-place operator destination
         ~~~~^~~~~~~~~~~
 ```
 
-Why? Recall that `book.lend()` is a shorter way to write `Book.lend(book)`. Thus, `self` is an ordinary argument, and everything that we have learned in Section [Mutability of arguments](../basic/functions#mutability-of-arguments) is also true for `self`. Without a keyword, an argument is read-only. If a method has to change the struct, you need to write `mut` before `self`:
+Why? Recall that `book.lend()` is a shorter way to write `Book.lend(book)`. Thus, `self` is an ordinary argument, and everything that we have learned in Section [Mutability of arguments](../basic/modifiers#mutability-of-arguments) is also true for `self`. Without a keyword, an argument is read-only. If a method has to change the struct, you need to write `mut` before `self`:
 
 ::: code-group
 
@@ -863,7 +863,7 @@ In Python, a function can change any mutable object that you pass to it, e.g., a
 error: invalid call to 'lend': invalid use of mutating method on rvalue of type 'Book'
 ```
 
-Recall from Section [Mutability of arguments](../basic/functions#mutability-of-arguments) that "rvalue" just means that you may read `book`, but not change it. Write `mut book: Book`, and the function can lend the book.
+Recall from Section [Mutability of arguments](../basic/modifiers#mutability-of-arguments) that "rvalue" just means that you may read `book`, but not change it. Write `mut book: Book`, and the function can lend the book.
 
 :::
 

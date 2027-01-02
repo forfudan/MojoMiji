@@ -55,6 +55,29 @@ export function layoutTimeline(spec) {
     g.rows.forEach((r, ri) => {
       if (ri % 2 === 0) add("rect", { cls: "tl-band", x: 0, y: top + ri * ROW, w: width, h: ROW, rx: 0 })
     })
+    // In the first line of a bar, a dashed arrow goes from a reference to the
+    // bar it refers to, and a solid one from the old owner to the new one. The
+    // arrow has a gap at every bar that it passes.
+    g.refs.forEach((ref, k) => {
+      if (!ref) return
+      const from = ref.gives ? ref.to : k
+      const to = ref.gives ? k : ref.to
+      const first = g.rows.findIndex((r) => r.states[k])
+      if (first < 0) return
+      const cy = top + first * ROW + ROW / 2
+      const side = Math.sign(from - to)
+      const x0 = (xs[from] + xs[from + 1]) / 2 - (side * BAR) / 2
+      const x1 = (xs[to] + xs[to + 1]) / 2 + side * (BAR / 2 + 2)
+      let d = `M${x0} ${cy}`
+      for (let j = from - side; j !== to; j -= side) {
+        if (!g.rows[first].states[j]) continue
+        const mid = (xs[j] + xs[j + 1]) / 2
+        const gap = side * (BAR / 2 + 5)
+        d += `H${mid + gap}M${mid - gap} ${cy}`
+      }
+      add("path", { cls: ref.gives ? "tl-ref tl-gives" : "tl-ref", d: `${d}H${x1 + side * 5}` })
+      add("path", { cls: "tl-refhead", d: `M${x1} ${cy}l${side * 7} -4v8z` })
+    })
     g.names.forEach((_, k) => {
       const x = (xs[k] + xs[k + 1]) / 2 - BAR / 2
       for (let a = 0; a < g.rows.length; a++) {

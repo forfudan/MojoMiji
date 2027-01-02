@@ -1054,7 +1054,7 @@ match todo[0]:
         done = True  # error: expression must be mutable in assignment
 ```
 
-This should remind you of the arguments of a function, which are also read-only by default (see Section [Keyword `imm`](../basic/functions#keyword-imm)). Similar to the arguments, you can put a keyword before a name in a pattern to change its mutability. The following table compares them:
+This should remind you of the arguments of a function, which are also read-only by default (see Section [Keyword `imm`](../basic/modifiers#keyword-imm)). Similar to the arguments, you can put a keyword before a name in a pattern to change its mutability. The following table compares them:
 
 | In a pattern | Similar to the argument          | Meaning                                                                                   |
 | ------------ | -------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -1095,7 +1095,7 @@ Note that the starred name in Section [Starred names](#starred-names) is a bit s
 
 ::: info Why can `ref` modify the value here?
 
-In Chapter [Functions](../basic/functions#two-notes-on-references), we saw in a box that a `ref` argument on its own is read-only, just like `imm`. This is because a function does not know where its argument comes from. A pattern, however, does know: the value is right there after the keyword `match`. In the example above, Mojo sees that `todo[1]` belongs to a mutable variable, so the `ref` name is also mutable. If you match a value that is not mutable, e.g., an `imm` argument, the `ref` name is read-only, too.
+In Chapter [Functions - `imm`, `mut`, and `var`](../basic/modifiers#two-notes-on-references), we saw in a box that a `ref` argument on its own is read-only, just like `imm`. This is because a function does not know where its argument comes from. A pattern, however, does know: the value is right there after the keyword `match`. In the example above, Mojo sees that `todo[1]` belongs to a mutable variable, so the `ref` name is also mutable. If you match a value that is not mutable, e.g., an `imm` argument, the `ref` name is read-only, too.
 
 :::
 

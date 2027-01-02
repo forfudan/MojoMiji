@@ -1308,7 +1308,7 @@ Do not worry if you have to read some sections of this chapter twice. For these 
 
 ::: tip Exercise: the largest element
 
-You have met the function `largest()` twice: for integers in Chapter [Functions](../basic/functions#exercises), and for expenses in Chapter [Modules and packages](../basic/packages#exercises). Now write it once, for a list of any type that can be compared. Try it with integers, floating-point numbers, and strings. If the list is empty, it raises an error.
+You have met the function `largest()` twice: for integers in Chapter [Functions - `imm`, `mut`, and `var`](../basic/modifiers#exercises), and for expenses in Chapter [Modules and packages](../basic/packages#exercises). Now write it once, for a list of any type that can be compared. Try it with integers, floating-point numbers, and strings. If the list is empty, it raises an error.
 
 Start with `[T: Comparable]`. The compiler will say that `T` does not conform to `ImplicitlyCopyable`. Can you ask for less than that?
 

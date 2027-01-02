@@ -14,7 +14,7 @@ reference is tied to the lifetime of the value it refers to. The Mojo compiler
 will ensure that the reference is valid by checking the ownership rules at
 compile time. Thus, we can say that the reference is a kind of **alias**.
 
-In Chapter [Functions](../basic/functions) earlier, we introduced the keywords
+In Chapter [Functions - `imm`, `mut`, and `var`](../basic/modifiers) earlier, we introduced the keywords
 `imm`, `mut`, and `var` as modifiers for function arguments. These keywords are
 used to define the ownership and mutability of the arguments, and they also
 relate to the concept of references in Mojo.
@@ -262,7 +262,7 @@ The main difference is that you have to de-reference the `Pointer` to access the
 
 ### References as arguments: `imm`, `mut`, and `var`
 
-In Chapter [Functions](../basic/functions#mutability-of-arguments), we have already discussed the keywords `imm`, `mut`, and `var`, and what happens in the memory when you call a function. Now that you know the [four statuses of ownership](../advanced/ownership#four-statuses-of-ownership), we can ask two more questions: who owns the value, and who sees the change?
+In Chapter [Functions - `imm`, `mut`, and `var`](../basic/modifiers#mutability-of-arguments), we have already discussed the keywords `imm`, `mut`, and `var`, and what happens in the memory when you call a function. Now that you know the [four statuses of ownership](../advanced/ownership#four-statuses-of-ownership), we can ask two more questions: who owns the value, and who sees the change?
 
 | Keyword         | Status     | Who owns the value in the function?                                | Can the function change it? | Does the caller see the change? |
 | --------------- | ---------- | ------------------------------------------------------------------ | --------------------------- | ------------------------------- |

@@ -5,7 +5,8 @@
 // at build time (parse.js) and replaces the fence with the component; the
 // layout is computed in layout.js. A mistake in a block stops the build with
 // the file and the line. The languages `values`, `match`, `flow`,
-// `timeline`, `bars` and `board` are for other kinds of figure, which are described further down.
+// `timeline`, `bars`, `board` and `rooms` are for other kinds of figure, which
+// are described further down.
 //
 // How to write a figure
 // ---------------------
@@ -202,6 +203,9 @@
 // - For the scope of a name, there are three more marks: `+` the name can be
 //   used (green), `:` the variable has no value yet (yellow, dashed), and `/`
 //   another variable with the same name hides it (gray, striped).
+// - In the line of names, `b -> a` draws a dashed arrow from `b` to `a`: `b`
+//   refers to `a`. `b <- a` draws a solid arrow from `a` to `b`: `a` gives its
+//   value to `b`. The arrow is in the first line of the bar of `b`.
 // - `=> yes: text`, `=> no: text` or `=> skip: text` is a remark on the right.
 // - `---` starts a second program with its own title, below a dashed line.
 //   Write `\|` for a bar in the code.
@@ -247,6 +251,27 @@
 //   them is written on the point, e.g. `X2` or `.5`.
 // - `labels: yes` writes the letters and numbers of the points.
 //
+// How to write a rooms figure
+// ---------------------------
+//
+// A rooms figure shows what a function can do with a variable of its caller.
+// The caller and the function are two rooms with a wall between them.
+//
+//   ```rooms
+//   title: with `mut`, the function can change the list
+//
+//   def f(mut numbers: List[Int]) | f(a)
+//   opening | a = [1, 2, 3, _4_] | numbers | can read and change
+//   afterwards, `a` is [1, 2, 3, 4]
+//   ```
+//
+// - Every picture has three lines: the function and its call, what is in the
+//   rooms, and a sentence below. There are two pictures in a row.
+// - The second line starts with the wall: `window`, `opening`, `copy` or
+//   `gives`. Then come the variable of the caller, the argument, and a note.
+// - `name = value` is a box with a value, and `name` alone is an alias or a
+//   variable that has no value any more. `_4_` underlines a change.
+//
 // This must be the first `md.use` in config.mts: the Miji's "miji-code-group"
 // rule wraps every fence in a code group, and this rule has to take the
 // figure fences away before that.
@@ -265,6 +290,8 @@ import { parseBars } from "./bars-parse.js"
 import { layoutBars } from "./bars-layout.js"
 import { parseBoard } from "./board-parse.js"
 import { layoutBoard } from "./board-layout.js"
+import { parseRooms } from "./rooms-parse.js"
+import { layoutRooms } from "./rooms-layout.js"
 
 // The languages, each with its parser and its layout.
 const kinds = {
@@ -275,6 +302,7 @@ const kinds = {
   timeline: { parse: parseTimeline, layout: layoutTimeline },
   bars: { parse: parseBars, layout: layoutBars },
   board: { parse: parseBoard, layout: layoutBoard },
+  rooms: { parse: parseRooms, layout: layoutRooms },
 }
 
 const escapeAttr = (s) =>

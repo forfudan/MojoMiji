@@ -40,7 +40,17 @@ export function parseTimeline(source, { firstLine = 1 } = {}) {
     if (!group) {
       // The first line of a group has a heading and the names of the bars.
       if (!cells.length) fail("expected a line with the names of the bars (heading | name | name ...)")
-      spec.groups.push((group = { heading: code.trim(), names: cells, rows: [] }))
+      const names = cells.map((c) => c.split(/->|<-/)[0].trim())
+      const plain = (s) => s.replace(/`/g, "").trim()
+      // `b -> a`: b refers to a. `b <- a`: a gives its value to b.
+      const refs = cells.map((c) => {
+        const to = c.split(/->|<-/)[1]
+        if (to === undefined) return null
+        const k = names.findIndex((n) => plain(n) === plain(to))
+        if (k < 0) fail(`no bar with the name "${to.trim()}"`)
+        return { to: k, gives: c.includes("<-") }
+      })
+      spec.groups.push((group = { heading: code.trim(), names, refs, rows: [] }))
       return
     }
     if (cells.length > group.names.length) fail(`there are only ${group.names.length} bars in this part`)

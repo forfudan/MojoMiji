@@ -455,7 +455,7 @@ def main():
 # my_list_of_integers = [1, 2, 3, 4, 5, 6]
 ```
 
-You can use the `+` operator to concatenate two `List` objects, just like in Python. However, the list on the right of `+` is passed as a `var` argument, i.e., `+` wants to own this list and not only to read it (see Section [Keyword `var`](../basic/functions#keyword-var) of Chapter Functions), and a `List` cannot be copied implicitly. Thus, you have to either copy it explicitly with `copy()`, or transfer it with `^` if you do not need it any more. For example:
+You can use the `+` operator to concatenate two `List` objects, just like in Python. However, the list on the right of `+` is passed as a `var` argument, i.e., `+` wants to own this list and not only to read it (see Section [Keyword `var`](../basic/modifiers#keyword-var)), and a `List` cannot be copied implicitly. Thus, you have to either copy it explicitly with `copy()`, or transfer it with `^` if you do not need it any more. For example:
 
 ```mojo
 def main():

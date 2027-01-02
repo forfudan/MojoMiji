@@ -70,7 +70,7 @@ In the tables, `s` is a `String`, `lst` is a `List[Int]`, and `d` is a `Dict[Str
 | Python                                      | Mojo                                                  | Read more                                                                           |
 | ------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `def power(x, n=2):`                        | `def power(x: Int, n: Int = 2) -> Int:`               | [Default values](../basic/functions#default-values)                                 |
-| `def add_one(lst):` changes `lst`           | `def add_one(mut lst: List[Int]):`                    | [Keyword `mut`](../basic/functions#keyword-mut)                                     |
+| `def add_one(lst):` changes `lst`           | `def add_one(mut lst: List[Int]):`                    | [Keyword `mut`](../basic/modifiers#keyword-mut)                                     |
 | `def total(*numbers):`                      | `def total(*numbers: Int) -> Int:`                    | [Variadic arguments](../basic/functions#variadic-arguments)                         |
 | `return a, b`                               | `return a, b` in a function with `-> Tuple[Int, Int]` | [Return several values](../basic/collections#return-several-values-from-a-function) |
 | `lambda x: x * 2`                           | `lambda (x: Int): x * 2`                              | [Lambda expressions](../basic/functions#lambda-expressions)                         |

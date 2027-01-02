@@ -97,12 +97,12 @@ We can see that:
 1. `x` is modified by appending a string to it, and `y` and `z` are used to
    print the modified value.
 
-Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when its ownership is transferred out, or when all its references (and itself) are used for the last time. The following figure shows the lifetime of each variable as a bar. The blue bars are the owners, and the gray ones are the references and pointers:
+Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when its ownership is transferred out, or when all its references (and itself) are used for the last time. The following figure shows the lifetime of each variable as a bar. The blue bars are the owners, and the gray ones are the references (`b` and `y`) and the pointers (`c` and `z`). A dashed arrow shows which variable they refer to, and the solid arrow shows that `a` gives its value to `d`:
 
 ```timeline
 title: each variable lives from its initialization to its last use
 
-                            | a | b | c | d | x | y | z
+                            | a | b -> a | c -> a | d <- a | x | y -> x | z -> x
 var a: List[Int] = [1, 2, 3]  | #
 var x = String("I am ...")  | # |   |   |   | #
 ref b = a                   | # | = |   |   | #
@@ -147,12 +147,12 @@ I believe that, if you understand the previous example, you already have some ba
 In short, the object lifetime is about the value, while the binding lifetime is
 about how we access the value.
 
-Most memory issues happen when the object lifetime **mismatches** the binding lifetime. For example, if you have a reference that is still alive (binding lifetime) but the object has been destroyed (object lifetime), then you will have a dangling reference, which can lead to undefined behavior if you try to access it. Consider a `String` object with the name `a` that is created at time t3 and destroyed at time t7. We also have some references `b`, `c`, `d`, and `e` to `a` that are created at different times and used at different times. The timeline of the object lifetime and the binding lifetime can be illustrated as follows. The red parts are outside the lifetime of the object:
+Most memory issues happen when the object lifetime **mismatches** the binding lifetime. For example, if you have a reference that is still alive (binding lifetime) but the object has been destroyed (object lifetime), then you will have a dangling reference, which can lead to undefined behavior if you try to access it. Consider a `String` object with the name `a` that is created at time t3 and destroyed at time t7. We also have some references `b`, `c`, `d`, and `e` to `a` that are created at different times and used at different times. The timeline of the object lifetime and the binding lifetime can be illustrated as follows. The red parts are outside the lifetime of the object. The references `b` and `e` have no arrow, because there is no object when they are created:
 
 ```timeline
 title: a binding is safe only inside the lifetime of the object
 
-                                  | a | b | c | d | e
+                                  | a | b | c -> a | d -> a | e
 t1: reference `b` is created      |   | !
 t2: reference `b` is used         |   | !             => no: no object yet
 t3: String object `a` is created  | #

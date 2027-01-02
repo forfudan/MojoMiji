@@ -1083,7 +1083,7 @@ The following figure shows the reason. The pointer `ptr` is tied to the variable
 ```timeline
 title: `ptr` is used after the end of its owner `a`
 
-                               | a | ptr | b
+                               | a | ptr -> a | b <- a
 var a = String("Hello, Mojo!")  | #
 var ptr = Pointer(to=a)        | # | =
 print(..., ptr[])              | # | =
@@ -1119,7 +1119,7 @@ a is at address 0x16d4d4958 with de-referenced value: Hello, Mojo!
 
 You may wonder why the pointer `ptr` is still valid in the last line, although the last use of `a` is `var b = a`. This is because Mojo regards `a` as **in use** until the last use of `ptr`, as we have seen with the notebooks.
 
-The compiler also checks the arguments of a function call. If one argument is `mut`, you cannot pass the same list to another argument of the same call, e.g., `extend(a, a)` (see Section [Keyword `mut`](../basic/functions#keyword-mut) of Chapter Functions). Outside a call, several references to `a` may exist at the same time, and each of them may change `a`.
+The compiler also checks the arguments of a function call. If one argument is `mut`, you cannot pass the same list to another argument of the same call, e.g., `extend(a, a)` (see Section [Keyword `mut`](../basic/modifiers#keyword-mut)). Outside a call, several references to `a` may exist at the same time, and each of them may change `a`.
 
 ::: danger A pointer without an origin does not keep the owner alive
 
@@ -1154,8 +1154,8 @@ Sooner or later, you will break one of the rules, and the compiler will tell you
 | `use of uninitialized value 'a'`                               | You used `a`, or a reference or a pointer to it, after `a^`. This also happens if you write `a^` in a loop, because nothing is left for the second round               | Use the new owner, or make a copy instead of a transfer                                                                                      |
 | `expression does not designate a value with an origin`         | You wrote `^` after something that is not an owner, e.g., a local `ref` or an element of a list                                                                        | Transfer from the owner. For a list, use `pop()`                                                                                             |
 | `cannot transfer out of immutable reference`                   | You wrote `^` after an argument that the function only borrows                                                                                                         | Write `var` before the argument if the function should own the value, or use `.copy()`                                                       |
-| `aliasing values passed mutably to 'x' argument ...`           | You passed the same value to two arguments of one call, and one of them is `mut`                                                                                       | Pass a [copy](../basic/functions#keyword-mut)                                                                                                |
-| `invalid use of mutating method on rvalue of type 'List[Int]'` | You called a method that changes the value, e.g., `append()`, on an argument without `mut`                                                                             | Write [`mut`](../basic/functions#keyword-mut) before the argument, or change a copy                                                          |
+| `aliasing values passed mutably to 'x' argument ...`           | You passed the same value to two arguments of one call, and one of them is `mut`                                                                                       | Pass a [copy](../basic/modifiers#keyword-mut)                                                                                                |
+| `invalid use of mutating method on rvalue of type 'List[Int]'` | You called a method that changes the value, e.g., `append()`, on an argument without `mut`                                                                             | Write [`mut`](../basic/modifiers#keyword-mut) before the argument, or change a copy                                                          |
 | `use of invalidated interior reference 'a["element"]'`         | You changed the list while you still used a reference to an element                                                                                                    | Take the reference again after the change, see Section [What interior origins buy you](../advanced/references#what-interior-origins-buy-you) |
 
 Do not worry if you see these messages often. It is easier to correct the code now than to look for a bug while the program runs.
