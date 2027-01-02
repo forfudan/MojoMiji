@@ -497,7 +497,7 @@ export default defineConfig({
               text: '10 Data types - composite', link: '/basic/composite',
             },
             {
-              text: '11 Data types - dictionary, set, tuple', link: '/basic/collections',
+              text: '11 Data types - dict, set, tuple', link: '/basic/collections',
             },
             {
               text: '12 Data type - string', link: '/basic/string',

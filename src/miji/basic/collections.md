@@ -3,7 +3,7 @@ description: "Dictionaries, sets, and tuples in Mojo, compared with Python: crea
 title: "Dictionaries, sets, and tuples in Mojo"
 ---
 
-# Data types - dictionary, set, and tuple
+# Data types - dict, set, tuple
 
 > If one seeks me in forms, if one seeks me in sounds, he practices a deviant way, and cannot see the Tathagata.  
 > 若以色見我，以音聲求我，是人行邪道，不能見如來。  

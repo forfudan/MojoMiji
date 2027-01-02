@@ -919,7 +919,7 @@ You can think of value re-assignment disposing the old value from the vault and
 putting a new value into the it. The name, type, and address printed on the door
 of the vault remain unchanged.
 
-The short forms that you know from Python, e.g., `a += 1` or `a *= 2`, also work in Mojo. You can also create two variables in one line with `var a, b = 1, 2`. We will see more of this in Section [Unpack a tuple](../basic/collections#unpack-a-tuple) of Chapter Data types - dictionary, set, and tuple.
+The short forms that you know from Python, e.g., `a += 1` or `a *= 2`, also work in Mojo. You can also create two variables in one line with `var a, b = 1, 2`. We will see more of this in Section [Unpack a tuple](../basic/collections#unpack-a-tuple) of Chapter Data types - dict, set, tuple.
 
 ## Use of variables
 

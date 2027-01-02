@@ -569,7 +569,7 @@ Note that `respond()` returns a `String`, so every possible input must lead to a
 
 So far, every pattern has been a fixed value, such as `"hi"` or `"bye"`. A pattern can also contain **names**. Before we use names in a `match` statement, let's look at something that you already know from Python.
 
-Recall from Chapter [Data types - dictionary, set, and tuple](../basic/collections#unpack-a-tuple) that a tuple is a fixed group of values in parentheses, such as `(10, 2)`, and that you can unpack it into several variables in one line:
+Recall from Chapter [Data types - dict, set, tuple](../basic/collections#unpack-a-tuple) that a tuple is a fixed group of values in parentheses, such as `(10, 2)`, and that you can unpack it into several variables in one line:
 
 ::: code-group
 

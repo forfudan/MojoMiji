@@ -33,7 +33,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [8 Copy and move](./basic/copy)
   - [9 Data types - basic](./basic/types) (Int, float, bool, etc.)
   - [10 Data types - composite](./basic/composite) (List and array)
-  - [11 Data types - dictionary, set, and tuple](./basic/collections)
+  - [11 Data types - dict, set, tuple](./basic/collections)
   - [12 Data type - string](./basic/string) (Similar to `str` in Python)
   - [13 Literals and type inference](./basic/literal)
   - [14 Functions](./basic/functions)
