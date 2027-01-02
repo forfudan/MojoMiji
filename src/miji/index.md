@@ -81,6 +81,8 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [About the author](./misc/author)
   <!-- - [Further readings] -->
 
+If this Miji has helped you, you can give it a star on [GitHub](https://github.com/forfudan/MojoMiji). It helps other Pythonistas to find it.
+
 ## A first look at Mojo
 
 The following program counts the prime numbers below 300000 and measures the time. The Python code, in the second tab, is almost the same. Mojo uses `var` for new variables, writes `Int` instead of `int`, and calls `main()` by itself. Click **Run** to try the program in the open tab. You can also click on the code and change it first.
