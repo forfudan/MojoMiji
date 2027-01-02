@@ -71,6 +71,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   <!-- - [MLIR interoperability](./interop/mlir) -->
 - [PART VII: MISCELLANEOUS](./misc/misc)
   - [Glossary of Mojo terms](./misc/glossary)
+  - [From Python to Mojo](./misc/from-python) (A lookup table)
   - [Tips and warnings](./misc/tips)
   - [Useful resources and links](./misc/resources)
   - [Wishes for the Mojo language](./misc/wishes)

@@ -620,6 +620,10 @@ export default defineConfig({
               link: '/misc/glossary'
             },
             {
+              text: 'From Python to Mojo',
+              link: '/misc/from-python'
+            },
+            {
               text: 'Tips and warnings',
               link: '/misc/tips'
             },

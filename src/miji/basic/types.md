@@ -282,6 +282,8 @@ raise an error or warning.
 
 :::
 
+A constructor also converts between text and numbers. For example, `Int("42")` gives you the integer `42`, and `String(42)` gives you the text `"42"`. If the text is not a number, `Int()` raises an error. Thus, the function that calls it needs the keyword `raises` (see Section [`raises` in function signature](./errors#raises-in-function-signature)).
+
 ## Floating-point numbers
 
 Compared to integer types, floating-point numbers in Mojo share more

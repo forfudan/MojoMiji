@@ -11,6 +11,8 @@ write Mojo code. This chapter continues to show you the differences between the
 two languages, so that you won't be surprised when you encounter error messages
 or strange results.
 
+If you only want to look up how to write something in Mojo, see the page [From Python to Mojo](../misc/from-python).
+
 This chapter will cover the following topics:
 
 - [Data types](#data-types)
