@@ -401,7 +401,25 @@ You may know that a list cannot be a key in Python, because you could change the
 
 ::: danger Never change a key in a loop with `ref`
 
-In a loop such as `for ref entry in prices.items()`, you can change `entry.value`. Mojo also allows you to change `entry.key`, but you should never do it. In our school library, some books had no clear home. I remember an annotated edition of the Chinese classics which stood sometimes under the classics, sometimes under literature, and sometimes under popular novels. If you went to the wrong shelf, you did not find it, although it was in the library all the time. The same happens in a dictionary if you change a key: the new key sends you to the novels, while the entry still stands among the classics. The old key sends you to the right shelf, but the title on the book is now a different one. Thus, the dictionary will not find the entry any more, neither by the old key nor by the new one. To rename a key, remove it with `pop()` and add the value with the new key.
+In a loop such as `for ref entry in prices.items()`, you can change `entry.value`. Mojo also allows you to change `entry.key`, but you should never do it. In our school library, some books had no clear home. I remember an annotated edition of the Chinese classics which stood sometimes under the classics, sometimes under literature, and sometimes under popular novels. If you went to the wrong shelf, you did not find it, although it was in the library all the time. The same happens in a dictionary if you change a key: the new key sends you to the novels, while the entry still stands among the classics. The old key sends you to the right shelf, but the title on the book is now a different one. Thus, the dictionary will not find the entry any more, neither by the old key nor by the new one.
+
+You can think of a dictionary as a row of numbered shelves, with only one entry on each shelf. (If a shelf is taken, the entry goes to the next free one.) Suppose that the key `"apple"` belongs on shelf 12 (our classics), and the key `"mango"` on shelf 10 (our novels). The following figure shows what happens if you change `"apple"` to `"mango"` in the loop. In the rows with "look up", the box shows the shelf to which the key sends you:
+
+```match
+title: after the change, neither the old key nor the new key finds the entry
+guides: no
+
+name              | shelf 5 | shelf 10 | shelf 12
+before the change | `"banana"`: 2 | empty {.any} | `"apple"`: 3
+look up `"apple"` | | | `"apple"` {.yes} => yes: found
+---
+name              | shelf 5 | shelf 10 | shelf 12
+after the change  | `"banana"`: 2 | empty {.any} | `"mango"`: 3
+look up `"apple"` | | | `"apple"` {.no} => no: another key
+look up `"mango"` | | `"mango"` {.no} | => no: an empty shelf
+```
+
+To rename a key, remove it with `pop()` and add the value with the new key.
 
 :::
 
@@ -470,6 +488,28 @@ In this example:
 1. `add()` adds a value. If it is already there, nothing happens. `discard()` removes a value, and it does nothing if the value is not there.
 1. `|` gives the values that are in one of the two sets or in both, `&` gives the values that are in both sets, and `-` gives the values that are only in the first one.
 1. In Mojo, a set keeps the order in which the values were added. In Python, the order of a set is not fixed, so the Python code prints the fruits with `sorted()`.
+
+You may ask: if the hash decides where a value is, how can a set keep the order? The answer is that it also keeps a list of the shelf numbers, in the order in which the values were added. The following figure shows `fruits` after `fruits.add("cherry")`, without some of the details:
+
+```values
+title: the hash tells the set where a value is, and a list keeps the order
+
+[stack]
+fruits: Set[String]
+  shelves {#s} | length: 3 | order {#o}
+
+[heap]
+16 shelves {#shelves}
+  ... | shelf 2 | ... | shelf 5 | ... | shelf 12 | ...
+  | `"cherry"` {.hl} | | `"banana"` {.hl} | | `"apple"` {.hl} | |
+shelf numbers in order {#order}
+  12 | 5 | 2
+
+s -> shelves
+o -> order
+```
+
+To find `"banana"`, the set calculates the hash and goes directly to shelf 5. To print all values, it follows the list: shelf 12, shelf 5, and shelf 2. Thus, you get the fruits in the order in which you added them. A `Dict` in Mojo works in the same way, but there is also a value next to each key.
 
 For an empty set, write `Set[String]()`. You can build a set from a list with `Set(lst)`, and you can also use a comprehension. For example, `{String(part) for part in text.split()}` is the set of all words in a text.
 
@@ -571,7 +611,24 @@ There are some differences between tuples in Mojo and in Python:
 
 :::
 
-The elements lie next to each other in the tuple itself. However, if one of them is a list, the elements of that list are still on the heap. As for copying, a tuple is copied by `=` only if all its elements can be copied by `=`. For example, `var b = a` works for a `Tuple[String, Int]`, but not for a `Tuple[String, List[Int]]`.
+The elements lie next to each other in the tuple itself. The following figure shows `person` in memory:
+
+```memory
+title: the elements of a tuple are next to each other, but have different types and sizes
+
+[stack] local variable `var person = ("Ada", 36)`, 32 bytes
+Element | `person[0]` {cols=3} | `person[1]`
+Type    | String {cols=3} | Int
+Size    | 24 bytes {cols=3} | 8 bytes
+Value   | "Ada" {cols=3} | 36
+Address | 26c6a898 {cols=3} | 26c6a8b0
+```
+
+You may wonder why the three letters of `"Ada"` take 24 bytes. A `String` always has this size, no matter how long the text is, and the text itself may be in another place. We will come back to this in Section [Where a String keeps its bytes](../basic/string#where-a-string-keeps-its-bytes) of Chapter Data type - string.
+
+Compare this with the [figure of an array](../basic/composite#memory-layout-of-array-type). In an array, all elements have the same type and the same size, so Mojo can calculate the address of any element while the program runs. In a tuple, however, each element has a type and a size of its own. Thus, the compiler has to know the index in advance.
+
+If one of the elements is a list, only its metadata is in the tuple, and the elements of that list are still on the heap. As for copying, a tuple is copied by `=` only if all its elements can be copied by `=`. For example, `var b = a` works for a `Tuple[String, Int]`, but not for a `Tuple[String, List[Int]]`.
 
 ### Unpack a tuple
 
