@@ -485,7 +485,7 @@ Note that you do not have to write `copy()`, `__eq__()`, or `write_to()` yoursel
 
 ### `Optional` behaves like a union
 
-You have already used a type that looks like a union many times: `Optional[T]`. It has two cases. `.some(value)` carries a value of type `T`, and `.none` carries nothing. That is why we can match it with `case .some(x):` and `case .none:` (see Section [Match an Optional](../basic/matching#match-an-optional)).
+You have already used such a type many times: `Optional[T]`. It has two cases. `.some(value)` carries a value of type `T`, and `.none` carries nothing. That is why we can match it with `case .some(x):` and `case .none:` (see Section [Match an Optional](../basic/matching#match-an-optional)).
 
 However, `Optional` is not declared with the keyword `union`. It is a struct in the standard library that behaves like a union. This is why `.none` is written without parentheses, while a case of a real union without a payload needs them, e.g., `.point()`. Moreover, the names `.some` and `.none` work only in patterns. You cannot create an `Optional` with them. For example, `Optional[Int].some(5)` gives the error `'Optional[Int]' value has no attribute 'some'`. Instead, you write `Optional(5)` or `None`, as before. We will see another difference in the memory layout below.
 

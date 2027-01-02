@@ -719,7 +719,7 @@ The Python code in the second tab looks almost the same (it needs Python 3.12 or
 
 ## Generic unions
 
-Like a struct, a union can have a type as its parameter (for unions, see Chapter [Enums and unions](../basic/enums)). This allows you to write one type that works with many payload types. For example, a parser may succeed with a value of any type, or fail with a message. Let's write it as a union `Parsed[T]`, and use it to read an age from a string:
+Like a struct, a union can have a type as its parameter (for unions, see Chapter [Enums and unions](../basic/enums)). This allows you to write one type that works with many payload types. For example, a parser may succeed with a value of any type, or fail with a message. In Section [Enums and unions as error types](../basic/enums#enums-and-unions-as-error-types), we wrote a function `parse_age()` that raises an error if the text is not an age. This time, let's return the failure as a value, in a union `Parsed[T]`:
 
 ```mojo
 # src/advanced/generic/parse_age.mojo
@@ -767,7 +767,7 @@ Age or 0: 0
 
 In this example,
 
-1. `Parsed[T: Copyable & Deinitable]` declares a parameter `T`, which must be `Copyable` and `Deinitable`. Inside the body, you refer to it as `Self.T`.
+1. `Parsed[T: Copyable & Deinitable]` declares the parameter `T` in the same way as `Stack`. Here, `T` must be `Copyable`, because `value_or()` returns a copy.
 1. `parse_age()` returns a `Parsed[Int]`. The return type is known, so `return .ok(age)` and `return .error(...)` use the short form.
 1. The caller decides how to handle the two cases. It can match them one by one, or call `value_or()` to fall back to a default.
 

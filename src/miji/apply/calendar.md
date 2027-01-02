@@ -349,9 +349,9 @@ from argmojo import Argument, Command
 from calendar import Calendar
 
 
-def month_flag(var flag: Argument) -> Argument:
+def month_flag(var argument: Argument) -> Argument:
     """Makes an argument a flag in the group "Month" of the help."""
-    return flag^.flag().group["Month"]()
+    return argument^.flag().group["Month"]()
 
 
 def main() raises:
@@ -450,8 +450,8 @@ def main() raises:
 In this program:
 
 1. `Command` is the program itself, with its name, a description, and a version. These appear in the help.
-1. The year is a **positional argument**: it is given without a name, e.g., `calendar 2024`. `.required()` makes it mandatory, and `.range[1583, 9999]()` rejects other years before our code runs. The square brackets hold what the compiler has to know before the program runs, and the empty parentheses call the method. In Python, you would write `range(1583, 9999)`.
-1. Each month has a flag, from `--jan` to `--dec`. The name of an option, e.g., `.long["jan"]()`, is in square brackets, so it must be known before the program runs. This is why we cannot create the twelve flags in a loop over a list of names. However, we can put what they have in common into a function: `month_flag()` takes an argument, makes it a flag, and gives it back. `.group["Month"]()` puts the twelve flags under a heading of their own in the help.
+1. The year is a **positional argument**: it is given without a name, e.g., `calendar 2024`. `.required()` makes it mandatory, and `.range[1583, 9999]()` rejects other years before our code runs. The square brackets hold what the compiler has to know before the program runs, and the empty parentheses call the method. If this were a Python method, both numbers would stand in the parentheses, i.e., `.range(1583, 9999)`. Note that, unlike `range()` in Python, the year 9999 is included.
+1. Each month has a flag, from `--jan` to `--dec`. The name of an option, e.g., `.long["jan"]()`, is in square brackets, so it must be known before the program runs. This is why we cannot create the twelve flags in an ordinary loop over a list of names. However, we can put what they have in common into a function: `month_flag()` takes an argument, makes it a flag, and gives it back. The `^` is needed because `flag()` takes the argument away from us and returns the changed one, as with `f^.close()` in Chapter [Read and write files](../basic/files.md). `.group["Month"]()` puts the twelve flags under a heading of their own in the help.
 1. `mutually_exclusive()` says that at most one of the twelve flags can be given. It takes the list of names as an owned argument, so we give it a copy of `months`, because we still need the list later (see Chapter [Copy and move](../basic/copy.md)).
 1. `--monday` is a flag with the short name `-m`. `--layout` accepts only the values `1` and `2`, and `get_int()` turns the value into an integer. Note that the choices and the default are written as strings, the way they appear on the command line.
 1. `help_on_no_arguments()` prints the help when the program is run without any argument.
@@ -612,7 +612,7 @@ The last message is worth a look: ArgMojo compares the unknown option with the k
 
 ### Declarative API
 
-You can skip this section on your first reading, because it uses two features of the advanced part: parameters and reflection.
+You can skip this section on your first reading, because it uses two features of the advanced part: parameters, i.e., the values in square brackets, and reflection, which lets a program read the names and types of the fields of a struct.
 
 So far, we have built the command step by step, with one method call for each setting. This is called the **builder API**. ArgMojo also has a **declarative API**: you describe the arguments as the fields of a struct, and ArgMojo builds the command from the fields. The following program does the same job as `main.mojo`:
 
@@ -730,7 +730,7 @@ In this program:
 
 The output of this program is exactly the same as that of `main.mojo`, including the help and the error messages. Which one should you use? The main advantage of the declarative API is that the compiler knows the names of the arguments. In the builder API, `result.get_flag("mondy")` compiles, and it silently returns `False`, because no flag has that name. Thus, `--monday` would have no effect, and nothing would tell you why. In the declarative API, `args.mondy` is an error at compile time: `'CalendarArgs' value has no attribute 'mondy'`. The values also come with their types, so you do not need `get_int()`.
 
-On the other hand, the builder API is more flexible. The twelve months in our app show the difference: in `main.mojo`, we read the twelve flags with a loop over a list of names, while in `main_declarative.mojo` they are twelve fields, which we have to name one by one, here in twelve `if` statements. For a small tool with fixed arguments, the declarative API keeps all the declarations in one place, and it is safer. For a tool whose arguments are read or created in a loop, the builder API is the better choice.
+On the other hand, the builder API is more flexible. The twelve months in our app show the difference: in `main.mojo`, we read the twelve flags with a loop over a list of names, while in `main_declarative.mojo` they are twelve fields, which we have to name one by one, here in twelve `if` statements. For a small tool with fixed arguments, the declarative API keeps all the declarations in one place, and it is safer. For a tool whose arguments are read in a loop, the builder API is the better choice.
 
 ## Build and share the app
 
@@ -869,9 +869,12 @@ def main() raises:
     for year in range(1583, 2401):
         for month in range(1, 13):
             var expected = py_calendar.monthrange(year, month)
-            if first_weekday(year, month) != Int(
-                py=expected[0]
-            ) or days_in_month(year, month) != Int(py=expected[1]):
+            var weekday = Int(py=expected[0])
+            var days = Int(py=expected[1])
+            if (
+                first_weekday(year, month) != weekday
+                or days_in_month(year, month) != days
+            ):
                 print("Different:", year, month)
                 errors += 1
     print("Differences:", errors)

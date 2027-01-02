@@ -762,3 +762,7 @@ Python in Mojo and make our code more portable.
 In the long term, most Python libraries will have their Mojo counterparts. You can already write Python extension modules in Mojo instead of C, C++, or Rust. Since v25.4 (June 2025), when the feature came out as a preview, Python code can call Mojo functions. We will see how in Chapter [Use Mojo in Python](../advanced/mojo4py.md). However, even then, we may still want to use Python for some specific tasks because of its rich ecosystem and ease of use.
 
 Whether Mojo itself will become a superset of Python is a different question, which the background box in Chapter [Introduction](../intro.md) discusses.
+
+## Next step
+
+This is the end of the basic part, and you now know enough Mojo to build something real. In the [next part](../apply/apply.md), we will write some small projects, beginning with the board game [weiqi](../apply/weiqi.md).

@@ -623,4 +623,4 @@ Of the three calls with the table, only the first one works, because the numbers
 
 There is more that you can do, e.g., turn a Mojo struct into a Python class or accept keyword arguments. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual. You can also write into a NumPy array or read an array with more dimensions, with the functions in the [module `numpy`](https://mojolang.org/docs/std/python/numpy/) of the standard library.
 
-This is the last of the small projects. In the [next part](../advanced/advanced.md), we will come to the features of Mojo that are new for most Python users, e.g., SIMD, parameters, and references.
+This is the last of the small projects. In the [next part](../advanced/advanced.md), we will come to the features of Mojo that are new for most Python users, e.g., SIMD, parameters, and references. They are more difficult, so take your time. You do not need to understand everything on the first reading, and you can always come back.
