@@ -423,7 +423,8 @@ export default defineConfig({
     nav: [
       { text: 'decimo', link: 'https://decimo.mojo-lang.com' },
       { text: 'argmojo', link: 'https://argmojo.mojo-lang.com' },
-      { text: 'Repo of example programs in this Miji', link: 'https://github.com/forfudan/my-first-mojo-project' },
+      { text: 'Repo of the code', link: 'https://github.com/forfudan/my-first-mojo-project' },
+      { text: 'Repo of the book ★', link: 'https://github.com/forfudan/MojoMiji' },
     ],
     logoLink: {
       link: '/',
@@ -697,9 +698,6 @@ export default defineConfig({
         },
       },
     },
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/forFudan/MojoMiji' },
-    ]
   },
 
   // locales: {
