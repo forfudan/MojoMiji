@@ -66,6 +66,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [36 Matrix library in Mojo](./apply/matrix)
   - [37 Arbitrary-precision numbers](./extend/decimo) (With the library decimo)
   - [38 Linear algebra](./extend/linamo) (With the library linamo)
+  - [39 Chinese calendar in Mojo](./extend/chinese-calendar) (Bit operations, and a table that the compiler checks)
   - [Afterword](./extend/afterword)
 <!-- - [PART VII: INTEROPERABLE MOJO](./under/under) -->
   <!-- - [C interoperability](./interop/cinterop) -->

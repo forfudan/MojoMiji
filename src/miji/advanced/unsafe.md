@@ -583,4 +583,4 @@ However, if you first wrote `self = Self(len(copy._memory))`, then `self[i] = co
 
 ## Next step
 
-This is the end of the advanced part, and the hardest part of this Miji is behind you. You do not need to remember everything, and you can always come back. In the next part, we will use what we have learned to write a [matrix library](../apply/matrix.md). There are no ghosts in it.
+This is the end of the advanced part, and the hardest part of this Miji is behind you. You do not need to remember everything, and you can always come back. In the next part, we will use what we have learned to write a [matrix library](../apply/matrix.md) and a [Chinese calendar](../extend/chinese-calendar.md). There are no ghosts in them.

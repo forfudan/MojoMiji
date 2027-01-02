@@ -169,7 +169,7 @@ But in the code above, the requirements are specified in **English**, which is n
 
 ::: warning No fields in traits
 
-As of Mojo v1.3.0, you cannot define a field in a trait. If you try, the compiler reports `traits do not support 'var' fields; use 'comptime' to declare associated types`. Thus, a trait lists methods (it can also hold `comptime` members, which we do not cover here).
+As of Mojo v1.3.0, you cannot define a field in a trait. If you try, the compiler reports `traits do not support 'var' fields; use 'comptime' to declare associated types`. Thus, a trait lists methods. It can also hold `comptime` members, and we will see an example in Chapter [Chinese calendar in Mojo](../extend/chinese-calendar.md#a-trait-for-the-labels).
 
 That explains why, in our example, we have to define a method `get_name()` in the trait and in all structs. It is because we cannot use `animal.name` directly in the generic function.
 

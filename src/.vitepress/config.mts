@@ -599,6 +599,9 @@ export default defineConfig({
               text: '38 Linear algebra', link: '/extend/linamo',
             },
             {
+              text: '39 Chinese calendar in Mojo', link: '/extend/chinese-calendar',
+            },
+            {
               text: 'Afterword', link: '/extend/afterword',
             },
           ]

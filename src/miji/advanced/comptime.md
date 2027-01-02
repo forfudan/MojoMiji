@@ -117,7 +117,7 @@ error: cannot materialize comptime value of type 'List[Int]' to runtime because 
 note: use 'materialize' to explicitly materialize the value
 ```
 
-As the note suggests, write `var a = materialize[numbers]()`. This creates a new runtime copy of the list, which you can then modify. Note that each `materialize[numbers]()` creates another copy.
+As the note suggests, write `var a = materialize[numbers]()`. This creates a new runtime copy of the list, which you can then modify. Note that each `materialize[numbers]()` creates another copy. If you only want to read a big table, see Section [Read the table](../extend/chinese-calendar.md#read-the-table) of Chapter Chinese calendar in Mojo.
 
 :::
 

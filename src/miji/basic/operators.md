@@ -55,6 +55,8 @@ evaluated as `2**(3**4)`.
 | `or`                                                             | Boolean or (binary)                                                     |                                                                              |                                               |
 | `y if x else z`                                                  | Conditional expression (ternary)                                        |                                                                              |                                               |
 
+The bitwise operators work on the individual bits of an integer. You will seldom need them at the beginning. Section [Bit operations](../extend/chinese-calendar.md#bit-operations) of Chapter Chinese calendar in Mojo explains them with an example.
+
 ::: warning `/` between integers
 
 In Python, `/` always gives a `float`, so `-7 / 2` is `-3.5`. In Mojo, `/` between two integer values gives an integer of the same type, rounded toward zero. `//` and `%` work as in Python, so `//` rounds down. For example, if `x` is `-7` and `y` is `2`, the exact result `-3.5` is rounded in two directions:

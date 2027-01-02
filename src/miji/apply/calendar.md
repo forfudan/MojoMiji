@@ -21,7 +21,6 @@ This chapter covers the following topics:
 - How to separate the core of an app from its interface.
 - How to turn the code of the exercise into two structs, `Month` and `Calendar`.
 - How to read command-line arguments with ArgMojo, and how it compares with Python's `argparse`.
-- How to declare the same arguments as the fields of a struct.
 - How to build an executable, and how to make the app a project of its own.
 - Exercises.
 
@@ -42,14 +41,13 @@ All the code of this chapter is in the folder `src/apply/calendar/` of the proje
 
 ```txt
 src/apply/calendar/
-├── month.mojo             # functions on dates, and the Month type
-├── calendar.mojo          # the Calendar type, which draws a year or a month
-├── example.mojo           # uses the core without the command line
-├── main.mojo              # the command-line interface
-└── main_declarative.mojo  # the same interface, with the declarative API
+├── month.mojo     # functions on dates, and the Month type
+├── calendar.mojo  # the Calendar type, which draws a year or a month
+├── example.mojo   # uses the core without the command line
+└── main.mojo      # the command-line interface
 ```
 
-The first two files are the core, and they are modules without a `main()` function (see Chapter [Modules and packages](../basic/packages.md)). The other three files are programs that use them. All the commands in this chapter are run from the root folder of `my-first-mojo-project`.
+The first two files are the core, and they are modules without a `main()` function (see Chapter [Modules and packages](../basic/packages.md)). The other two files are programs that use them. All the commands in this chapter are run from the root folder of `my-first-mojo-project`.
 
 Note that the files import each other by their plain names, e.g., `from month import Month`. This works because Mojo finds a module that sits next to the file you run. The folder is not a package, because it has no `__init__.mojo`.
 
@@ -610,127 +608,7 @@ error: calendar: Unknown option '--mnday'
 
 The last message is worth a look: ArgMojo compares the unknown option with the known ones, and suggests the one that is closest to it.
 
-### Declarative API
-
-You can skip this section on your first reading, because it uses two features of the advanced part: parameters, i.e., the values in square brackets, and reflection, which lets a program read the names and types of the fields of a struct.
-
-So far, we have built the command step by step, with one method call for each setting. This is called the **builder API**. ArgMojo also has a **declarative API**: you describe the arguments as the fields of a struct, and ArgMojo builds the command from the fields. The following program does the same job as `main.mojo`:
-
-::: code-group
-
-```mojo norun
-# src/apply/calendar/main_declarative.mojo
-"""The command-line interface of the calendar app, with the declarative API."""
-
-from argmojo import Parsable, Flag, Option, Positional
-from calendar import Calendar
-
-
-struct CalendarArgs(Parsable):
-    """The arguments of the calendar app, one field for each."""
-
-    var year: Positional[
-        Int,
-        help="The year (1583 to 9999)",
-        required=True,
-        has_range=True,
-        range_min=1583,
-        range_max=9999,
-    ]
-    var jan: Flag[help="Print January only", group="Month"]
-    var feb: Flag[help="Print February only", group="Month"]
-    var mar: Flag[help="Print March only", group="Month"]
-    var apr: Flag[help="Print April only", group="Month"]
-    var may: Flag[help="Print May only", group="Month"]
-    var jun: Flag[help="Print June only", group="Month"]
-    var jul: Flag[help="Print July only", group="Month"]
-    var aug: Flag[help="Print August only", group="Month"]
-    var sep: Flag[help="Print September only", group="Month"]
-    var oct: Flag[help="Print October only", group="Month"]
-    var nov: Flag[help="Print November only", group="Month"]
-    var dec: Flag[help="Print December only", group="Month"]
-    var monday: Flag[
-        short="m", help="Start the week on Monday (default: Sunday)"
-    ]
-    var layout: Option[
-        Int,
-        help="Months per row when printing a year",
-        choices="1,2",
-        default="1",
-    ]
-
-    @staticmethod
-    def name() -> String:
-        return "calendar"
-
-    @staticmethod
-    def description() -> String:
-        return "Print the calendar of a year, or of one month of it."
-
-    @staticmethod
-    def version() -> String:
-        return "0.1.0"
-
-
-def main() raises:
-    # Two settings that a struct cannot express go on the command
-    var command = CalendarArgs.to_command()
-    command.mutually_exclusive([
-        "jan", "feb", "mar", "apr", "may", "jun",
-        "jul", "aug", "sep", "oct", "nov", "dec",
-    ])
-    command.help_on_no_arguments()
-    var args = CalendarArgs.parse_from_command(command^)
-
-    # Turn the month flags into a number, or None for the whole year
-    var month: Optional[Int] = None
-    if args.jan:
-        month = 1
-    if args.feb:
-        month = 2
-    if args.mar:
-        month = 3
-    if args.apr:
-        month = 4
-    if args.may:
-        month = 5
-    if args.jun:
-        month = 6
-    if args.jul:
-        month = 7
-    if args.aug:
-        month = 8
-    if args.sep:
-        month = 9
-    if args.oct:
-        month = 10
-    if args.nov:
-        month = 11
-    if args.dec:
-        month = 12
-
-    var calendar = Calendar(
-        args.year.value,
-        month=month,
-        monday_first=args.monday.value,
-        layout=args.layout.value,
-    )
-    calendar.print()
-```
-
-:::
-
-In this program:
-
-1. The struct `CalendarArgs` conforms to the trait `Parsable`. Each field is one argument, and the name of the field becomes the long name of the option, e.g., the field `jan` becomes `--jan`. The trait also gives the struct the methods `to_command()` and `parse_from_command()`, which we use below. ArgMojo reads the names and the types of the fields at compile time, with reflection (see Section [Reflection](../advanced/comptime.md#reflection)).
-1. The type of a field says what kind of argument it is: `Positional`, `Flag`, or `Option`. The settings are the parameters of the type, e.g., `short="m"` or `choices="1,2"`. ArgMojo reads them at compile time (see Section [Compile time vs runtime](../advanced/parameterization.md#compile-time-vs-runtime)).
-1. The static methods `name()`, `description()`, and `version()` give the name of the program, the first line of the help, and the version. As in Python, `@staticmethod` marks a method without `self`.
-1. Two settings are about several arguments at once, or about the command as a whole: the twelve flags that exclude each other, and the help when there is no argument. A field describes only one argument, so the struct cannot express them. Thus, `to_command()` gives us the command that ArgMojo built from the struct, we add the two settings to it, and `parse_from_command()` parses the command line with it. The names that we pass to `mutually_exclusive()` are the names of the fields, written as strings. Note the `^`: the command is moved into the function (see Section [Move values](../basic/copy.md#move-values)).
-1. The value of an argument is in the field `value` of the wrapper, e.g., `args.year.value` is an `Int`. A `Flag` can also be used directly as a condition, e.g., `if args.jan:`. Where a `Bool` is needed, e.g., for `monday_first`, we write `args.monday.value`.
-
-The output of this program is exactly the same as that of `main.mojo`, including the help and the error messages. Which one should you use? The main advantage of the declarative API is that the compiler knows the names of the arguments. In the builder API, `result.get_flag("mondy")` compiles, and it silently returns `False`, because no flag has that name. Thus, `--monday` would have no effect, and nothing would tell you why. In the declarative API, `args.mondy` is an error at compile time: `'CalendarArgs' value has no attribute 'mondy'`. The values also come with their types, so you do not need `get_int()`.
-
-On the other hand, the builder API is more flexible. The twelve months in our app show the difference: in `main.mojo`, we read the twelve flags with a loop over a list of names, while in `main_declarative.mojo` they are twelve fields, which we have to name one by one, here in twelve `if` statements. For a small tool with fixed arguments, the declarative API keeps all the declarations in one place, and it is safer. For a tool whose arguments are read in a loop, the builder API is the better choice.
+ArgMojo can also build the command from the fields of a struct. This needs two features of the advanced part: parameters, i.e., the values in square brackets, and reflection, which lets a program read the names and types of the fields of a struct. So we will see it later, in Chapter [Chinese calendar in Mojo](../extend/chinese-calendar.md#declarative-api). There, we will also print the Chinese date below each day.
 
 ## Build and share the app
 
