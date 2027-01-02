@@ -684,7 +684,21 @@ somewhere else
 
 :::
 
-In the case `(0, y)`, the first value must be `0`, and the second value can be anything; it is bound to the name `y`. In the conditional case `(x, y) if x == y`, both values are bound, and the condition checks that they are equal.
+The following figure shows how Mojo finds the case for the point `(2, 2)`. It tries the cases one by one, from top to bottom, and takes the first one that fits. A cell with a solid border must be equal to the value above it, while a cell with a dashed border takes any value. A red cell does not fit, and the cells of the case that matches are green:
+
+```match
+title: `where_is(2, 2)` tries the cases from top to bottom
+
+name                    | px            | py
+(px, py)                | 2             | 2
+case (0, 0)             | 0 {.no}       | 0 {.no}         => no: 2 is not 0
+case (0, y)             | 0 {.no}       | y {.name}       => no: 2 is not 0
+case (x, 0)             | x {.name}     | 0 {.no}         => no: 2 is not 0
+case (x, y) if x == y   | x = 2 {.name} | y = 2 {.name}   => yes: x == y
+case _                  | anything {cols=2 .name}         => skip: not tried
+```
+
+The last row is gray, because Mojo has already found a match and does not try it. For the point `(1, 7)`, the condition `x == y` is false, so Mojo goes on to `case _`.
 
 Note that a tuple pattern must have as many parts as the value. In Python, `case (x, y):` simply does not match a tuple of three values, and Python goes on to the next case. In Mojo, the length of a tuple is part of its type, so this is a compile error: `cannot match value of 'Tuple[Int, Int, Int]' of 3 elements against a pattern with 2 elements`.
 
@@ -1020,6 +1034,17 @@ Note that, the `continue` keyword only skips some iterations of the loop, but
 not the entire loop. Therefore, the loop is still considered to have completed
 successfully, and the `else:` block is executed after the loop.
 
+Let's compare the three loops over `my_list`. A green cell is an element that is printed. Only `break` skips the `else:` block:
+
+```match
+title: three loops over the same list
+
+my_list                  | 1 | 2 | 3 | 4 | 5 | else:
+no `break`               | 1 {.yes} | 2 {.yes} | 3 {.yes}   | 4 {.yes} | 5 {.yes} | runs {.yes}
+`break` at 3             | 1 {.yes} | 2 {.yes} | break {.no} |         |          | skipped {.any}
+`continue` at 2 and 4    | 1 {.yes} | continue {.any} | 3 {.yes} | continue {.any} | 5 {.yes} | runs {.yes}
+```
+
 Since v1.3.0, you can also write such a check with the `guard` statement. Instead of saying "if the number is even, skip it", it says "the number must be odd, or else skip this iteration". Python does not have such a statement, so you would write `if ...: continue` as above. Let's rewrite the example with the `guard` statement:
 
 ```mojo
@@ -1239,15 +1264,7 @@ loop syntax, so it should be familiar to you.
 
 ### `break`, `continue`, and `else` keywords
 
-The `break` and `continue` keywords in a `while` loop work similarly to those in
-a `for` loop. The `break` keyword is used to exit the **current** loop early,
-while the `continue` keyword is used to skip the rest of the **current**
-iteration and continue with the next iteration.
-
-The `else` keyword in a `while` loop is also similar to that in a `for` loop. It
-defines a block of code that will be executed after the while loop
-**successfully** iterates until the **condition is no longer met**. If the loop
-is exited early by a `break` statement, the `else` block will be skipped.
+The `break`, `continue`, and `else` keywords in a `while` loop work in the same way as those in a `for` loop (see the figure in Section [`continue` keyword](#continue-keyword)). The `else` block is executed when the **condition is no longer met**. If the loop is exited early by a `break` statement, the `else` block will be skipped.
 
 ### When are while loops more suitable
 

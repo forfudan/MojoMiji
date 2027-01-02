@@ -287,7 +287,7 @@ export function layoutValues(spec) {
   // The heap caption goes at the top of its band, or at the bottom if an
   // arrow from the top section would cross it.
   const caption = (sec) => {
-    const tag = sec.region.toUpperCase()
+    const tag = (sec.tag ?? sec.region).toUpperCase()
     return { tag, w: tagWidth(tag) + (sec.label ? 12 : 0) + textWidth(sec.label) }
   }
   const topSec = spec.sections.find((s) => s.region !== "heap")

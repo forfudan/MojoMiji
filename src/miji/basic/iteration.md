@@ -165,10 +165,25 @@ Note that every for loop can be replaced by an equivalent while loop. In other w
 Why? Let's recall what the syntax `for i in some:` does:
 
 1. It creates an **iterator** from the object `some` by calling `some.__iter__()`.
-1. It starts the iterations over the iterator. In each iteration:
-   - It calls the `__next__()` method of the iterator to get the next item, and assigns it to the variable `i`. If the iterator has no more items, the `__next__()` method raises a `StopIteration` error, and the loop ends.
-   - The iterator updates its internal status in `__next__()`, e.g., a counter of the remaining items (such as `n` in our countdown), or a counter of the current iteration.
-   - It runs the body of the loop.
+1. In each iteration, it calls the `__next__()` method of the iterator to get the next item, assigns it to the variable `i`, and runs the body of the loop. If the iterator has no more items, the `__next__()` method raises a `StopIteration` error, and the loop ends.
+
+The iterator updates its internal status in `__next__()`, e.g., a counter of the remaining items (such as `n` in our countdown).
+
+```flow
+title: what `for i in countdown` does
+
+`countdown.__iter__()` {#iter}
+  once, at the beginning
+`iterator.__next__()` {#next}
+  in each iteration
+the line after the loop {#after} | `print(i)` {#body .yes}
+                                 | the body of the loop
+
+iter -> next : the iterator
+next -> after : `StopIteration`
+next -> body {.yes} : the next number
+body -> next {.yes} : again
+```
 
 Thus, we can replace the for loop with a while loop that repeatedly calls `__next__()` and breaks when the `StopIteration` error is raised. Let's do it for our countdown. The struct is the same as above:
 
@@ -406,7 +421,27 @@ Book(title=Strange Tales, is_lent=False, times_lent=1)
 
 :::
 
-The name `title` stands for the value that `__enter__()` returns. Note that the book has been given back, although the block ended with an error. Mojo calls `__exit__()` with or without an error. If there is an error, it then goes on to the caller. The method is also called if you leave the block with `return`, `break`, or `continue`.
+The name `title` stands for the value that `__enter__()` returns. Note that the book has been given back, although the block ended with an error:
+
+```flow
+title: the book is given back with or without an error
+
+`book.__enter__()` {#enter}
+  lends the book
+the block {#block}
+  reads the book
+`book.__exit__()` {#exit}
+  takes the book back
+the next line {#line .yes} | the caller {#caller .no}
+                           | gets the error
+
+enter -> block : `title`
+block -> exit
+exit -> line {.yes} : no error
+exit -> caller {.no} : an error
+```
+
+`__exit__()` is also called if you leave the block with `return`, `break`, or `continue`.
 
 ::: warning `with` statement - Mojo vs Python
 

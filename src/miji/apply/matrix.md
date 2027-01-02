@@ -57,7 +57,18 @@ $$
 
 The formula is intuitive: to reach row `i`, we skip the first `i` rows, which contain `i * n` elements, and then we skip the first `j` elements of row `i`. The position `i * n + j` is also called the **offset** of the element.
 
-We call the pair `(n, 1)` the **strides** of the matrix. The strides tell us how many elements we need to skip to go to the next row or to the next column. For our 2x3 matrix, the strides are `(3, 1)`: if you are at $A_{0, 2}$, you skip `3` elements to reach $A_{1, 2}$, and `1` element to reach the next column.
+We call the pair `(n, 1)` the **strides** of the matrix. The strides tell us how many elements we need to skip to go to the next row or to the next column. For our 2x3 matrix, the strides are `(3, 1)`:
+
+```match
+title: the next row is 3 elements away, and the next column is 1 element away
+
+name  | 0    | 1   | 2     | 3   | 4    | 5
+`B`   | 1.12 | 2.3 | -0.12 | 2.1 | -0.2 | 1.45
+row 0 | `A[0, 0]` {.yes} | `A[0, 1]` {.yes} | `A[0, 2]` {.yes}
+row 1 |      |     |       | `A[1, 0]` {.yes} | `A[1, 1]` {.yes} | `A[1, 2]` {.yes}
+```
+
+For example, `A[1, 2]` is at the position `1 * 3 + 2 = 5`.
 
 With the strides `(s0, s1)`, the offset of an element is the inner product (dot product) of its indices and the strides, i.e., `i * s0 + j * s1`:
 
@@ -395,7 +406,17 @@ Python has the operator `@` for this since Python 3.5, and NumPy implements it. 
 
 The formula suggests three nested loops in the order `i`, `j`, `k`. However, we write them in the order `i`, `k`, `j`. The result is the same, because we only change the order in which the products are added. Why do we do this?
 
-In the order `i`, `j`, `k`, the innermost loop goes down a column of `other`: it reads `other[0, j]`, `other[1, j]`, `other[2, j]`, and so on. In row-major order, these elements are `p` positions apart in memory. In the order `i`, `k`, `j`, the innermost loop goes along row `k` of `other` and row `i` of `result`, whose elements are next to each other. The CPU reads memory in small blocks into its **cache**, and when the next element is in the same block, it is already in the cache. For large matrices, this simple change makes a big difference: on my computer, for two 1024x1024 matrices, the order `i`, `j`, `k` takes about three times as long as the order `i`, `k`, `j`.
+In the order `i`, `j`, `k`, the innermost loop goes down a column of `other`. In the order `i`, `k`, `j`, it goes along a row of `other` and a row of `result`. The following figure shows the difference for a 3x3 matrix in row-major order:
+
+```match
+title: the elements that the innermost loop reads, one after another
+
+`other`        | `0, 0` | `0, 1` | `0, 2` | `1, 0` | `1, 1` | `1, 2` | `2, 0` | `2, 1` | `2, 2`
+`i`, `j`, `k`  | 1st {.no} |     |        | 2nd {.no} |     |        | 3rd {.no}
+`i`, `k`, `j`  | 1st {.yes} | 2nd {.yes} | 3rd {.yes}
+```
+
+In the first order, each step jumps over a whole row of `other`, e.g., over 1024 elements if the matrix has 1024 columns. The CPU reads memory in small blocks into its **cache**, and when the next element is in the same block, it is already in the cache. For large matrices, this simple change makes a big difference: on my computer, for two 1024x1024 matrices, the order `i`, `j`, `k` takes about three times as long as the order `i`, `k`, `j`.
 
 We will change this method a little in Section [Mix a matrix and a view](#mix-a-matrix-and-a-view). Let's first try the operators:
 
@@ -685,7 +706,19 @@ The transpose swaps the rows and the columns. As we saw in NumPy, this only swap
         )
 ```
 
-For our 2x3 matrix `a`, the transpose `t` is a 3x2 view with the strides `(1, 3)`. The element `t[i, j]` is at the position `i * 1 + j * 3`, which is the position of `a[j, i]`. Thus, the transpose does not move any element.
+For our 2x3 matrix `a`, the transpose `t` is a 3x2 view with the strides `(1, 3)`.
+
+```match
+title: the rows of `t` are read from the elements of `a`, which stay where they are
+
+name         | 0   | 1   | 2   | 3   | 4   | 5
+`a._data`    | 1.0 | 2.0 | 3.0 | 4.0 | 5.0 | 6.0
+row 0 of `t` | 1.0 {.yes} |     |     | 4.0 {.yes}
+row 1 of `t` |     | 2.0 {.yes} |     |     | 5.0 {.yes}
+row 2 of `t` |     |     | 3.0 {.yes} |     |     | 6.0 {.yes}
+```
+
+Thus, the transpose does not move any element.
 
 You may have noticed that the slicing method takes `ref self` instead of `self`. The logic of the view does not need it. It works around a pitfall of Mojo:
 

@@ -57,7 +57,17 @@ evaluated as `2**(3**4)`.
 
 ::: warning `/` between integers
 
-In Python, `/` always gives a `float`, so `-7 / 2` is `-3.5`. In Mojo, `/` between two integer values gives an integer of the same type, rounded toward zero: if `x` is `-7` and `y` is `2`, `x / y` is `-3`. `//` and `%` work as in Python, so `x // y` is `-4` and `x % y` is `1`. If you want `-3.5`, convert first, e.g., `Float64(x) / Float64(y)`. Integer literals are an exception: `print(-7 / 2)` prints `-3.5`, because the compiler computes it with literal types.
+In Python, `/` always gives a `float`, so `-7 / 2` is `-3.5`. In Mojo, `/` between two integer values gives an integer of the same type, rounded toward zero. `//` and `%` work as in Python, so `//` rounds down. For example, if `x` is `-7` and `y` is `2`, the exact result `-3.5` is rounded in two directions:
+
+```match
+title: `/` rounds toward zero, and `//` rounds down
+
+exact result | -4 {.any}  | -3.5      | -3 {.any}  | -2 {.any} | -1 {.any} | 0 {.any}
+`x // y`     | -4 {.yes}  | ← {.any}
+`x / y`      |            | → {.any}  | -3 {.yes}
+```
+
+The remainder `x % y` is `1`. If you want `-3.5`, convert first, e.g., `Float64(x) / Float64(y)`. Integer literals are an exception: `print(-7 / 2)` prints `-3.5`, because the compiler computes it with literal types.
 
 :::
 

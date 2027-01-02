@@ -65,14 +65,14 @@ export function layoutMatch(spec) {
       r.notes.forEach((n, k) => add("text", { cls: "mt-note", x: MARGIN, y: mid + (k + 1) * NOTE_H, text: n, anchor: "start" }))
       if (!r.cells.length) add("rect", { cls: `mt-cell mt-dashed${state}`, x: xs[0] + INSET, y, w: EMPTY_W, h: CELL_H, rx: 3 })
       for (const c of r.cells) {
-        if (!c.text && !c.look) continue // a gap
+        if (!c.text && !c.look && !c.name) continue // a gap
         const x = xs[c.col] + INSET
         const w = xs[c.col + c.cols] - xs[c.col] - 2 * INSET
         // A cell has the color of its own result, or in a row that matches,
         // the color of the row.
         const own = c.look === "yes" || c.look === "no" ? c.look : ""
         const tone = c.look === "any" ? " mt-any" : own ? ` mt-${own}` : r.verdict === "yes" || r.verdict === "skip" ? state : ""
-        const dashed = c.look === "name" ? " mt-dashed" : ""
+        const dashed = c.name ? " mt-dashed" : ""
         // The colors are see-through, so a plain cell goes under each one.
         if (tone) add("rect", { cls: "mt-under", x, y, w, h: CELL_H, rx: 3 })
         add("rect", { cls: `mt-cell${isValue ? " mt-value" : ""}${tone}${dashed}`, x, y, w, h: CELL_H, rx: 3 })

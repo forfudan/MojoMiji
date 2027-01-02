@@ -46,15 +46,16 @@ export function parseValues(source, { firstLine = 1 } = {}) {
       return
     }
 
-    if ((m = line.match(/^\[(stack|names|heap)\]\s*(.*)$/))) {
-      const top = m[1] !== "heap"
+    if ((m = line.match(/^\[(stack|names|heap|text)\]\s*(.*)$/))) {
+      // [text] is a heap section in every way but its tag.
+      const top = m[1] !== "heap" && m[1] !== "text"
       const twin = spec.sections.find((s) => (s.region !== "heap") === top)
       if (twin) fail(`there is already a ${top ? "[stack] or [names]" : "[heap]"} section, on line ${twin.line}`)
-      section = { region: m[1], label: m[2], line: ln }
+      section = { region: top ? m[1] : "heap", tag: m[1], label: m[2], line: ln }
       spec.sections.push(section)
       return
     }
-    if ((m = line.match(/^\[(\w+)\]/))) fail(`unknown section [${m[1]}] (use [stack], [names] or [heap])`)
+    if ((m = line.match(/^\[(\w+)\]/))) fail(`unknown section [${m[1]}] (use [stack], [names], [heap] or [text])`)
 
     if ((m = line.match(/^([\w-]+)\s*->\s*([\w-]+)(?:\s*:\s*(.*))?$/))) {
       spec.arrows.push({ from: m[1], to: m[2], label: m[3] || "", line: ln })

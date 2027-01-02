@@ -164,7 +164,18 @@ Let's first look at two methods in the struct:
 
 Now we come to the output. If you come from Python, you may expect that both notebooks live until the end of `main()`.
 
-This is true in Python. (The order of the last two lines depends on the version. Up to Python 3.13, `poems` goes first, as in the output above. In newer versions, it is `numbers`.) In Mojo, however, `poems is destroyed` comes before `read numbers`. Mojo sees that nobody uses `a` after the first `print()`, so it destroys the notebook right there, and its memory is free again.
+This is true in Python. (The order of the last two lines depends on the version. Up to Python 3.13, `poems` goes first, as in the output above. In newer versions, it is `numbers`.) In Mojo, however, `poems is destroyed` comes before `read numbers`. Mojo sees that nobody uses `a` after the first `print()`, so it destroys the notebook right there, and its memory is free again. The following figure shows how long each notebook lives:
+
+```timeline
+title: Mojo destroys a value after its last use, while Python waits for the end of `main()`
+
+                           | Mojo a | Mojo b | Python a | Python b
+var a = Notebook("poems")    | #    |        | =
+var b = Notebook("numbers")  | #    | #      | =        | =
+print("read", a.title)       | #    | #      | =        | =
+print("read", b.title)       |      | #      | =        | =
+print("end of main")         |      |        | =        | =
+```
 
 Great, you have just watched Mojo manage the memory for you!
 
@@ -967,7 +978,7 @@ def main():
     print(ptr[])
 ```
 
-In this example, we create a variable `a` of `String` type. We then create a safe pointer `ptr` that points to the address of the value of `a`. We then transfer the ownership of the value from `a` to `b`. After the transfer, the lifetime of `a` ends, and the value belongs to `b`. If you try to access the pointer `ptr` after the transfer, the Mojo compiler will raise an error:
+In this example, the ownership of the value is transferred from `a` to `b`. After the transfer, the lifetime of `a` ends, and the value belongs to `b`. If you try to access the pointer `ptr` after the transfer, the Mojo compiler will raise an error:
 
 ```console
 error: use of uninitialized value 'a'
@@ -975,10 +986,19 @@ error: use of uninitialized value 'a'
              ^
 ```
 
-This is because the lifetime of the owner `a` ends after the transfer, but the
-lifetime of the pointer `ptr` that accesses the value of `a` is longer (until
-the line `print(ptr[])`). This violates the ownership rules, and the Mojo
-compiler raises an error to prevent potential memory safety issues.
+The following figure shows the reason. The pointer `ptr` is tied to the variable `a`, and not to the value that moves to `b`. Thus, its lifetime is longer than that of its owner, which violates the ownership rules:
+
+```timeline
+title: `ptr` is used after the end of its owner `a`
+
+                               | a | ptr | b
+var a = String("Hello, Mojo!")  | #
+var ptr = Pointer(to=a)        | # | =
+print(..., ptr[])              | # | =
+var b = a^                     | # | =   | #
+print(..., b)                  |   | !   | #
+print(ptr[])                   |   | !        => no: `a` has no value
+```
 
 To fix this issue, we can either remove the `^` operator to keep the ownership
 of `a`, or we remove the last line that accesses the pointer `ptr` after the

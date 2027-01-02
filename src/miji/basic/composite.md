@@ -445,17 +445,7 @@ the checks are off by default for speed; `-D ASSERT=all` switches them on there.
 
 ---
 
-You can also **slice** an existing `List`, just like in Python. However, list
-slicing returns a `Span` type, which is a view of the original list. A "view"
-means that it looks into the same memory location as the original list, which is
-a "cheap" way to access a portion of the list without copying the elements.
-Modifying the elements in the sliced view will also modify the corresponding
-elements in the original list, and vice versa.
-
-You can convert a `Span` to a `List` by using the `List()` constructor. Note
-that the new list is independent of the original list, and modifying the
-elements in the new list will not affect the corresponding elements in the
-original list, and vice versa. For example,
+You can also **slice** an existing `List`, just like in Python. However, list slicing returns a `Span` type, which is a view of the original list. A "view" means that it looks into the same memory location as the original list, which is a "cheap" way to access a portion of the list without copying the elements. You can convert a `Span` to an independent `List` by using the `List()` constructor. For example,
 
 ```mojo
 def main():
@@ -463,6 +453,32 @@ def main():
     var sliced_list_as_view = my_list_of_integers[0:3]  # Slicing the first three elements as view
     var sliced_list_as_copy = List(sliced_list_as_view)  # Converting the view to a new list
 ```
+
+After these lines, the memory looks as follows:
+
+```values
+title: the view looks into the list, and the copy has elements of its own
+
+[stack]
+my_list_of_integers: List[Int]
+  pointer {#p} | capacity: 5 | length: 5
+sliced_list_as_view: Span
+  pointer {#v} | length: 3
+sliced_list_as_copy: List[Int]
+  pointer {#c} | capacity: 3 | length: 3
+
+[heap]
+{#e}
+  1 {.hl} | 2 {.hl} | 3 {.hl} | 4 | 5
+{#n}
+  1 | 2 | 3
+
+p -> e
+v -> e
+c -> n
+```
+
+If you modify an element through the view, the original list is also modified, and vice versa. The new list is not affected.
 
 ::: danger A slice must be in range
 
@@ -929,7 +945,7 @@ A Mojo `List` is actually a structure that contains two fields:
 
 - A field `_storage`, which describes the block of memory on the heap that stores the elements of the list contiguously. It holds two things:
   - A **pointer** to the first element of that block.
-  - The **capacity**, the maximum number of elements that can be stored in the block without reallocating memory. When the capacity is larger than the length, the memory space is allocated but is not fully used. This enables you to append a few new elements to the list without reallocating memory. If you append more elements than the current capacity, the list will request another block of memory on the heap with a larger capacity, copy the existing elements to the new block, and then append the new elements. You read it with the method `capacity()`.
+  - The **capacity**, the maximum number of elements that can be stored in the block without reallocating memory. When the capacity is larger than the length, the memory space is allocated but is not fully used. This enables you to append a few new elements to the list without reallocating memory. You read it with the method `capacity()`.
 - An integer field `_len`, which stores the number of elements in the list.
 
 Let's take a closer look at how a Mojo `List` is stored in the memory with a
@@ -977,6 +993,24 @@ ptr -> e0 : holds the address of the first element
 Now we try to see what happens when we use list indexing to get a specific element from the list, for example, `me[0]`. Mojo will first check the `_len` field to see if the index is valid (i.e., `0 <= index < me._len`). If it is valid, Mojo will then calculate the address of the element by adding the index to the address stored in the pointer. In this case, it will return the address of the first byte of the block of memory on the heap, which is `17ca81f8`. Then Mojo will de-reference this address to get the value of the element, which is `89` in this case.
 
 If we try `me[2]`, Mojo will calculate address by adding `2` to the address stored in the pointer, which is `17ca81f8 + 2 = 17ca81fa`. Then Mojo will de-reference this address to get the value of the element, which is `104` in this case.
+
+What happens if we append one more element, e.g., `me.append(33)`? The block on the heap is full. Thus, the list requests a larger block, moves the elements into it, and frees the old one. In Mojo v1.3.0, the new block has room for 10 elements, so the next four calls of `append()` do not need another block:
+
+```values
+title: after `me.append(33)`, the elements are in a new and larger block
+
+[stack]
+me: List[UInt8]
+  pointer {#p} | capacity: 10 {.hl} | length: 6 {.hl}
+
+[heap]
+{#new}
+  89 | 117 | 104 | 97 | 111 | 33 {.hl} | room for 4 more
+the old block, which is freed {#old .moved}
+  89 | 117 | 104 | 97 | 111
+
+p -> new
+```
 
 ::: info Index or offset?
 

@@ -418,7 +418,19 @@ Note that you cannot divide two matrices with `/`. The element-wise division is 
 
 ### Reductions and masks
 
-A **reduction** combines many elements into fewer, e.g., a sum or a mean. Linamo has the common reductions of NumPy, e.g., `la.sum()`, `la.prod()`, `la.mean()`, `la.min()`, and `la.max()`. Two of them have longer names: `np.std()` is `la.stddev()`, and `np.var()` is `la.variance()`. There is no median yet. As in NumPy, you can give an axis, and the elements are combined along it. For example, `axis=0` combines the rows into one row, so we get one sum for each column:
+A **reduction** combines many elements into fewer, e.g., a sum or a mean. Linamo has the common reductions of NumPy, e.g., `la.sum()`, `la.prod()`, `la.mean()`, `la.min()`, and `la.max()`. Two of them have longer names: `np.std()` is `la.stddev()`, and `np.var()` is `la.variance()`. There is no median yet. As in NumPy, you can give an axis, and the elements are combined along it.
+
+```match
+title: `la.sum(x, axis=0)` goes down the columns, and `la.mean(x, axis=1)` goes along the rows
+guides: no
+
+name              |     |     |      | | mean
+`x`               | 1.0 | 2.0 | 3.0  | | 2.0 {.yes}
+                  | 5.0 | 6.0 | 10.0 | | 7.0 {.yes}
+sum               | 6.0 {.yes} | 8.0 {.yes} | 13.0 {.yes}
+```
+
+Let's see them in a program:
 
 ::: code-group
 

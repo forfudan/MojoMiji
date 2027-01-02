@@ -141,7 +141,7 @@ Once you use these operations, the mistakes that the previous chapters protected
 
 1. **Out of bounds.** We have seen this in the example above: a `List` knows its own length, but a pointer to its elements does not. A write is worse than a read, because it can change the value of another variable.
 1. **Dangling pointer.** The value is destroyed, but the pointer still holds the address. Reading it is also called **use after free**.
-1. **Reallocation.** When a list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer that you took before the `append()` still points at the old block.
+1. **Reallocation.** When a list outgrows its capacity, `append()` moves the elements to a new, larger block and frees the old one. A pointer that you took before the `append()` still points at the old block (see the figure in Chapter [References and pointers](../advanced/references#what-interior-origins-buy-you)).
 1. **Wrong type.** `unsafe_bitcast[U]()` reads the same bytes as a value of the type `U`. Mojo does not check whether these bytes really are a `U`, so you have to know it yourself. In a collapsed box of Chapter [Structs](../basic/structs#memory-layout-of-struct), we read the fields of `Human` in this way, and it worked only because we knew the type and the position of each field.
 1. **Aliasing.** Two pointers hold the address of the same value, but the code assumes that there are two different values.
 
@@ -192,7 +192,24 @@ end of main
 
 The last line that mentions `a` is the one that creates `p`. Thus, Mojo destroys the notebook right after this line, although `p` still holds the address. Recall the ghost that enters the house through the wall. Here, `p` is the ghost: the owner has gone, but it is still reading the old letters. Luckily, the letters are still there, because nothing has overwritten them yet.
 
-To keep the owner alive, use it once more after the last use of the pointer. For example, if you write `_ = a^` after the line that reads the title, then `poems is destroyed` is printed after `read poems`.
+To keep the owner alive, use it once more after the last use of the pointer, e.g., with `_ = a^`. The following figure compares the two programs:
+
+```timeline
+title: an unsafe pointer does not keep its owner alive
+
+the program above               | a | p
+var a = Notebook("poems")       | #
+var p = Pointer(to=a). ...      | # | =
+print("before the last look")   |   | !
+print("read", p[].title)        |   | !    => no: `a` is destroyed
+---
+with one more line              | a | p
+var a = Notebook("poems")       | #
+var p = Pointer(to=a). ...      | # | =
+print("before the last look")   | # | =
+print("read", p[].title)        | # | =    => yes: `a` is alive
+_ = a^                          | #
+```
 
 This trap is easy to fall into. I met it in the early days of NuMojo, where the buffer of an array was a plain unsafe pointer, and I met it again in my own library [Linamo](../extend/linamo). The function `matmul()` created a temporary list and worked on it through a raw pointer. The line that created the pointer was also the last line that mentioned the list. Thus, the list was destroyed before the calculation began. The first row of a product should have been `19 22`, but it was `19 41`, and the numbers grew with every call. There was no error, and all the tests passed. Luckily, a user found it and [reported it](https://github.com/mojomath/linamo/issues/1). The correction was one line: `_ = temp^`.
 
@@ -283,9 +300,26 @@ Mojo 2
 
 In this example:
 
-1. The new slots do not hold strings yet, only leftover bytes. `allocation.unsafe_ptr()` gives a pointer to the first slot, and `unsafe_write()` writes a string into each slot. We do not use an ordinary assignment here, because it would first run the destructor of the old "string" in the slot, which does not exist. Once a slot holds a string, it is the other way round: use an ordinary assignment, because `unsafe_write()` does not destroy the old value.
+1. The new slots do not hold strings yet, only leftover bytes. `allocation.unsafe_ptr()` gives a pointer to the first slot, and `unsafe_write()` writes a string into each slot. We do not use an ordinary assignment here, because it would first run the destructor of the old "string" in the slot, which does not exist. Once a slot holds a string, use an ordinary assignment to change it, because `unsafe_write()` does not destroy the old value.
 1. `allocation.unsafe_span()` gives a **span**, a view of the three strings, so we can loop over them. A span copies nothing.
 1. `unsafe_destroy_n()` runs the destructors of the three strings, because `dealloc()` only frees the memory and does not destroy the values in it.
+
+The following figure shows the two states of the slots, and how you get from one to the other:
+
+```flow
+title: destroy the values in the slots before you free the memory
+
+`alloc()` {#alloc}
+slots without values {#raw}
+  only leftover bytes
+the memory is freed {#freed} | slots with values {#val .yes}
+                             | `"Mojo 0"`, `"Mojo 1"`, `"Mojo 2"`
+
+alloc -> raw
+raw -> freed : `dealloc()`
+raw -> val {.yes} : `unsafe_write()`
+val -> raw : `unsafe_destroy_n()`
+```
 
 Note that the compiler does not check step 3. The short strings in this example are stored inside the slots, so nothing leaks here if you forget `unsafe_destroy_n()`. However, a longer string holds a block of memory of its own, and that block leaks silently.
 

@@ -8,7 +8,7 @@
 import { stripComment } from "./parse.js"
 
 const VERDICTS = ["yes", "no", "skip"]
-const LOOKS = ["yes", "no", "name", "any"]
+const LOOKS = ["yes", "no", "any"]
 
 export function parseMatch(source, { firstLine = 1 } = {}) {
   const spec = { title: "", guides: true, groups: [] }
@@ -64,7 +64,7 @@ export function parseMatch(source, { firstLine = 1 } = {}) {
     if (parts[parts.length - 1] === "") parts.pop()
     let col = 0
     const cells = parts.map((t) => {
-      const c = { text: t, cols: 1, look: "", col }
+      const c = { text: t, cols: 1, look: "", name: false, col }
       const o = t.match(/^(.*?)\s*\{([^{}]*)\}$/)
       const opts = o ? o[2].trim().split(/\s+/).filter(Boolean) : []
       if (opts.some((x) => /^(\.|cols=)/.test(x))) {
@@ -72,6 +72,7 @@ export function parseMatch(source, { firstLine = 1 } = {}) {
         for (const opt of opts) {
           const n = opt.match(/^cols=([1-9]\d*)$/)
           if (n) c.cols = +n[1]
+          else if (opt === ".name") c.name = true
           else if (opt[0] === "." && LOOKS.includes(opt.slice(1))) c.look = opt.slice(1)
           else fail(`unknown cell option "${opt}" (use cols=N, .yes, .no, .name or .any)`)
         }
@@ -82,7 +83,7 @@ export function parseMatch(source, { firstLine = 1 } = {}) {
     if (!group) newGroup()
     if (label === "name") {
       if (group.heads || group.rows.length) fail("the row of names must be the first row of its group")
-      if (verdict || cells.some((c) => c.look)) fail("a row of names takes only cols=N")
+      if (verdict || cells.some((c) => c.look || c.name)) fail("a row of names takes only cols=N")
       group.heads = { cells, line: ln }
       return
     }

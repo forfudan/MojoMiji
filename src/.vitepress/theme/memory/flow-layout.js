@@ -39,31 +39,36 @@ export function layoutFlow(spec) {
   const gapAfter = (li, c) =>
     Math.max(BOX_GAP, ...arrows.filter((a) => sideways(a) && a.f.layer === li && Math.min(a.f.col, a.t.col) === c)
       .map((a) => textWidth(a.label, SMALL) + 26))
-  // Layers with the same number of boxes, all more than one, share their
-  // columns, so that the boxes stand under each other.
+  // Layers with the same number of boxes share their columns, so that the
+  // boxes stand under each other.
   for (const n of new Set(layers.map((l) => l.length))) {
-    if (n === 1) continue
     const same = layers.filter((l) => l.length === n)
     for (let c = 0; c < n; c++) {
+      // Single boxes keep their own width, unless the figure is one column.
+      const share = n > 1 || same.length === layers.length
       const w = Math.max(...same.map((l) => l[c].w))
-      for (const l of same) l[c].w = w
+      const g = Math.max(...same.map((l) => gapAfter(layers.indexOf(l), c)))
+      for (const l of same) {
+        if (share) l[c].w = w
+        l[c].gap = g
+      }
     }
   }
-  layers.forEach((l, li) => {
-    l.w = l.reduce((s, b, c) => s + b.w + (c ? gapAfter(li, c - 1) : 0), 0)
+  layers.forEach((l) => {
+    l.w = l.reduce((s, b, c) => s + b.w + (c ? l[c - 1].gap : 0), 0)
   })
   const laneLabel = (as) => Math.max(0, ...as.map((a) => textWidth(a.label, SMALL)))
   const leftRoom = downs.length ? downs.length * LANE + laneLabel(downs) + 8 : 0
   const inner = Math.max(...layers.map((l) => l.w))
   const center = MARGIN + leftRoom + inner / 2
   let y = MARGIN
-  layers.forEach((l, li) => {
+  layers.forEach((l) => {
     let x = center - l.w / 2
     l.forEach((b, c) => {
       b.x = x
       b.y = y
       b.h = l.h
-      x += b.w + gapAfter(li, c)
+      x += b.w + b.gap
     })
     l.y = y
     y += l.h + GAP
@@ -110,16 +115,17 @@ export function layoutFlow(spec) {
       let x0 = port(a, "f")
       let x1 = port(a, "t")
       // Straight when the two boxes stand over each other and it is the only
-      // arrow at one of its ends.
+      // arrow at both of its ends.
       const alone = (end) => arrows.filter((b) => near(b) && b[end].layer === a[end].layer && b[end].col === a[end].col).length === 1
-      if (alone("t") && x0 > t.x + 10 && x0 < t.x + t.w - 10) x1 = x0
-      else if (alone("f") && x1 > f.x + 10 && x1 < f.x + f.w - 10) x0 = x1
+      if (alone("t") && alone("f") && x0 > t.x + 10 && x0 < t.x + t.w - 10) x1 = x0
+      if (Math.abs(x0 - x1) < 14) x1 = x0 // no small steps
       const y0 = f.y + f.h
       const y1 = t.y
       const m = (y0 + y1) / 2 - 4
       const pts = x0 === x1 ? [[x0, y0], [x1, y1]] : [[x0, y0], [x0, m], [x1, m], [x1, y1]]
-      // The label stands beside the arrowhead, on the outer side.
-      const outer = x1 < x0
+      // The label stands beside the arrowhead, on the outer side if there is
+      // room for it.
+      const outer = x1 < x0 && x1 - 8 - w > MARGIN
       draw(a, pts, "down", reach({ x: outer ? x1 - 8 : x1 + 8, y: y1 - 13, anchor: outer ? "end" : "start" }, w))
     }
   }

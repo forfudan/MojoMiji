@@ -220,18 +220,9 @@ touched, and still points into the compiled program.
 You may wonder why we used such a long, clumsy string literal in the example
 above instead of something short like `"Hello"`.
 
-The reason is that a `String` that is short enough is stored
-**inside the `String` variable itself**, without using any separate memory at
-all. On a 64-bit machine, a `String` is 24 bytes big, and up to 23 bytes of text
-can live directly inside it. This is called the **small string optimization**,
-and we come back to it in Section
-[Where a String keeps its bytes](#where-a-string-keeps-its-bytes).
+The reason is what happens after `a += "!"`. When a text is built or changed at runtime and is short enough, Mojo stores it **inside the `String` variable itself**, without using any separate memory at all. On a 64-bit machine, a `String` is 24 bytes big, and up to 23 bytes of text can live directly inside it. This is called the **small string optimization**, and we come back to it in Section [Where a String keeps its bytes](#where-a-string-keeps-its-bytes).
 
-A short literal would therefore have been copied into the variable, and the
-three addresses would all have been different, which would have hidden the very
-thing we wanted to show. Our example literal is 50 bytes long, so it cannot be
-stored inline, and the `String` has to point at the letters in the compiled
-program instead.
+Thus, if we added `"!"` to `"Hello"`, the new text would be stored in the variable `a` itself. Our example literal is 51 bytes long, so the new text does not fit into the variable, and you can see that `a` gets a piece of memory of its own.
 
 :::
 
@@ -404,8 +395,8 @@ shout(view)     : HELLO
 shout(constant) : WORLD
 shout("literal") : LITERAL
 
-owned.unsafe_ptr() = 0x16daeef60
-view.unsafe_ptr()  = 0x16daeef60
+owned.unsafe_ptr() = 0x1721040c0
+view.unsafe_ptr()  = 0x1721040c0
 ```
 
 :::
@@ -419,8 +410,29 @@ for. If you write a function that only **reads** a string and never modifies or
 stores it, take a `StringSpan`, and your users will be able to pass whatever
 they happen to have.
 
-Second, the last two lines of the output print the same address. The view did
-not copy the five letters of `"hello"`; it simply remembers where they are.
+Second, the last two lines of the output print the same address. The view did not copy the five letters of `"hello"`:
+
+```values
+title: `view` looks at the text of `owned`, and `constant` looks at a literal in the program
+
+[stack]
+owned: String
+  pointer {#p} | length: 5
+view: StringSpan
+  pointer {#q} | length: 5
+constant: StaticString
+  pointer {#r} | length: 5
+
+[text]
+the text of `owned` {#hello}
+  h | e | l | l | o
+the literal `"world"` {#world}
+  w | o | r | l | d
+
+p -> hello
+q -> hello
+r -> world
+```
 
 ### When should I use which?
 
@@ -809,7 +821,17 @@ for g in s.graphemes_reversed(): 😀 é f a c
 
 Look carefully at the second line. The "é" has fallen apart into an "e" and a
 lonely accent floating on its own, because they are two separate code points.
-The first line keeps them together, because they form a single grapheme cluster.
+The first line keeps them together, because they form a single grapheme cluster:
+
+```memory
+title: one string with 5 grapheme clusters, 6 code points, and 10 bytes
+
+[block]
+for char in s           | c | a | f | é {cols=3 .hl}        | 😀 {cols=4}
+for cp in s.codepoints() | c | a | f | e {.hl} | accent {cols=2 .hl} | 😀 {cols=4}
+for b in s.bytes()      | 99 | 97 | 102 | 101 {.hl} | 204 {.hl} | 129 {.hl} | 240 | 159 | 152 | 128
+```
+
 This is why Mojo chose grapheme clusters as the default: it is the answer that
 matches what you see.
 

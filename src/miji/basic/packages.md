@@ -466,7 +466,27 @@ books 35
 total 44 EUR
 ```
 
-It still works, because `__init__.mojo` offers the same names as the old file `expenses.mojo`. The program does not need to know in which file of the package a function lives. Thus, you can start with a single file and turn it into a package later.
+It still works, because `__init__.mojo` offers the same names as the old file `expenses.mojo`:
+
+```flow
+title: how the names get from the files of the package to the program
+
+`expense.mojo` {#expense}
+  `CURRENCY`, `Expense`
+`report.mojo` {#report}
+  `total`, `total_by_category`
+`__init__.mojo` {#init}
+  offers all four names
+`january.mojo` {#january}
+  only sees `__init__.mojo`
+
+expense -> report : `Expense`
+expense -> init : `CURRENCY`, `Expense`
+report -> init : `total`, `total_by_category`
+init -> january : all four names
+```
+
+The program does not need to know in which file of the package a function lives. Thus, you can start with a single file and turn it into a package later.
 
 ---
 

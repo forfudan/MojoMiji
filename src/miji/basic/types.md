@@ -160,8 +160,16 @@ def main():
 0
 ```
 
-This is because `UInt8` can only hold values from 0 to 255. When you assign 256
-to it, it wraps around and becomes 0, which is the result of the overflow. This
+This is because `UInt8` has only 8 bits and can only hold values from 0 to 255. The number 256 needs a ninth bit, which is lost:
+
+```match
+title: the 8 bits of a `UInt8`, with the highest bit on the left
+
+256 in binary    | 1 {.no} | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0  => no: needs 9 bits
+overflow: UInt8  |         | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0  => yes: 0
+```
+
+We say that the number **wraps around** and becomes 0, which is the result of the overflow. This
 behavior is similar to that in most programming languages, except Python, which
 has arbitrary-precision integers.
 

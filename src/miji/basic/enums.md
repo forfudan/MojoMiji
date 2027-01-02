@@ -358,7 +358,7 @@ In this example,
 1. In `area()`, the pattern `.rect(w, h)` matches the case `rect` and binds the two values of the payload to `w` and `h`. A case without a payload still needs its parentheses in the pattern, i.e., `.point()`.
 1. `==` compares two shapes, which are equal when they are the same case and their payloads are equal. Thus, a 2-by-3 rectangle is not equal to a 3-by-2 rectangle.
 
-The following figure shows how the `match` statement in `area()` finds the case of a circle and takes out its radius:
+When `area()` gets a circle, the `match` statement finds the case and takes out the radius. As in Chapter [Pattern matching](../basic/matching#list-patterns), a cell with a dashed border is a name, which takes any value:
 
 ```match
 title: `area()` of the shape `.circle(1.0)`
@@ -584,10 +584,10 @@ def describe(level: Level) -> String:
     ^
 ```
 
-The following figure puts the cases of the `match` statement under the values of the enum. Nothing covers `high`:
+If we put the cases of the `match` statement under the values of the enum, we can see that no case covers `high`:
 
 ```match
-title: a `match` is exhaustive when its cases cover every value
+title: this `match` is not exhaustive, because no case covers `high`
 
 Level          | low        | medium        | high
 case .low      | low {.yes}

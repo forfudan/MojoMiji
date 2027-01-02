@@ -97,67 +97,33 @@ We can see that:
 1. `x` is modified by appending a string to it, and `y` and `z` are used to
    print the modified value.
 
-Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when its ownership is transferred out, or when all its references (and itself) are used for the last time. The following table summarizes the start and end of lifetime for each variable in the code:
+Now, let's analyze the lifetime of each variable in this code. The lifetime of a variable is determined by when it is created and when it is destroyed. As mentioned above, a variable's lifetime starts when it is initialized (assigned a value) and ends when its ownership is transferred out, or when all its references (and itself) are used for the last time. The following figure shows the lifetime of each variable as a bar. The blue bars are the owners, and the gray ones are the references and pointers:
 
-| Name | Stage  | Lifetime starts or ends after     | Type      | Code                                        |
-| ---- | ------ | --------------------------------- | --------- | ------------------------------------------- |
-| `a`  | Starts | Initialization (assigned a value) | Owner     | `var a: List[Int] = [1, 2, 3]`              |
-| `b`  | Starts | Initialization                    | Reference | `ref b = a`                                 |
-| `x`  | Starts | Initialization (assigned a value) | Owner     | `var x = String("I am a string.")`          |
-| `y`  | Starts | Initialization                    | Reference | `ref y = x`                                 |
-| `c`  | Starts | Initialization                    | Pointer   | `var c = Pointer(to=a)`                     |
-| `z`  | Starts | Initialization                    | Pointer   | `var z = Pointer(to=x)`                     |
-| `b`  | Ends   | Last used                         | -         | `print("0-th element of a via b:", b[0])`   |
-| `c`  | Ends   | Last used                         | -         | `print("1-st element of a via c:", c[][1])` |
-| `d`  | Starts | When ownership is transferred in  | Owner     | `var d = a^`                                |
-| `a`  | Ends   | When ownership is transferred out | -         | `var d = a^`                                |
-| `i`  | Starts | When the loop starts              | Owner     | `for i in range(0, 3):`                     |
-| `e`  | Starts | Initialization (each loop)        | Owner     | `var e = d[i]`                              |
-| `d`  | Ends   | Last used (in the last loop)      | -         | `var e = d[i]`                              |
-| `e`  | Ends   | Last used (in each loop)          | -         | `print("Idx", i, "of d is:", e)`            |
-| `i`  | Ends   | Last used (in the last loop)      | -         | `print("Idx", i, "of d is:", e)`            |
-| `y`  | Ends   | Last used                         | -         | `print(y)`                                  |
-| `z`  | Ends   | Last used                         | -         | `print(z[])`                                |
-| `x`  | Ends   | Last used via pointer `z`         | Owner     | `print(z[])`                                |
+```timeline
+title: each variable lives from its initialization to its last use
+
+                            | a | b | c | d | x | y | z
+var a: List[Int] = [1, 2, 3]  | #
+var x = String("I am ...")  | # |   |   |   | #
+ref b = a                   | # | = |   |   | #
+ref y = x                   | # | = |   |   | # | =
+var c = Pointer(to=a)       | # | = | = |   | # | =
+var z = Pointer(to=x)       | # | = | = |   | # | = | =
+print(..., b[0])            | # | = | = |   | # | = | =   => skip: last use of `b`
+print(..., c[][1])          | # |   | = |   | # | = | =   => skip: last use of `c`
+var d = a^                  | # |   |   | # | # | = | =   => skip: `a` gives the value to `d`
+for i in range(0, 3):       |   |   |   | # | # | = | =
+    var e = d[i]            |   |   |   | # | # | = | =
+    print(..., e)           |   |   |   | # | # | = | =   => skip: last round: end of `d`
+x += " and I am modified."  |   |   |   |   | # | = | =
+print(y)                    |   |   |   |   | # | = | =   => skip: last use of `y`
+print(z[])                  |   |   |   |   | # |   | =   => skip: last use of `z` and `x`
+print("The end ...")
+```
+
+The variables `i` and `e` are not in the figure. They live inside the loop, and each round has a new `e`.
 
 Note that, although the name `x` last appears in the line `x += " and I am modified."`, it is not destroyed until `print(z[])` because `z` is pointing to it. The lifetime of `x` is extended until all its references are used for the last time. After `print(z[])`, `x` is immediately destroyed, and so is the pointer `z`.
-
-We will use comments to denote the start and end of lifetime in the above code.
-
-```mojo
-# src/advanced/lifetimes/lifetime_scenarios_with_comments.mojo
-def main():
-    var a: List[Int] = [1, 2, 3]  # Lifetime of `a` starts here
-    var x = String("I am a string.")  # Lifetime of `x` starts here
-
-    ref b = a  # Lifetime of `b` starts here, sharing `a`
-    ref y = x  # Lifetime of `y` starts here, sharing `x`
-    var c = Pointer(to=a)  # Lifetime of `c` starts here, pointing to `a`
-    var z = Pointer(to=x)  # Lifetime of `z` starts here, pointing to `x`
-
-    print(
-        "0-th element of `a` via `b`:", b[0]
-    )  # Lifetime of `b` ends here, last used
-    print(
-        "1-st element of `a` via `c`:", c[][1]
-    )  # Lifetime of `c` ends here, last used
-
-    var d = a^  # Lifetime of `d` starts here, transferring ownership from `a`
-    # Lifetime of `a` ends here, ownership transferred to `d`
-
-    for i in range(0, 3):  # Lifetime of `i` starts here
-        var e = d[i]  # Lifetime of `e` starts here, each loop iteration
-        print(
-            "Idx", i, "of `d` is:", e
-        )  # Lifetime of `e` ends here, last used
-
-    x += " and I am modified."
-    print(y)  # Lifetime of `y` ends here, last used
-    print(z[])  # Lifetime of `z` ends here, last used
-    # Lifetime of `x` ends here, last used via `z`
-
-    print("The end of the example.")
-```
 
 Recall that Mojo destroys a variable right after its last use (see Section [A value is destroyed when its owner is dead](../advanced/ownership#a-value-is-destroyed-when-its-owner-is-dead)). The term "last use" does not refer to where the name last appears in the code. A use via a reference or a safe pointer also counts.
 
@@ -181,45 +147,30 @@ I believe that, if you understand the previous example, you already have some ba
 In short, the object lifetime is about the value, while the binding lifetime is
 about how we access the value.
 
-Most memory issues happen when the object lifetime **mismatches** the binding lifetime. For example, if you have a reference that is still alive (binding lifetime) but the object has been destroyed (object lifetime), then you will have a dangling reference, which can lead to undefined behavior if you try to access it. Consider a `String` object with the name `a` that is created at time t3 and destroyed at time t7. We also have some references `b`, `c`, `d`, and `e` to `a` that are created at different times and used at different times. The timeline of the object lifetime and the binding lifetime can be illustrated as follows:
+Most memory issues happen when the object lifetime **mismatches** the binding lifetime. For example, if you have a reference that is still alive (binding lifetime) but the object has been destroyed (object lifetime), then you will have a dangling reference, which can lead to undefined behavior if you try to access it. Consider a `String` object with the name `a` that is created at time t3 and destroyed at time t7. We also have some references `b`, `c`, `d`, and `e` to `a` that are created at different times and used at different times. The timeline of the object lifetime and the binding lifetime can be illustrated as follows. The red parts are outside the lifetime of the object:
 
-```txt
-t1: reference `b` to `a` is created
-t2: reference `b` is used
-t3: String object is created, with the name `a`
-t4: reference `c` to `a` is created
-t5: reference `c` is used
-t6: reference `d` to `a` is created
-t7: String object is destroyed
-t8: reference `e` to `a` is created
-t9: reference `d` is used
-t10: reference `e` is used
+```timeline
+title: a binding is safe only inside the lifetime of the object
 
-time →   t1  t2  t3  t4  t5  t6  t7  t8  t9  t10
-object           └───────────────┘
-a                └───────────────┘
-b        └───┘
-c                    └───┘
-d                            └───────────┘
-e                                    └───────┘
+                                  | a | b | c | d | e
+t1: reference `b` is created      |   | !
+t2: reference `b` is used         |   | !             => no: no object yet
+t3: String object `a` is created  | #
+t4: reference `c` is created      | # |   | =
+t5: reference `c` is used         | # |   | =         => yes: inside the lifetime
+t6: reference `d` is created      | # |   |   | =
+t7: String object is destroyed    | # |   |   | =
+t8: reference `e` is created      |   |   |   | ! | !
+t9: reference `d` is used         |   |   |   | ! | ! => no: the object is gone
+t10: reference `e` is used        |   |   |   |   | ! => no: the object is gone
 ```
 
-In this timeline, we can see an object lifetime: a String object with the name `a` is created at time t3 and destroyed at time t7. We also have some binding lifetimes: `b` is created at time t1 and used at time t2, `c` is created at time t4 and used at time t5, `d` is created at time t6 and used at time t9, and `e` is created at time t8 and used at time t10. (Of course, the variable name `a` is also a binding, but we can ignore it for simplicity.)
+Of course, the variable name `a` is also a binding, but we can ignore it for simplicity. For the other names, we can see some mismatches between the object lifetime and the binding lifetime:
 
-Here, we can see some mismatches between the object lifetime and the binding
-lifetime:
-
-1. The binding `b` is created and used before the object `a` is created. This means that `b` is accessing or storing a memory address that has not been allocated yet, which can lead to undefined behavior if you try to access it. This is a case of **use before initialization**.
-1. The binding `c` is created after the object `a` is created, but it is used
-   before the object `a` is destroyed. This means that `c` is valid and can
-   access the value of `a`, which is fine.
-1. The binding `d` is created after the object `a` is created, but it is used
-   after the object `a` is destroyed. This means that `d` is a dangling
-   reference, which can lead to undefined behavior if you try to access it. This
-   is a case of **use after free**.
-1. The binding `e` is created after the object `a` is destroyed, which means
-   that it is also a dangling reference, and it can lead to undefined behavior
-   if you try to access it. This is another case of **use after free**.
+1. The binding `b` is created and used before the object `a` is created. It accesses a memory address that has not been allocated yet, which can lead to undefined behavior. This is a case of **use before initialization**.
+1. The binding `c` is created and used while the object `a` exists, which is fine.
+1. The binding `d` is created in time, but it is used after the object `a` is destroyed. It is a dangling reference, which can lead to undefined behavior if you try to access it. This is a case of **use after free**.
+1. The binding `e` is created after the object `a` is destroyed. This is another case of **use after free**.
 
 To be safe, we should ensure that the object lifetime always **covers** the
 binding lifetime. This is also the philosophy of the lifetime system of Mojo:

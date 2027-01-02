@@ -661,7 +661,38 @@ main()
 
 :::
 
-The results are different! In Python, the argument is another sticker on the same list. Thus, `numbers = [0]` only moves this sticker to a new list, and the list of the caller stays as it was. In Mojo, a `mut` argument is an **alias** (body double) of the variable of the caller. Thus, `numbers = [0]` puts a new value into the vault of the caller.
+The results are different! In Python, the argument is another sticker on the same list. Thus, `numbers = [0]` only moves this sticker to a new list, and the list of the caller stays as it was. In Mojo, a `mut` argument is an **alias** (body double) of the variable of the caller. Thus, `numbers = [0]` puts a new value into the vault of the caller. The following two figures show the moment after this line:
+
+```values
+title: Python: `numbers` is moved to a new list
+
+[names]
+a {#a}
+numbers {#n}
+
+[heap]
+{#old}
+  1 | 2 | 3
+{#new}
+  0 {.hl}
+
+a -> old
+n -> new
+```
+
+```values
+title: Mojo: `numbers` is another name of `a`, and there is only one list
+
+[stack]
+`a`, called `numbers` in `reset()`: List[Int] {#a}
+  pointer {#p} | length: 1
+
+[heap]
+{#new}
+  0 {.hl}
+
+p -> new
+```
 
 ### Keyword `imm`
 
@@ -1848,9 +1879,19 @@ calls: 2
 
 :::
 
-- `{imm k}`: The function `now()` gets a read-only alias of `k`. If `k` changes later, `now()` sees the new value `100`. This is also how Python behaves. If a function only reads the variables around it, you can also write `{imm}` without any names.
+Let's see what the two functions see after the line `k = 100`. The first row shows the variables of `main()`. Below it, a cell with a dashed border is an alias of the variable above it, and a cell with a solid border is a copy:
+
+```match
+title: `now()` sees the new value of `k`, and `then()` has kept the old one
+
+main()   | k = 100              | calls = 0
+now(5)   | k = 100 {.name .yes} | calls = 0 {.name .yes}  => yes: 5 + 100 = 105
+then(5)  | k = 1                |                         => yes: 5 + 1 = 6
+```
+
+- `{imm k}`: The function `now()` gets a read-only alias of `k`. This is also how Python behaves. If a function only reads the variables around it, you can also write `{imm}` without any names.
 - `{mut calls}`: The function `now()` may also change `calls`, and `main()` sees the change. In Python, you need the line `nonlocal calls` for this. If you capture several variables, separate them with commas.
-- `{var k}`: The function `then()` gets its own vault with a copy of `k`. The copy is made at the line where the function is defined, so `then()` still uses the old value `1`. In Python, people write `k=k` as a default value to get this result.
+- `{var k}`: The function `then()` gets its own vault with a copy of `k`. The copy is made at the line where the function is defined. In Python, people write `k=k` as a default value to get this result.
 
 As with arguments, `{var k}` alone does not compile for a list, because Mojo does not copy it silently. Use `imm` or `mut` instead, or give the list away with `{var k^}`. After that, you cannot use `k` outside the nested function any more.
 

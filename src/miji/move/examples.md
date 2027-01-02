@@ -419,7 +419,22 @@ They all print the same forty numbers:
 
 But not in the same time. I ran all seven on my own computer, a MacBook Pro
 with an Apple M4 Pro chip, with the compilers set to optimize. Each number
-below is the average of a hundred runs. Time is in seconds:
+below is the average of a hundred runs:
+
+```bars
+title: the time for the first 40 Fibonacci numbers, where a shorter bar is faster
+unit: s
+
+Mojo   | 0.258
+C      | 0.262
+Rust   | 0.268
+Zig    | 0.269
+Swift  | 0.342
+Go     | 0.356
+Python | 12.486
+```
+
+::: details All measurements, in seconds
 
 | Language | Runs | Mean   | Median | Fastest | Slowest | Standard deviation |
 | -------- | ---- | ------ | ------ | ------- | ------- | ------------------ |
@@ -430,6 +445,8 @@ below is the average of a hundred runs. Time is in seconds:
 | Swift    | 100  | 0.342  | 0.341  | 0.328   | 0.365   | 0.009              |
 | Go       | 100  | 0.356  | 0.354  | 0.347   | 0.376   | 0.006              |
 | Python   | 100  | 12.486 | 12.450 | 12.098  | 15.526  | 0.346              |
+
+:::
 
 The top four are within four hundredths of a second of one another. Do not read
 too much into their order: they all compile the same recursion down to much the

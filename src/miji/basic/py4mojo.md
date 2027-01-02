@@ -700,12 +700,19 @@ attributes of the module from your Mojo code.
 This means that, when you use Python in Mojo, you are actually running Python
 code in a **Python interpreter** that is embedded within the Mojo runtime.
 
-You may immediately ask: Wait, does this mean that the part of the code that
-uses Python will be interpreted instead of compiled? The answer is: Yes. The
-part of the code that interacts with Python (e.g., calling
-`Python.import_module()`, calling Python functions, etc.) will be interpreted at
-runtime. Meanwhile, the rest of the code that does not interact with Python will
-still be compiled and optimized by Mojo's compiler.
+You may immediately ask: Wait, does this mean that the part of the code that uses Python will be interpreted instead of compiled? The answer is: partly. Your own lines are always compiled, including the calls to Python. But the work behind such a call is done by the Python interpreter at runtime, and the result comes back as a `PythonObject`:
+
+```flow
+title: `py_pi / py_e` with Python's `decimal`, inside your running program
+
+`py_pi / py_e` {#call}              | Python interpreter {#interp}
+  your code, compiled by Mojo       | divides the two numbers
+`py_ratio` {#ratio}                 |
+  a `PythonObject` in your code     |
+
+call -> interp : asks
+interp -> ratio : gives back the result
+```
 
 ::: info Operators got faster in v1.0.0
 
@@ -729,46 +736,9 @@ you to leverage the rich ecosystem of Python libraries, but it also comes with
 some performance overhead due to the need to call into the Python interpreter.
 Moreover, since a Python interpreter is involved, the compiled file also needs Python on every computer on which you run it.
 
-Let's go back to the example before where we want to calculate the value of pi
-divided by e. The following code that involve Python's `decimal` module will be
-partially interpreted at runtime. This means that, although you build the code
-into a binary executable file via `pixi run mojo build`, the code can only run
-on machines that have Python (of a compatible version), in addition to the libraries that come with Mojo.
+Let's go back to the example in Section [Use Python standard library](#use-python-standard-library), where we calculate the value of pi divided by e. The code with Python's `decimal` module can only run on machines that have Python (of a compatible version), even if you build it into a binary executable file with `pixi run mojo build`.
 
-```mojo norun
-from std.python import Python
-
-
-def main() raises:
-    var decimal = Python.import_module("decimal")
-    decimal.getcontext().prec = 36  # Set precision to 36 significant digits
-    var py_pi = decimal.Decimal("3.1415926535897932384626433832795028841971")
-    var py_e = decimal.Decimal("2.7182818284590452353602874713526624977572")
-    var py_ratio = py_pi / py_e
-    print(
-        "The value of pi divided by e using Python's Decimal:\n",
-        py_ratio,
-        end="\n\n",
-    )
-```
-
-On the contrary, the following code that uses Mojo's `decimo` library will be
-fully compiled and optimized by Mojo's compiler, because `decimo` is written in
-pure Mojo. This means that the compiled file does not need Python. It only needs the libraries that come with Mojo (see Chapter [My first Mojo program](../start/hello.md)).
-
-```mojo norun
-import decimo  # Pure Mojo implementation
-
-
-def main() raises:
-    var mojo_pi = decimo.Decimal("3.1415926535897932384626433832795028841971")
-    var mojo_e = decimo.Decimal("2.7182818284590452353602874713526624977572")
-    var mojo_ratio = mojo_pi.true_divide(mojo_e, precision=36)
-    print(
-        "The value of pi divided by e using Mojo's Decimal:\n",
-        mojo_ratio,
-    )
-```
+On the contrary, the code with Mojo's `decimo` library does not need Python, because `decimo` is written in pure Mojo. The division is compiled and optimized by Mojo's compiler, like your own code. The compiled file only needs the libraries that come with Mojo (see Chapter [My first Mojo program](../start/hello.md)).
 
 ## Look into future
 

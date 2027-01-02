@@ -531,9 +531,19 @@ In this example:
 
 1. `SIMD[DType.float64, 4](4.0)` fills all four elements with the same value.
 1. `reduce_add()` and `reduce_max()` combine all elements into one value, i.e., the sum and the maximum.
-1. `a.lt(b)` compares the two SIMDs element-wise and returns a `SIMD[DType.bool, 4]`, which we call a mask. The method `select()` then takes the element from `a` where the mask is `True`, and from `b` where it is `False`.
+1. `a.lt(b)` compares the two SIMDs element-wise and returns a `SIMD[DType.bool, 4]`, which we call a mask. The method `select()` then uses the mask to choose between `a` and `b` (see the figure below).
 1. `cast[DType.int32]()` converts every element into another data type.
 1. `slice[2, offset=0]()` takes two elements starting from index 0, and `join()` puts two SIMDs together into a longer one.
+
+```match
+title: `select()` takes the element from `a` where the mask is `True`, and from `b` where it is `False`
+guides: no
+
+a                   | 1.0 {.yes}  | 5.0        | 3.0 {.yes}  | 7.0
+b                   | 4.0         | 4.0 {.no}  | 4.0         | 4.0 {.no}
+`mask = a.lt(b)`    | True {.yes} | False {.no} | True {.yes} | False {.no}
+`mask.select(a, b)` | 1.0 {.yes}  | 4.0 {.no}  | 3.0 {.yes}  | 4.0 {.no}
+```
 
 ::: warning Comparing two SIMDs - Mojo vs NumPy
 

@@ -126,6 +126,20 @@ will get an error message during compilation.
 When you run the code, these literal types will be converted into common data
 types depending on the context of the code. There are three scenarios:
 
+```flow
+title: the same literal becomes an `Int` or a `UInt8`
+
+`42` {#lit}
+  an `IntLiteral` inside the compiler
+`var a = 42` {#a}        | `var a: UInt8 = 42` {#b} | `var a = UInt8(42)` {#c}
+  no type annotation     | with type annotation     | with a constructor
+  becomes an `Int`       | becomes a `UInt8`        | becomes a `UInt8`
+
+lit -> a
+lit -> b
+lit -> c
+```
+
 ### No type annotation
 
 If you **do not explicitly annotate the data type** during variable declaration,
@@ -145,10 +159,10 @@ This conversion has a name: **materialization**. A literal lives inside the comp
 
 ```mojo
 def main():
-    var a = 42  # `42` is inferred as `IntLiteral` and is converted to `Int` by default
-    var b = 0x1F2D  # `0x1F2D` is inferred as `IntLiteral` and is converted to `Int` by default
-    var c = 3.14  # `3.14` is inferred as `FloatLiteral` and is converted to `Float64` by default
-    var d = 2.71828e-10  # `2.71828e-10` is inferred as `FloatLiteral` and is converted to `Float64` by default
+    var a = 42  # `IntLiteral` to `Int`
+    var b = 0x1F2D  # `IntLiteral` to `Int`
+    var c = 3.14  # `FloatLiteral` to `Float64`
+    var d = 2.71828e-10  # `FloatLiteral` to `Float64`
     var e = [1, 2, 3]
     # `e` is a list literal of `IntLiteral` and is converted to `Array[Int, 3]` by default
     var f = [[1.0, 1.1, 1.2], [2.0, 2.1, 2.2]]

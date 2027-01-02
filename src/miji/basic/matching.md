@@ -108,15 +108,15 @@ I don't understand your command.
 
 :::
 
-The Mojo code and the Python code are almost the same. Mojo tries the patterns one by one, from top to bottom, and takes the first one that fits. The following figure shows what happens to the command `add 3 4`. A cell with a solid border must be equal to the word above it, while a cell with a dashed border is a name, which takes any word:
+The Mojo code and the Python code are almost the same. Mojo tries the patterns one by one, from top to bottom, and takes the first one that fits. The following figure shows what happens to the command `add 3 4`. As in Chapter [Control flows](../basic/control#match-case-statement), a cell with a solid border must be equal to the word above it, while a cell with a dashed border takes any word:
 
 ```match
 title: `respond("add 3 4")` tries the patterns from top to bottom
 
 command.split()          | "add"                  | "3"              | "4"
-case []                  |                                                                 => no: no words
-case ["hi" \| "hello"]   | "hi" or "hello" {.no}                                          => no: one word
-case ["greet", name]     | "greet" {.no}          | name {.name}                          => no: two words
+case []                  |                                                                 => no: needs no words
+case ["hi" \| "hello" as greeting] | "hi" or "hello" {.no}                                          => no: needs one word
+case ["greet", name]     | "greet" {.no}          | name {.name}                          => no: needs two words
 case ["add", a, b]       | "add"                  | a = "3" {.name}  | b = "4" {.name}    => yes: match
 case _                   | anything {cols=3 .name}                                        => skip: not tried
 ```
@@ -196,17 +196,17 @@ The sum is 0.
 
 :::
 
-The pattern `["add", *numbers]` matches any list whose first word is `"add"`. The following figure compares it with the pattern `["add", a, b]` of the previous section:
+The pattern `["add", *numbers]` matches any list whose first word is `"add"`. Here is the command `add 1 2 3 4`, compared with the pattern `["add", a, b]` of the previous section and with this one:
 
 ```match
 title: `*numbers` takes all the words that are left
 
 command.split()          | "add"        | "1"          | "2"        | "3" | "4"
-case ["add", a, b]       | "add" {.yes} | a {.name}    | b {.name}               => no: three words
+case ["add", a, b]       | "add" {.yes} | a {.name}    | b {.name}               => no: needs three words
 case ["add", *numbers]   | "add"        | *numbers {cols=4 .name}                => yes: match
 ```
 
-For the command `add`, `numbers` holds nothing, and thus the sum is 0. A pattern can contain at most one starred name, but it can be at any position. For example, `[first, *middle, last]` is also a valid pattern.
+`numbers` holds the four words after `"add"`. For the command `add`, it holds nothing, and thus the sum is 0. A pattern can contain at most one starred name, but it can be at any position. For example, `[first, *middle, last]` is also a valid pattern.
 
 ---
 
@@ -434,8 +434,19 @@ I don't know Rust yet.
 The patterns work as follows:
 
 - `.some(age)` matches a box that contains a value, and binds the value to the name `age`. That is to say, the pattern opens the box for you. You do not need to call `.value()`, and you cannot forget to check whether the box is empty.
-- `.some(age) if age < 18` is a conditional case: a pattern followed by an `if` condition, which we have seen in Section [match-case statement](../basic/control#match-case-statement) of Chapter Control flows.
+- `.some(age) if age < 18` is a [conditional case](../basic/control#match-case-statement). If the condition is false, Mojo goes on to the next case.
 - `.none` matches an empty box.
+
+Let's see how Mojo finds the case for `"Python"`. The first pattern fits, but its condition is false:
+
+```match
+title: `how_old("Python", ages)` opens the box and finds 35
+
+ages.get(name)                | some       | 35
+case .some(age) if age < 18   | some {.yes} | age = 35 {.name .yes}   => no: 35 is not below 18
+case .some(age)               | some       | age = 35 {.name}         => yes: match
+case .none                    | none                                  => skip: not tried
+```
 
 The leading dot in `.some` and `.none` is a short form of `Optional[Int].some` and `Optional[Int].none`. Since Mojo already knows that `ages.get(name)` is of the type `Optional[Int]`, you do not have to write the type again.
 
@@ -760,11 +771,33 @@ I don't know Rust yet.
 
 In this example,
 
-1. `guard a != b else:` is the Boolean form. If `a != b` is false, the function returns "That is the same person." Otherwise, it goes on to the next line.
-1. `guard case .some(age_a) = ages.get(a) else:` is the pattern form. You can read it as "the value must have the shape `.some(age_a)`, or else return". If the box is empty, the function returns. If not, `age_a` is bound to the value inside the box.
+1. `guard a != b else:` is the Boolean form.
+1. `guard case .some(age_a) = ages.get(a) else:` is the pattern form. You can read it as "the value must have the shape `.some(age_a)`, or else return".
 1. The last line uses both `age_a` and `age_b`, without any extra indentation.
 
-Note the difference from the `if case` statement. The names bound by `if case` can only be used inside its block, while the names bound by `guard case` can be used after it, until the end of the block that contains it. In other words, the `guard` statement turns "if it matches, do this" into "it must match, otherwise leave". Thus, the normal path stays at the left edge of the function, and each failure is handled right next to the check that causes it.
+The normal path goes straight down, and each check that fails leaves to the side:
+
+```flow
+title: the three `guard` statements in `age_gap()`
+
+`a != b` {#same}                      | return {#r1 .no}
+                                      | "That is the same person."
+`.some(age_a) = ages.get(a)` {#first} | return {#r2 .no}
+                                      | "I don't know ... yet."
+`.some(age_b) = ages.get(b)` {#second} | return {#r3 .no}
+                                      | "I don't know ... yet."
+return {#last .yes} |
+  both `age_a` and `age_b` can be used
+
+same -> r1 {.no} : false
+first -> r2 {.no} : .none
+second -> r3 {.no} : .none
+same -> first {.yes} : true
+first -> second {.yes} : `age_a` is bound
+second -> last {.yes} : `age_b` is bound
+```
+
+Note the difference from the `if case` statement. The names bound by `if case` can only be used inside its block, while the names bound by `guard case` can be used after it, until the end of the block that contains it. In other words, the `guard` statement turns "if it matches, do this" into "it must match, otherwise leave".
 
 ::: details Example: names bound by `if case` and by `guard case`
 
@@ -980,7 +1013,7 @@ Done: pay rent
 
 :::
 
-The following figure shows how the third task goes through the patterns. Only the fields that a pattern names are compared:
+Let's see how the third task goes through the patterns. Mojo only looks at the fields that are written in the pattern. The other fields are marked with a gray `any`:
 
 ```match
 title: `describe()` with the task "write a chapter"

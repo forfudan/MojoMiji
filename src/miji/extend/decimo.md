@@ -631,8 +631,30 @@ main()
 
 The code works in two steps:
 
-1. The elimination subtracts a multiple of one row from each row below it, so that the numbers below the diagonal become zero. The last row then has only one unknown, z.
+1. The elimination subtracts a multiple of one row from each row below it, so that the numbers below the diagonal become zero.
 1. The back substitution solves the last row for z, puts z into the row above it to solve for y, and then does the same for x.
+
+Let's see how the numbers in `m` change. The zeros that the elimination makes are marked in green:
+
+```match
+title: the list `m` during the elimination, with its numbers as exact fractions
+guides: no
+
+name            | x | y   | z   | 
+at the start    | 3 | 2   | 1   | 39
+                | 2 | 3   | 1   | 34
+                | 1 | 2   | 3   | 26
+---
+after `col = 0` | 3 | 2   | 1   | 39
+                | 0 {.yes} | 5/3 | 1/3 | 8
+                | 0 {.yes} | 4/3 | 8/3 | 13
+---
+after `col = 1` | 3 | 2   | 1   | 39 | | x = 37/4 {.name}
+                | 0 {.yes} | 5/3 | 1/3 | 8 | | y = 17/4 {.name}
+                | 0 {.yes} | 0 {.yes} | 12/5 | 33/5 | | z = 11/4 {.name}
+```
+
+A `Float64` can only keep the nearest value of a number such as `5/3`, so small errors can appear in the result.
 
 The code uses only `List`, `for` loops, and `range()` with a negative step, which we have seen in Chapter [Control flows](../basic/control.md).
 

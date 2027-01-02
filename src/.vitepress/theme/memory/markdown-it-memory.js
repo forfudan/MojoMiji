@@ -4,8 +4,8 @@
 // and arrows by <MemoryLayout> (MemoryLayout.vue). This plugin parses the block
 // at build time (parse.js) and replaces the fence with the component; the
 // layout is computed in layout.js. A mistake in a block stops the build with
-// the file and the line. The languages `values`, `match` and `flow` are for
-// other kinds of figure, which are described further down.
+// the file and the line. The languages `values`, `match`, `flow`,
+// `timeline` and `bars` are for other kinds of figure, which are described further down.
 //
 // How to write a figure
 // ---------------------
@@ -85,7 +85,8 @@
 // - `[stack] caption` or `[names] caption` starts the top section, and
 //   `[heap] caption` the heap section below it. A figure has at most one of
 //   each. `[names]` is for the names of Python: write each name as a value
-//   with no rows, and it is drawn as a small tag.
+//   with no rows, and it is drawn as a small tag. `[text]` can stand in the
+//   place of `[heap]`, for text that may be on the heap or in the program.
 // - A line at column 0 is the caption line of a value, such as
 //   `b: List[String]`. The caption goes above or below the box, or to its
 //   left, wherever no arrow runs. Options go in braces at the end: `#id`,
@@ -139,6 +140,7 @@
 //   cell, for a name that takes any value), `.any` (a faint cell, for a place
 //   that is not compared), `.yes` and `.no` (the color of this cell only). In
 //   a row that matches, the cells are green by themselves.
+//   `.name` can stand together with a color.
 // - A cell without text and options is a gap. A row with no cells is drawn as
 //   an empty pattern. Write `\|` for a bar.
 // - `name | title | urgent` as the first row is a row of names above the cells.
@@ -173,6 +175,45 @@
 //   next box of the same layer, or along the side of the figure: down on the
 //   left to a later layer, up on the right to an earlier one.
 //
+// How to write a timeline figure
+// ------------------------------
+//
+// A timeline figure shows for each line of a program which variables are
+// alive, as bars beside the code.
+//
+//   ```timeline
+//   title: `ptr` is used after the end of `a`
+//
+//   program                 | a | ptr
+//   var a = "hello"         | # |
+//   var ptr = Pointer(to=a) | # | #
+//   var b = a^              |   | #
+//   print(ptr[])            |   | !    => no: `a` is gone
+//   ```
+//
+// - The first line has a heading (it can be empty) and the names of the bars.
+// - Every other line is a line of code, with its indentation, and one mark for
+//   each bar: `#` alive, `=` the same in gray, for a second kind of bar, `:`
+//   there but not usable (dashed), `!` an error (red), or nothing. Marks at the end of a line can be left out.
+// - `=> yes: text`, `=> no: text` or `=> skip: text` is a remark on the right.
+// - `---` starts a second program with its own heading. Write `\|` for a bar
+//   in the code.
+//
+// How to write a bars figure
+// --------------------------
+//
+// A bars figure compares a few numbers, such as running times.
+//
+//   ```bars
+//   title: the first 40 Fibonacci numbers
+//   unit: s
+//
+//   Mojo   | 0.258
+//   Python | 12.486
+//   ```
+//
+// - `label | number` is a bar. The number is written at its end, with `unit`.
+//
 // This must be the first `md.use` in config.mts: the Miji's "miji-code-group"
 // rule wraps every fence in a code group, and this rule has to take the
 // figure fences away before that.
@@ -185,6 +226,10 @@ import { parseMatch } from "./match-parse.js"
 import { layoutMatch } from "./match-layout.js"
 import { parseFlow } from "./flow-parse.js"
 import { layoutFlow } from "./flow-layout.js"
+import { parseTimeline } from "./timeline-parse.js"
+import { layoutTimeline } from "./timeline-layout.js"
+import { parseBars } from "./bars-parse.js"
+import { layoutBars } from "./bars-layout.js"
 
 // The languages, each with its parser and its layout.
 const kinds = {
@@ -192,6 +237,8 @@ const kinds = {
   values: { parse: parseValues, layout: layoutValues },
   match: { parse: parseMatch, layout: layoutMatch },
   flow: { parse: parseFlow, layout: layoutFlow },
+  timeline: { parse: parseTimeline, layout: layoutTimeline },
+  bars: { parse: parseBars, layout: layoutBars },
 }
 
 const escapeAttr = (s) =>

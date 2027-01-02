@@ -197,7 +197,23 @@ def PyInit_fast_words() abi(.c) -> PythonObject:  # Name of the file
         abort(t"Cannot create the module fast_words: {e}")
 ```
 
-In `py_edit_distance()`, `String(py=a)` works like `str(a)` in Python, and gives us a Mojo `String`. The returned `Int` is converted into a `PythonObject` implicitly.
+In `py_edit_distance()`, `String(py=a)` works like `str(a)` in Python, and gives us a Mojo `String`. The returned `Int` is converted into a `PythonObject` implicitly. Here is what happens when Python calls our function:
+
+```flow
+title: Python calls the translator, and the translator calls our function
+
+`edit_distance("mojo", "moto")` {#py}
+  in Python
+`py_edit_distance()` {#tr}
+  the translator, in Mojo
+`edit_distance()` {#fn}
+  our function, in Mojo
+
+py -> tr : two `PythonObject` values
+tr -> fn : two `String` values
+fn -> tr {.yes} : an `Int`
+tr -> py {.yes} : a `PythonObject`
+```
 
 When Python imports the module, it calls `PyInit_fast_words()`. This function creates a module, puts our translator into it, and gives the module to Python. Such a module is called a Python **extension module**. The Mojo function is in the square brackets, because the compiler has to know it at compile time. The name in the parentheses, `"edit_distance"`, is the name that Python will see. If something goes wrong, `abort()` stops the program with a message. `@export` and `abi(.c)` make sure that Python can find and call the function, whose name must end in the name of the file.
 

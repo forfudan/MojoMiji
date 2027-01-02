@@ -120,12 +120,25 @@ reads the `file.py` file and executes the code in it. The python interpreter has
 to be kept running in the background in order to generate the output "hello,
 world!".
 
-On the contrary, in Mojo, the process is a bit different:
+On the contrary, the Mojo compiler first reads the file `hello.mojo` and compiles it into a binary executable file. After compilation, the Mojo compiler is no longer needed, and the binary executable file is executed directly. The following figure compares the two ways:
 
-- The Mojo compiler first reads the `file.mojo` file and compiles it into a
-  binary executable file. After compilation, the Mojo compiler is no longer
-  needed. This step can also be done by running `pixi run mojo build file.mojo`.
-- The binary executable file is executed directly, without the compiler. It generates the output "hello, world!". This step can also be done by running `./file`.
+```flow
+title: how `hello.py` and `hello.mojo` are run
+
+`hello.py` {#py}              | `hello.mojo` {#mojo}
+  your code                   | your code
+Python interpreter {#interp}  | Mojo compiler {#comp}
+  needed until your program ends | needed only once
+"Hello, world!" {#out1}       | `hello` {#exe}
+                              | your program in machine code
+| "Hello, world!" {#out2}
+
+py -> interp : `python hello.py`
+mojo -> comp : `mojo build hello.mojo`
+interp -> out1
+comp -> exe
+exe -> out2 : `./hello`
+```
 
 ::: tip Two commands
 
@@ -137,9 +150,7 @@ pixi run mojo build src/start/hello.mojo  # Compile the Mojo file
 ./hello                                   # Run the compiled binary file
 ```
 
-The first command compiles the `hello.mojo` file into a binary executable file
-called `hello` in the root directory. The second command runs the `hello` file
-to get the output "Hello, world!". You can test it in your terminal.
+These are the two commands on the right side of the figure. The first command puts the file `hello` into the root directory. The second command runs this file to get the output "Hello, world!". You can test it in your terminal.
 
 The file "hello" contains your program as machine code, so it does not need the Mojo compiler any more. However, it still uses some small libraries (dynamic libraries), e.g., to start the program and to report a crash. These libraries come with Mojo and are not part of your operating system. They are in the folder `.pixi` of your project. Thus, the file will not run if you copy only this file to another computer, or if you delete or move the project folder. The box below explains why.
 

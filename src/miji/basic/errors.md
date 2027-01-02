@@ -295,47 +295,34 @@ Otherwise, the program will abort with the error message. In Mojo, you can use
 the `try`-`except`-`else`-`finally` statements to handle errors. The syntax is
 similar to Python, which goes as follows:
 
-- The `try` block contains the code that may raise an error, either by calling a
-  function that may raise an error or by using the `raise` keyword directly. An
-  `Error` type is expected to be raised in the `try` block. Once an error is
-  encountered, the program will immediately jump to the `except` block, skipping
-  any code that follows in the `try` block, including other possible errors.
-- The `except` block contains the code that handles the error raised in the
-  `try`. You can either return a normal value, or you can propagate the error to
-  the caller by using the `raise` keyword again, or you can raise a new error
-  with a different message.
-- The `else` block is optional and contains the code that is executed when
-  **no error is raised** in the `try` block. Otherwise, the `else` block will be
-  skipped. You can also give a variable name after the `except` keyword to store
-  the `Error` instance raised in the `try` block, which can be used to access
-  the error message.
-- The `finally` block is also optional and contains the code that is always
-  executed, regardless of whether an error is raised or not. It is often used
-  for cleanup operations, such as closing files or releasing resources.
+- The `try` block contains the code that may raise an error, either by calling a function that may raise an error or by using the `raise` keyword directly. Once an error is encountered, the rest of the block is skipped, including other possible errors.
+- The `except` block contains the code that handles the error. You can give a variable name after the `except` keyword to store the `Error` instance, which can be used to access the error message. You can either return a normal value, or you can propagate the error to the caller by using the `raise` keyword again, or you can raise a new error with a different message.
+- The `else` block is optional and contains the code that is executed when **no error is raised** in the `try` block.
+- The `finally` block is also optional. It is often used for cleanup operations, such as closing files or releasing resources.
 
-The complete syntax is as follows:
+The basic syntax is as follows:
 
 ```mojo norun nocheck
 try:
-    <statements that may raise an error>
+    <statements>
 except variable_name:
-    <statements that handle the error>
+    <statements>
 else:  # Optional
-    <statements that run when there is no error>
+    <statements>
 finally:  # Optional
-    <statements that always run>
+    <statements>
 ```
 
-The following figure shows the order in which the blocks run:
+The blocks run in this order:
 
 ```flow
-title: with an error, the program takes the red way, and without one, the green way
+title: the order of the blocks with and without an error
 
 `try` {#try}
   run the statements one by one
 `except` {#except .no}        | `else` {#else .yes}
-  skip the rest of `try`,     | all of `try` has run,
-  then handle the error       | then go on with the value
+  the rest of `try` is skipped, | all of `try` has run
+  handle the error       | without an error
 `finally` {#finally}
   always runs
 
@@ -344,6 +331,8 @@ try -> else {.yes} : no error
 except -> finally {.no}
 else -> finally {.yes}
 ```
+
+The `finally` block also runs if you leave the other blocks early, e.g., with a `return` or with a new `raise` in the `except` block.
 
 Let's see a concrete example of how to use the `try`-`except`-`else`-`finally`
 statements to handle the division-by-zero error in the `divide()` function we
@@ -433,7 +422,7 @@ main()
 
 :::
 
-The program successfully run without aborting, and the error is handled
+The program runs successfully without aborting, and the error is handled
 properly. Let's analyze the code step by step:
 
 1. The `try` block is executed first. It calls the `divide()` function with `a`
@@ -499,7 +488,7 @@ def main() raises:
 
 :::
 
-The program successfully run without aborting, and the result is calculated
+The program runs successfully without aborting, and the result is calculated
 correctly. Let's analyze the code step by step:
 
 1. The `try` block is executed first. It calls the `divide()` function with `a`
@@ -605,10 +594,19 @@ Let's go through the code:
 
 1. The signature of `divide()` says `raises DivisionByZero`. This means that the function can raise an error of the type `DivisionByZero`, and nothing else. If you try to `raise Error("...")` inside it, you get the error `cannot implicitly convert 'Error' value to 'DivisionByZero'`.
 1. The `try` block can raise two types of errors: `Int(text)` raises the built-in `Error` if the text is not an integer, and `divide()` raises a `DivisionByZero` if the divisor is zero.
-1. The clause `except DivisionByZero as e:` handles the `DivisionByZero` errors. Inside this clause, `e` has the type `DivisionByZero`, so we can read its field `e.dividend`.
-1. The last clause `except as e:` has no type. It catches all the errors that are not handled by the previous clauses (here, the `Error` raised by `Int()`).
+1. Inside the clause `except DivisionByZero as e:`, `e` has the type `DivisionByZero`, so we can read its field `e.dividend`.
+1. The last clause `except as e:` has no type, so it catches any error.
 
-Mojo runs the first clause that matches the error and skips the others, just as Python does.
+Mojo runs the first clause that matches the error and skips the others. The following figure shows the three texts and the clause that handles each of them:
+
+```match
+title: the type of the error decides which clause runs
+
+name                        | "5"          | "0"                   | "five"
+the error                   | none {.any}  | DivisionByZero        | Error
+except DivisionByZero as e  |              | DivisionByZero {.yes} | DivisionByZero {.no}
+except as e                 |              | not tried {.any}      | any error {.name .yes}
+```
 
 Note that, since Mojo v1.3.0, a clause without a type is written `except as e:`. The older form `except e:`, which we used in the previous sections, still works and means the same thing.
 
@@ -890,17 +888,21 @@ Let's first analyze the logic of the code step by step:
    `area_when_radius_is_ratio()` function, so the program will abort in case of
    an error.
 
-Then let's analyze the output step by step:
+Let's follow the error when `b` is zero. The function `divide()` raises an error instead of an okay value of the expected type. `area_when_radius_is_ratio()` could set a default value, but it raises a new error with more context instead:
 
-1. Because `b = 0`, the `divide()` function raises an error instead of an okay
-   value of the expected type.
-1. The error is caught by the `except` block in the
-   `area_when_radius_is_ratio()` function.
-1. Instead of handling the error by setting a default value, we create a new
-   error instance with additional context about where the error occurred plus
-   the original error message. This new error is raised to the caller.
-1. Since the `main()` function does not handle the error, the program aborts
-   with the error message.
+```flow
+title: the error goes from `divide()` up to `main()`, and gets more context on the way
+
+`divide(a, b)` {#divide}
+  `y` is zero, so it raises an error
+`area_when_radius_is_ratio(a, b)` {#area}
+  catches the error as `e` and raises `new_error`
+`main()` {#main}
+  has no `try` block, so the program aborts
+
+divide -> area {.no} : "Cannot divide by zero"
+area -> main {.no} : "The radius is not a valid ratio", and the message of `e`
+```
 
 ## Add context when it helps
 

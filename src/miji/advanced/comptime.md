@@ -244,7 +244,19 @@ positive
 Sum of the numbers below it: 6
 ```
 
-The compiler makes three copies of `describe()`, one for each value of `n`. The copy for `n = 0` contains only `print("zero")`, while the copy for `n = 4` contains the loop, which runs at runtime.
+The compiler makes three copies of `describe()`, one for each value of `n`, and each copy contains only one branch:
+
+```match
+title: what is left of `describe()` in each copy
+guides: no
+
+name     | `describe[0]` | `describe[-2]` | `describe[4]`
+`n == 0` | `print("zero")` {.yes} | removed {.any} | removed {.any}
+`n < 0`  | removed {.any} | `print("negative")` {.yes} | removed {.any}
+`else`   | removed {.any} | removed {.any} | `print("positive")`, loop {.yes}
+```
+
+The loop in the copy for `n = 4` still runs at runtime.
 
 ::: info `comptime if` - Mojo vs Python
 

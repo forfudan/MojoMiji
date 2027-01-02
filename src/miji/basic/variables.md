@@ -1158,6 +1158,29 @@ def main():
 Stay at home
 ```
 
+The following figure shows the lines where the name `advice` can be used. The dashed part means that the variable has no value yet:
+
+```timeline
+title: a name can be used until the end of the block in which it is declared
+
+does not compile                  | in `if` | in `else`
+var temperature = 31
+if temperature > 30:
+    var advice = "Stay at home"   | =
+else:
+    var advice = "Go for a walk"  |         | =
+print(advice)                                            => no: no `advice` here
+---
+compiles                          | `advice`
+var temperature = 31
+var advice: String                | :
+if temperature > 30:              | :
+    advice = "Stay at home"       | =
+else:                             | :
+    advice = "Go for a walk"      | =
+print(advice)                     | =                    => yes: has a value
+```
+
 Note that there is no `var` before the two assignments, because the name already exists. Mojo also checks that `advice` gets a value in every case. If you forget the `else` block, you get the error `use of uninitialized value 'advice'`. In Python, you only find such a mistake when the program runs into it, with an `UnboundLocalError`.
 
 The same rule applies to other blocks, e.g., `for`, `while`, `with`, and `try`. If you want to use a variable after a loop, give it a first value before the loop, e.g., `var last = 0`, because Mojo cannot know whether the loop runs at all. If a variable gets its value in a `try` block, the `except` block must give it a value, too, or leave the function (see Chapter [Error handling and raises](../basic/errors)).

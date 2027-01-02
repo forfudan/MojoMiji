@@ -9,6 +9,10 @@
 // that are tried on it, as rows of cells, placed by match-layout.js.
 // With kind="flow" it draws a parsed ```flow block: boxes in layers, with
 // arrows for the order in which they run, placed by flow-layout.js.
+// With kind="timeline" it draws a parsed ```timeline block: the lines of a
+// program with a bar for each variable, placed by timeline-layout.js.
+// With kind="bars" it draws a parsed ```bars block: numbers as bars, placed by
+// bars-layout.js.
 // The layout is worked out here, during server rendering, so the SVG is in the
 // HTML and the page does not move when the script loads.
 import { computed } from "vue"
@@ -16,12 +20,21 @@ import { layout } from "./layout.js"
 import { layoutValues } from "./values-layout.js"
 import { layoutMatch } from "./match-layout.js"
 import { layoutFlow } from "./flow-layout.js"
+import { layoutTimeline } from "./timeline-layout.js"
+import { layoutBars } from "./bars-layout.js"
 
-const layouts = { memory: layout, values: layoutValues, match: layoutMatch, flow: layoutFlow }
+const layouts = {
+  memory: layout,
+  values: layoutValues,
+  match: layoutMatch,
+  flow: layoutFlow,
+  timeline: layoutTimeline,
+  bars: layoutBars,
+}
 
 const props = defineProps({
   spec: { type: [Object, String], required: true },
-  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow"].includes(k) },
+  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars"].includes(k) },
 })
 
 const scene = computed(() => {
@@ -269,5 +282,36 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
 }
 .memory-layout .ml-head.fl-any {
   fill: var(--vp-c-text-3);
+}
+/* Only in timeline diagrams. */
+.memory-layout .tl-band {
+  fill: var(--vp-c-default-soft);
+  opacity: 0.5;
+}
+.memory-layout .tl-name {
+  font-size: 13px;
+}
+.memory-layout .tl-bar {
+  fill: var(--vp-c-brand-soft);
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 1.5;
+}
+.memory-layout .tl-bar.tl-soft {
+  fill: var(--vp-c-default-soft);
+  stroke: var(--vp-c-text-3);
+}
+.memory-layout .tl-bar.tl-off {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.memory-layout .tl-bar.tl-bad {
+  fill: var(--vp-c-red-soft);
+  stroke: var(--vp-c-red-1);
+}
+/* Only in bars diagrams. */
+.memory-layout .br-bar {
+  fill: var(--vp-c-brand-1);
 }
 </style>

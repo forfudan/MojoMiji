@@ -108,7 +108,7 @@ def main() raises:
 That is it! Now, if you run this program, you will see that it works exactly the same as the previous one. However, the compiler will do more work at compile time:
 
 - It will replace the `times` parameter everywhere in the body of the function `print_sentence()` with the value you provide when you call the function.
-- It will make one copy of `print_sentence()` for each different value of `times`. That is to say, there will be three copies of the function in the compiled code, for 2, 4, and 6. If you call `print_sentence[times=6]()` twice, there is still only one copy for 6. Your code will be expanded to something similar to `src/advanced/parameterization/print_sentences.mojo`.
+- It will make one copy of `print_sentence()` for each different value of `times`. If you call `print_sentence[times=6]()` twice, there is still only one copy for 6.
 
 ::: tip Square brackets - Mojo vs Python
 
@@ -118,15 +118,22 @@ You may also think of `functools.partial(print_sentence, times=2)` in Python. It
 
 :::
 
-Below is an intuitive illustration of how the code is expanded at compile time. (Note that the real expansion is more complex, so the following code is just a general idea of how it works.)
+Below is an intuitive illustration of how the code is expanded at compile time. (Note that the real expansion is more complex, so the following is just a general idea of how it works.)
 
-```mojo
-def print_sentence[times: Int](sentence: String):
-    for _i in range(times):
-        print(sentence)
+```flow
+title: you write one function, and the compiler makes three copies
+
+`print_sentence[times: Int]` {#src}
+  `for _i in range(times):`
+the copy for 2 {#a}        | the copy for 4 {#b}      | the copy for 6 {#c}
+  `for _i in range(2):`    | `for _i in range(4):`    | `for _i in range(6):`
+
+src -> a : `times=2`
+src -> b : `times=4`
+src -> c : `times=6`
 ```
 
-is expanded to:
+For example, the copy for 2 looks like this:
 
 ```mojo
 # This is roughly what the expanded code looks like.
@@ -137,16 +144,6 @@ def print_sentence_times_2(sentence: String):
     # Or even this, after loop unrolling:
     # print(sentence)
     # print(sentence)
-
-
-def print_sentence_times_4(sentence: String):
-    for _i in range(4):
-        print(sentence)
-
-
-def print_sentence_times_6(sentence: String):
-    for _i in range(6):
-        print(sentence)
 ```
 
 Since the number of prints is constant at runtime, it is written directly into the machine code. Moreover, short loops can also be unfolded by the compiler at compile time, as shown in the comment above. So the code can be faster.

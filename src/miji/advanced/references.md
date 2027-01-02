@@ -560,7 +560,28 @@ def main():
     print(elem)     # `elem` may now point at memory that was freed.
 ```
 
-A `List` keeps its elements in one block of memory on the heap. When it runs out of capacity, `append()` asks for a **bigger block**, copies the elements over, and frees the old one. Any reference into the old block now points at memory that was already freed. This is called a **dangling reference**. It is the same problem as the dangling pointer in Chapter [Ownership](../advanced/ownership.md).
+A `List` keeps its elements in one block of memory on the heap. When it runs out of capacity, `append()` asks for a **bigger block**, moves the elements over, and frees the old one. If Mojo let the program run, this is what we would have after `lst.append(4)`:
+
+```values
+title: the list has moved to a bigger block, and `elem` still refers to the old one
+
+[stack]
+lst: List[Int]
+  pointer {#p} | capacity: 6 | length: 4
+elem: a reference {#r}
+  `lst[0]` before `append()` {#q .hl}
+
+[heap]
+{#new}
+  1 | 2 | 3 | 4 | room for 2 more
+the old block, which is freed {#old .moved}
+  1 {#e} | 2 | 3
+
+p -> new
+q -> e
+```
+
+This is called a **dangling reference**. It is the same problem as the dangling pointer in Chapter [Ownership](../advanced/ownership.md).
 
 Before v1.0.0, the reference `elem` was tied to the origin of the *whole list*, and the whole list was still valid after `append()`, so the compiler did not report an error. The program compiled and read freed memory.
 
@@ -600,7 +621,7 @@ lp -> e0
 sp -> e0b
 ```
 
-When `lst.append(4)` needs more room, the list moves its elements to a bigger block and frees this one, but the span would still hold the old address. Thus, using `sp` after `append()` gives `use of invalidated interior reference 'lst["element"]'`, the same error as for `elem` above.
+After `lst.append(4)`, the span would be in the same situation as `elem`: it would still hold the address of the old block. Thus, using `sp` after `append()` gives `use of invalidated interior reference 'lst["element"]'`.
 
 ::: tip What to do when the checker stops you
 
