@@ -30,6 +30,7 @@ This chapter will cover the following topics:
   - [Enums and unions](#enums-and-unions)
   - [Exhaustive match](#exhaustive-match)
   - [Differences from Python](#differences-from-python)
+  - [Exercises](#exercises)
 
 ## List patterns
 
@@ -1264,5 +1265,99 @@ Most of the differences have been discussed in the previous sections. The follow
 - Mojo has [enums and unions](#enums-and-unions) as types made for pattern matching, while Python uses `enum.Enum` or classes matched with class patterns.
 - Mojo has the [`guard` statement](#guard-statement), while Python uses an early `return`.
 - Plain names and the length of tuples are discussed in Chapter [Control flows](../basic/control#match-case-statement).
+
+:::
+
+## Exercises
+
+For the first exercise, you need a pencil. For the second one, you need the `match` statement.
+
+::: tip Exercise: fill in the grid
+
+Here is a command for copying files, and five cases:
+
+```mojo
+# src/basic/matching/fill_in_exercise.mojo
+def main():
+    var command = "copy a.txt b.txt backup"
+    match command.split():
+        case ["copy", source, target]:
+            print("1:", source, target)
+        case ["move", *files]:
+            print("2:", files)
+        case ["copy", *files, folder]:
+            print("3:", files, folder)
+        case ["copy", first, *rest]:
+            print("4:", first, rest)
+        case _:
+            print("5")
+```
+
+Draw a grid as in Section [List patterns](#list-patterns), with the four words of the command in the first row and one row for each case. Which case is used, and what is the value of each name in it?
+
+:::
+
+::: details Answer
+
+```match
+title: `copy a.txt b.txt backup` takes the third case
+
+command.split()               | "copy"       | "a.txt"                             | "b.txt" | "backup"
+case ["copy", source, target] | "copy"       | source {.name}                      | target {.name} | => no: needs three words
+case ["move", *files]         | "move" {.no} | files {cols=3 .name}                                 => no: other word
+case ["copy", *files, folder] | "copy"       | files {cols=2 .name}                | folder = "backup" {.name} => yes: match
+case ["copy", first, *rest]   | "copy"       | first {.name}                       | rest {cols=2 .name}     => skip: not tried
+case _                        | anything {cols=4 .name}                                                => skip: not tried
+```
+
+```console
+3: [a.txt, b.txt] backup
+```
+
+The third case is used. `files` is a view of the two words in the middle, and `folder` is `"backup"`. The fourth case would fit, too, but Mojo does not get there, because it takes the first case that fits.
+
+:::
+
+::: tip Exercise: a small calculator
+
+Write a function `calculate(text: String) raises -> Float64` that understands texts like `"3 + 4"`, with one space on each side of `+`, `-`, `*`, or `/`. For a text that it does not understand, e.g., `"3 +"`, it raises an error. What does it return for `"8 / 0"`?
+
+:::
+
+::: details Answer
+
+```mojo
+# src/basic/matching/calculator_exercise.mojo
+def calculate(text: String) raises -> Float64:
+    match text.split():
+        case [a, "+", b]:
+            return Float64(a) + Float64(b)
+        case [a, "-", b]:
+            return Float64(a) - Float64(b)
+        case [a, "*", b]:
+            return Float64(a) * Float64(b)
+        case [a, "/", b]:
+            return Float64(a) / Float64(b)
+        case _:
+            raise Error("I do not understand: " + text)
+
+
+def main():
+    for text in ["3 + 4", "10 - 2.5", "6 * 7", "8 / 0", "3 +"]:
+        try:
+            print(text, "=", calculate(text))
+        except e:
+            print(e)
+```
+
+```output mojo
+3 + 4 = 7.0
+10 - 2.5 = 7.5
+6 * 7 = 42.0
+8 / 0 = inf
+I do not understand: 3 +
+```
+
+Mojo returns `inf` (infinity) for `8 / 0`, while Python raises a `ZeroDivisionError`. If you do not like this, check the number before you divide, i.e., `if Float64(b) == 0:`, and raise an error. Note that a case `[_, "/", "0"]` is not enough, because it compares the texts, so `8 / 0.0` would still return `inf`.
 
 :::

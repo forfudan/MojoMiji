@@ -16,12 +16,14 @@ This chapter will discuss the following topics:
   - [What the compiler does with generic](#what-the-compiler-does-with-generic)
   - [Use multiple traits in one struct](#use-multiple-traits-in-one-struct)
   - [Use multiple traits for one type in functions](#use-multiple-traits-for-one-type-in-functions)
+  - [Define a generic struct](#define-a-generic-struct)
   - [Conditions on types](#conditions-on-types)
   - [Default implementation of methods in traits](#default-implementation-of-methods-in-traits)
   - [Generic in Python and in Mojo](#generic-in-python-and-in-mojo)
   - [Built-in traits in Mojo](#built-in-traits-in-mojo)
   - [Dunder methods and built-in functions](#dunder-methods-and-built-in-functions)
   - [Dunder methods and operator overloading](#dunder-methods-and-operator-overloading)
+  - [Exercises](#exercises)
 
 ## Generic
 
@@ -332,6 +334,17 @@ def main() raises:
 
 In the code in `src/advanced/generic/favorite_food_with_trait.mojo`, we explicitly put the trait name `Animal` in the parentheses after the struct name, like `struct Cat(Animal):`, `struct Bird(Animal):`, `struct Human(Animal):`. This is called **explicit conformance**. It means that the `Cat` struct explicitly declares that it conforms to the `Animal` trait.
 
+Note that a struct has to do two things: name the trait and implement all of its methods. Having the methods is not enough, as the `Robot` in the following figure shows:
+
+```match
+title: only `Cat` conforms to the trait `Animal`
+
+trait Animal         | `Animal` in the parentheses | `get_name()` | `speech()`
+struct Cat(Animal)   | `(Animal)`                  | `get_name()` | `speech()`     => yes: conforms
+struct Stone(Animal) | `(Animal)`                  | `get_name()` | missing {.no}  => no: no `speech()`
+struct Robot         | missing {.no}               | `get_name()` | `speech()`     => no: trait not named
+```
+
 ::: background Why conformance became explicit
 
 In Mojo versions before v25.5, naming the trait after the struct name was optional. You could also write `struct Cat:`, `struct Bird:`, and `struct Human:`. If a struct had all the methods of the `Animal` trait, the compiler added the conformance for you. This is called **implicit conformance**, and it is close to how a `typing.Protocol` works in Python.
@@ -583,6 +596,125 @@ trait Comparable(Equatable):
 Mojo v0.25.7 also removed four of the traits that each stood for one operator, such as `LessThanComparable`. The [release notes](https://mojolang.org/releases/v0.25.7/) give the reason in one line: "It is extremely rare that a type would only implement one of these, so one can just use `Comparable` instead."
 
 :::
+
+## Define a generic struct
+
+So far in this chapter, only functions were generic. However, you have already seen a generic type, the union `Parsed[T]` in Section [Generic unions](../basic/enums#generic-unions). You have also defined a struct with a parameter, `Repeater[times: Int]`, in Section [Define a parameterized struct](../advanced/parameterization#define-a-parameterized-struct). Now let's put the two together and write a struct whose parameter is a type.
+
+Let's take the "Back" button of a browser as an example. When you click on a link, the browser remembers the page that you leave. When you click on "Back", it returns to the page that you left last. Such a container is called a **stack**: you put an item on the top, and you take an item from the top, as with a pile of plates. (The stack in the memory is named after the same pile of plates, but here we only talk about the container.)
+
+Without generic, we would need a `StringStack` for pages, an `IntStack` for numbers, and so on, and their methods would be completely identical, just like `cat_says_what()` and `bird_says_what()`. With generic, we write one struct `Stack[T]`:
+
+::: code-group
+
+```mojo
+# src/advanced/generic/stack.mojo
+struct Stack[T: Movable & Deinitable](Sized):
+    var _items: List[Self.T]
+
+    def __init__(out self):
+        self._items = []
+
+    def push(mut self, var item: Self.T):
+        self._items.append(item^)
+
+    def pop(mut self) raises -> Self.T:
+        if len(self._items) == 0:
+            raise Error("The stack is empty")
+        return self._items.pop()
+
+    def __len__(self) -> Int:
+        return len(self._items)
+
+
+def main() raises:
+    # You leave these pages one after another
+    var history = Stack[String]()
+    history.push("home")
+    history.push("news")
+    history.push("weather")
+
+    # You click on "Back"
+    var page = history.pop()
+    print("Back to:", page)
+    print("Pages on the stack:", len(history))
+
+    var numbers = Stack[Int]()
+    numbers.push(3)
+    print(numbers.pop() + 1)
+```
+
+```output mojo
+Back to: weather
+Pages on the stack: 2
+4
+```
+
+```python
+# src/advanced/generic/stack.py
+class Stack[T]:
+    def __init__(self):
+        self._items: list[T] = []
+
+    def push(self, item: T):
+        self._items.append(item)
+
+    def pop(self) -> T:
+        if len(self._items) == 0:
+            raise IndexError("The stack is empty")
+        return self._items.pop()
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+
+def main():
+    # You leave these pages one after another
+    history = Stack[str]()
+    history.push("home")
+    history.push("news")
+    history.push("weather")
+
+    # You click on "Back"
+    page = history.pop()
+    print("Back to:", page)
+    print("Pages on the stack:", len(history))
+
+    numbers = Stack[int]()
+    numbers.push(3)
+    print(numbers.pop() + 1)
+
+
+main()
+```
+
+```output python
+Back to: weather
+Pages on the stack: 2
+4
+```
+
+:::
+
+The following figure shows what the click on "Back" does. The top of the stack is on the right:
+
+```match
+title: `pop()` moves the top page out of the stack
+
+before `pop()` | "home" | "news" | "weather"
+history        | "home" {.yes} | "news" {.yes} |
+page           |        |        | "weather" {.yes}
+```
+
+The type parameter `T` stands in the square brackets after the name of the struct, and inside the struct you write `Self.T`. The traits say what the stack does with its items. `push()` moves an item into the list and `pop()` moves it out, so `T` must be `Movable`. When the stack is destroyed, its items are destroyed, too, so `T` must be `Deinitable`. We never copy an item, so we do not ask for `Copyable`. The trait `Sized` in the parentheses belongs to the stack itself, and it allows us to call `len(history)`.
+
+`Stack[String]` and `Stack[Int]` are two different types. If you push a text onto a stack of numbers, e.g., `numbers.push("home")`, the program does not compile:
+
+```console
+error: invalid call to 'push': value passed to 'item' cannot be converted from 'StringLiteral["home"]' to 'Int'
+```
+
+The Python code in the second tab looks almost the same (it needs Python 3.12 or later). However, Python does not check the type when it runs the program. Thus, `numbers.push("home")` works there, and only a type checker would find the mistake.
 
 ## Conditions on types
 
@@ -1106,3 +1238,110 @@ Below is a table summarizing the most common dunder methods, the operators they 
 An operator works as soon as you define its dunder method, even if your struct does not declare the trait. The trait only matters when your type is passed to generic code. For example, `<` works with `__lt__()` alone, but the built-in function `sort()` can sort a list of your type without a comparison function only if the type conforms to `Comparable`. The exception is `!=`: if your struct defines only `__eq__()`, then `==` works but `!=` does not, because the default `__ne__()` comes from the `Equatable` trait.
 
 Note that `y = x` copies the value only if the type conforms to the `ImplicitlyCopyable` trait. For a type that is only `Copyable`, you have to write `y = x.copy()`.
+
+## Exercises
+
+Do not worry if you have to read some sections of this chapter twice. For these two exercises, you only need the main idea.
+
+::: tip Exercise: the largest element
+
+You have met the function `largest()` twice: for integers in Chapter [Functions](../basic/functions#exercises), and for expenses in Chapter [Modules and packages](../basic/packages#exercises). Now write it once, for a list of any type that can be compared. Try it with integers, floating-point numbers, and strings. If the list is empty, it raises an error.
+
+Start with `[T: Comparable]`. The compiler will say that `T` does not conform to `ImplicitlyCopyable`. Can you ask for less than that?
+
+:::
+
+::: details Answer
+
+```mojo
+# src/advanced/generic/largest_exercise.mojo
+def largest[T: Comparable & Copyable](items: List[T]) raises -> T:
+    if len(items) == 0:
+        raise Error("The list is empty")
+    var best = 0
+    for i in range(1, len(items)):
+        if items[i] > items[best]:
+            best = i
+    return items[best].copy()
+
+
+def main() raises:
+    print(largest([3, 9, 4]))
+    print(largest([2.5, 0.5]))
+    var fruits: List[String] = ["pear", "plum", "apple"]
+    print(largest(fruits))
+```
+
+```output mojo
+9
+2.5
+plum
+```
+
+We keep the position of the largest item, and copy the item only once, at the end. With `.copy()`, the trait `Copyable` is enough. `ImplicitlyCopyable` also works for the three lists in `main()`, but then the function refuses all types that are only `Copyable`.
+
+Did you keep the largest item itself in a variable, e.g., `var best = items[0].copy()`? This is also correct, but then `T` must be `Deinitable`, too, because the old item is destroyed each time you find a larger one.
+
+Note that a list of `Expense` does not work yet, because Mojo does not know how to compare two expenses. If you add `Comparable` to the struct and define `__lt__()`, which compares the amounts, `largest()` accepts this list as well.
+
+:::
+
+::: tip Exercise: peek
+
+Add a method `peek()` to the struct `Stack` in Section [Define a generic struct](#define-a-generic-struct). It returns a copy of the top item and leaves the item in the stack. If the stack is empty, it raises an error. Which trait does `T` need now, and why did `pop()` not need it?
+
+Note that a Mojo list has no negative indices, so you cannot write `self._items[-1]`.
+
+:::
+
+::: details Answer
+
+`T` must also be `Copyable`. `pop()` moves the item out of the list, so there is still only one item. `peek()` leaves it there, so the caller needs a copy. (`Copyable` already includes `Movable`, so you can replace one by the other.)
+
+```mojo
+# src/advanced/generic/peek_exercise.mojo
+struct Stack[T: Copyable & Deinitable](Sized):
+    var _items: List[Self.T]
+
+    def __init__(out self):
+        self._items = []
+
+    def push(mut self, var item: Self.T):
+        self._items.append(item^)
+
+    def pop(mut self) raises -> Self.T:
+        if len(self._items) == 0:
+            raise Error("The stack is empty")
+        return self._items.pop()
+
+    def peek(self) raises -> Self.T:
+        if len(self._items) == 0:
+            raise Error("The stack is empty")
+        return self._items[len(self._items) - 1].copy()
+
+    def __len__(self) -> Int:
+        return len(self._items)
+
+
+def main() raises:
+    var history = Stack[String]()
+    history.push("home")
+    history.push("news")
+    print(history.peek(), len(history))
+    print(history.pop(), len(history))
+    print(history.peek(), len(history))
+```
+
+```output mojo
+news 2
+news 1
+home 1
+```
+
+Now, however, the whole stack refuses items that cannot be copied, although only `peek()` copies them. With `where` from Section [Conditions on types](#conditions-on-types), you can keep `T: Movable & Deinitable` for the struct and put the condition on this method alone:
+
+```mojo norun nocheck
+    def peek(self) raises -> Self.T where conforms_to(Self.T, Copyable):
+```
+
+:::

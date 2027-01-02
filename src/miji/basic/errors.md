@@ -33,6 +33,7 @@ handling mechanism in Mojo, including:
 - How to handle different types of errors with several `except` clauses
 - When to add context to an error before you pass it on
 - Why the `assert` statement does not replace an error
+- Exercises
 
 ## Errors are just messages
 
@@ -952,5 +953,131 @@ for _ in range(iterations):
 ```
 
 On Mojo v1.0.0, this loop is around 48 times slower than the same loop with a plain message, even with `-D ASSERT=none`, which switches all checks off. Thus, in code that runs often, keep the message of `assert` and `debug_assert()` a plain string literal, or use a t-string, e.g., `t"index {index} is out of range"`. A t-string does not build a `String`, although the values in the curly brackets are still evaluated every time. See [Issue #6439](https://github.com/modular/modular/issues/6439) for more details.
+
+:::
+
+## Exercises
+
+In this section, things go wrong on purpose.
+
+::: tip Exercise: which blocks run?
+
+Read the following program. What does it print for the ages 30, -1, and 200? Try to fill in the table before you run the code.
+
+```mojo
+# src/basic/errors/which_blocks_exercise.mojo
+def check(age: Int) raises:
+    try:
+        print("try")
+        if age < 0:
+            raise Error("negative age")
+    except e:
+        print("except:", e)
+    else:
+        print("else")
+        if age > 150:
+            raise Error("too old")
+    finally:
+        print("finally")
+    print("end")
+
+
+def main():
+    for age in [30, -1, 200]:
+        print("---", age)
+        try:
+            check(age)
+        except e:
+            print("main:", e)
+```
+
+| `age` | `try` | `except` | `else` | `finally` | `print("end")` |
+| ----- | ----- | -------- | ------ | --------- | -------------- |
+| 30    |       |          |        |           |                |
+| -1    |       |          |        |           |                |
+| 200   |       |          |        |           |                |
+
+:::
+
+::: details Answer
+
+```match
+title: the blocks that run for each age
+guides: no
+
+block     | `try`               | `except`     | `else`             | `finally`   | `print("end")`
+age = 30  | runs {.yes}         | {.any}       | runs {.yes}        | runs {.yes} | runs {.yes}
+age = -1  | raises {.no}        | runs {.yes}  | {.any}             | runs {.yes} | runs {.yes}
+age = 200 | runs {.yes}         | {.any}       | raises {.no}       | runs {.yes} | {.any}
+```
+
+```console
+--- 30
+try
+else
+finally
+end
+--- -1
+try
+except: negative age
+finally
+end
+--- 200
+try
+else
+finally
+main: too old
+```
+
+The difficult one is 200. The `except` block only handles errors from the `try` block. An error from the `else` block is not handled there, so it goes on to the caller, and `print("end")` is skipped. However, the `finally` block still runs before the error leaves the function. Python does the same.
+
+:::
+
+::: tip Exercise: parse a percentage
+
+Write a function `parse_percent(text: String) raises -> Int` that returns 85 for the text `"85%"`. It raises an error if the percent sign is missing, if there is no number before it, or if the number is not between 0 and 100. The message of the error should help the person who typed the text.
+
+Then go through the list `["85%", "85", "abc%", "120%", "7%"]`. Print the number or the message for each text, and, at the end, how many texts were bad. A bad text must not stop the program.
+
+You need `endswith()` and slicing by bytes from Chapter [String](../basic/string#string-indexing-and-slicing).
+
+:::
+
+::: details Answer
+
+```mojo
+# src/basic/errors/parse_percent_exercise.mojo
+def parse_percent(text: String) raises -> Int:
+    if not text.endswith("%"):
+        raise Error("'" + text + "' does not end with %")
+    var number = Int(text[byte=0 : text.byte_length() - 1])
+    if number < 0 or number > 100:
+        raise Error("'" + text + "' is not between 0% and 100%")
+    return number
+
+
+def main():
+    var bad = 0
+    for text in ["85%", "85", "abc%", "120%", "7%"]:
+        try:
+            print(parse_percent(text))
+        except e:
+            print("Error:", e)
+            bad += 1
+    print("Bad texts:", bad)
+```
+
+```output mojo
+85
+Error: '85' does not end with %
+Error: String is not convertible to integer with base 10: 'abc'
+Error: '120%' is not between 0% and 100%
+7
+Bad texts: 3
+```
+
+Each call of `parse_percent()` gives us a blind box with a number or an error, and the loop opens the five boxes one by one. We do not have to check `"abc%"` ourselves. `Int()` raises an error with a good message, and `parse_percent()` passes it on, because it is marked with `raises`.
+
+Did you put the `try` block inside the loop? If the loop is inside the `try` block, the program goes to `except` at the first bad text and never sees the rest of the list.
 
 :::

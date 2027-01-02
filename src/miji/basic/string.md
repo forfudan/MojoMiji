@@ -22,6 +22,7 @@ This chapter will cover the following topics:
 - String length
 - String indexing and slicing
 - Internal representation of string
+- Exercises
 
 ## What is a string?
 
@@ -1069,7 +1070,7 @@ Be careful with `find()` and `rfind()`. In Python, they return `-1` if the subst
 This section explains how the characters of human languages are encoded, and how
 Mojo stores a `String` in the memory. It is background knowledge, and you do not
 need it to use strings correctly in your program. If you are reading this Miji
-for the first time, you can jump to the next chapter and come back later when
+for the first time, you can jump to the [exercises](#exercises) and come back later when
 you become curious about the details.
 
 :::
@@ -1471,5 +1472,103 @@ is the first of them:
 - [Proposal on fixing simple literals](https://github.com/modular/modular/blob/main/Mojo/proposals/fixing-simple-literals.md),
   which explains why a string literal turns into a `String` at run time.
 - [PR #3988: String, ASCII, Unicode, UTF, Graphemes](https://github.com/modular/modular/pull/3988), a long discussion of the same questions. It is a proposal by a community member, still open as of January 2027.
+
+:::
+
+## Exercises
+
+You now know more about the letter é than most people will ever need. Let's use it!
+
+::: tip Exercise: count the characters
+
+For the first exercise, you only need a sheet of paper. The string `"Zo\u00eb \U0001f44d\U0001f3fd"` is displayed as Zoë 👍🏽. The last code point, U+1F3FD, is the skin color of the thumb, and it belongs to the code point before it. How many grapheme clusters, code points, and bytes are there in the string?
+
+In UTF-8, the letters "Z" and "o" and the space take one byte each, the letter "ë" (U+00EB) takes two bytes, and each of the two code points of the thumb takes four bytes.
+
+:::
+
+::: details Answer
+
+There are 5 grapheme clusters, 6 code points, and 13 bytes:
+
+```memory
+title: one string with 5 grapheme clusters, 6 code points, and 13 bytes
+
+[block]
+grapheme clusters | Z | o | ë {cols=2} | space | 👍🏽 {cols=8 .hl}
+code points       | Z | o | ë {cols=2} | space | U+1F44D {cols=4 .hl} | U+1F3FD {cols=4 .hl}
+bytes             | 90 | 111 | 195 | 171 | 32 | 240 | 159 | 145 | 141 | 240 | 159 | 143 | 189
+```
+
+You can check the numbers with the following program. It also counts a second string, which looks the same, but its "ë" is written as an "e" and an accent (U+0308):
+
+```mojo
+# src/basic/string/count_exercise.mojo
+def main():
+    for text in ["Zo\u00eb \U0001f44d\U0001f3fd", "Zoe\u0308 \U0001f44d\U0001f3fd"]:
+        print(
+            text,
+            text.count_graphemes(),
+            text.count_codepoints(),
+            text.byte_length(),
+        )
+```
+
+```output mojo
+Zoë 👍🏽 5 6 13
+Zoë 👍🏽 5 7 14
+```
+
+The number of grapheme clusters is the only one that does not change. In Python, `len()` counts code points, so it gives 6 for the first string and 7 for the second one.
+
+:::
+
+::: tip Exercise: palindromes
+
+A palindrome is a text that stays the same when you read it backwards, e.g., "level". Write a function `is_palindrome(text: String) -> Bool` and test it with the following four words:
+
+- `"level"`
+- `"mojo"`
+- `"上海自来水来自海上"`, a well-known Chinese palindrome ("The tap water of Shanghai comes from the sea")
+- `"e\u0301te\u0301"`, i.e., "été" (French for "summer") with each accent as a code point of its own
+
+Three of them are palindromes. Which unit do you have to compare, so that the function gives the correct answer for all four: bytes, code points, or grapheme clusters?
+
+:::
+
+::: details Answer
+
+You have to compare grapheme clusters. We walk through the string backwards with `graphemes_reversed()`, build a new string, and compare it with the original one:
+
+```mojo
+# src/basic/string/palindrome_exercise.mojo
+def is_palindrome(text: String) -> Bool:
+    var backwards = String("")
+    for c in text.graphemes_reversed():
+        backwards += c
+    return backwards == text
+
+
+def main():
+    for text in ["level", "mojo", "上海自来水来自海上", "e\u0301te\u0301"]:
+        print(text, is_palindrome(text))
+```
+
+```output mojo
+level True
+mojo False
+上海自来水来自海上 True
+été True
+```
+
+The other two units do not work for all the words:
+
+| Word                 | Grapheme clusters | Code points | Bytes |
+| -------------------- | ----------------- | ----------- | ----- |
+| "level"              | True              | True        | True  |
+| "上海自来水来自海上" | True              | True        | False |
+| "été" (two accents)  | True              | False       | False |
+
+If you reverse the bytes, every Chinese character falls apart. If you reverse the code points, each accent of "été" comes before its letter and not after it. This is also what happens in Python, where you would probably write `text == text[::-1]`. It reverses the code points, so the answer for this "été" is `False`.
 
 :::

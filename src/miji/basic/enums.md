@@ -41,6 +41,7 @@ This chapter covers the following topics:
 - How to use an enum or a union as an error type, and which design to choose
 - Memory layout of enums, unions, and `Optional`
 - The new keywords `enum` and `union`
+- Exercises
 
 ## Enums
 
@@ -1066,5 +1067,135 @@ The error message is not very helpful. If you see it in old code, look for a var
 - In a Python `case`, an enum member is written with the class name, `case Weekday.FRIDAY:`. In Mojo, it is written with a leading dot, `case .friday:`, and the type comes from the subject.
 - Python has no built-in union with payloads. You use one class for each case, and `isinstance()` or class patterns to tell them apart. In Mojo, a [union](#define-a-union) is one type.
 - Python does not check whether a `match` covers all cases. Mojo [does](#exhaustiveness), for enums and unions.
+
+:::
+
+## Exercises
+
+If you forget a case in these exercises, the compiler will tell you, at least most of the time.
+
+::: tip Exercise: the direction of a snake
+
+In the well-known game, a snake moves up, down, left, or right. The player can change its direction, but the snake cannot turn back into its own body: if it moves up, the key "down" is ignored.
+
+Define an enum `Direction` with a method `opposite()`, which returns the opposite direction. Then write a function `turn(current: Direction, wanted: Direction) -> Direction`, which returns the new direction of the snake.
+
+:::
+
+::: details Answer
+
+```mojo
+# src/basic/enums/direction_exercise.mojo
+enum Direction(Writable):
+    case up
+    case down
+    case left
+    case right
+
+    def opposite(self) -> Direction:
+        match self:
+            case .up: return .down
+            case .down: return .up
+            case .left: return .right
+            case .right: return .left
+
+
+def turn(current: Direction, wanted: Direction) -> Direction:
+    if wanted == current.opposite():
+        return current
+    return wanted
+
+
+def main():
+    print(turn(.up, .left))
+    print(turn(.up, .down))
+```
+
+```output mojo
+Direction.left
+Direction.up
+```
+
+Did you write `current.copy()` or add `Equatable` to the enum? Both are correct, but you do not need them: every enum can be compared and is copied implicitly (see Section [Traits of an enum](#traits-of-an-enum)).
+
+:::
+
+::: tip Exercise: one more shape
+
+The union `Shape` now has all three methods of this chapter. Somebody has added a triangle with a base and a height, but has not changed the methods:
+
+```mojo fails
+# src/basic/enums/triangle_exercise_start.mojo
+union Shape(Copyable, Writable):
+    case point()
+    case circle(Float64)
+    case rect(Float64, Float64)
+    case triangle(Float64, Float64)  # base and height
+
+    def area(self) -> Float64:
+        match self:
+            case .point():
+                return 0.0
+            case .circle(r):
+                return 3.14159 * r * r
+            case .rect(w, h):
+                return w * h
+
+    def scale(mut self, factor: Float64):
+        match self:
+            case .point():
+                pass
+            case .circle(ref r):
+                r *= factor
+            case .rect(ref w, ref h):
+                w *= factor
+                h *= factor
+
+    def has_no_corners(self) -> Bool:
+        match self:
+            case .point() | .circle(_):
+                return True
+            case _:
+                return False
+
+
+def main():
+    var shape = Shape.triangle(4.0, 3.0)
+    shape.scale(2.0)
+    print(shape, shape.area(), shape.has_no_corners())
+```
+
+1. Before you run the program: what does the compiler say about each of the three methods?
+1. Complete `area()`, which is `base * height / 2` for a triangle, and run the program. Are the base and the height twice as long after `scale(2.0)`?
+1. Complete `scale()`. Why do you not have to change `has_no_corners()`?
+
+:::
+
+::: details Answer
+
+This is what the compiler says about each method:
+
+| Method             | The compiler gives                                                         | Why                                             |
+| ------------------ | -------------------------------------------------------------------------- | ----------------------------------------------- |
+| `area()`           | an error, `return expected at end of function with results`, and a warning | it has nothing to return for a triangle         |
+| `scale()`          | only a warning, `missing case for 'triangle'`                              | it returns nothing, so doing nothing is allowed |
+| `has_no_corners()` | nothing                                                                    | `case _` also catches the triangle              |
+
+After you complete `area()`, the program runs and prints `Shape.triangle(4.0, 3.0) 6.0 False`. The triangle has not grown at all, because `scale()` has no case for it and does nothing. This is what the warning was about. The two new cases are:
+
+```mojo norun nocheck
+            # in `area()`
+            case .triangle(base, height):
+                return base * height / 2
+
+            # in `scale()`
+            case .triangle(ref base, ref height):
+                base *= factor
+                height *= factor
+```
+
+Now the program prints `Shape.triangle(8.0, 6.0) 24.0 False`. Both lengths are doubled, so the area is four times as large. The complete program is in the file `src/basic/enums/triangle_exercise.mojo`.
+
+`has_no_corners()` returns `False` for a triangle, which is correct, but we were lucky. If the new case were an ellipse, `case _` would also return `False`, which is wrong, and the compiler would not warn you.
 
 :::
