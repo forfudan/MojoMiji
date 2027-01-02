@@ -542,11 +542,93 @@ Thus, think twice before you write `case _` in a `match` on an enum or a union. 
 
 ## Enums and unions as error types
 
-In Chapter [Error handling and raises](../basic/errors.md), we saw that a Mojo function declares at most one error type in its signature, and that Mojo has no family of error classes such as Python's `ValueError` and its subclasses. Now that we know enums and unions, we can solve a common problem: a function that can fail in several ways, and a caller that wants to tell them apart.
+In Chapter [Error handling and raises](../basic/errors.md), our errors were of the built-in type `Error`, which is just a message. In this section, we write error types of our own. We start with a simple struct, and then use enums and unions for functions that can fail in several ways.
 
-Let's write a function `parse_age()` that reads an age from a string, and raises an error if this is not possible. It can fail in three ways: the text is empty, it is not a number, or the number is not a reasonable age. In Python, you would define a small family of exception classes, `EmptyAge`, `NotANumber`, and `OutOfRange`, all subclasses of `AgeError`. The caller would then catch each of them with its own `except` clause. In Mojo, `parse_age()` can declare only one error type, and structs cannot inherit from each other, so this does not work.
+### A struct as the error type
+
+To raise an error of your own type, you write the type after the keyword `raises` in the signature. Any struct can serve as an error type, and it is good practice to make it `Writable` so that the error can be printed. For example, the following `divide()` function raises a `DivisionByZero` error, which remembers the number that we tried to divide:
+
+::: code-group
+
+```mojo
+# src/basic/enums/multiple_except_clauses.mojo
+struct DivisionByZero(Writable):
+    var dividend: Int
+
+    def __init__(out self, dividend: Int):
+        self.dividend = dividend
+
+
+def divide(x: Int, y: Int) raises DivisionByZero -> Int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    for text in ["5", "0", "five"]:
+        try:
+            var y = Int(text)
+            print("10 //", y, "=", divide(10, y))
+        except DivisionByZero as e:
+            print("Cannot divide", e.dividend, "by zero")
+        except as e:
+            print("Cannot convert", repr(text), "to an integer:", e)
+```
+
+```output mojo
+10 // 5 = 2
+Cannot divide 10 by zero
+Cannot convert 'five' to an integer: String is not convertible to integer with base 10: 'five'
+```
+
+```python
+# src/basic/enums/multiple_except_clauses.py
+class DivisionByZero(Exception):
+    def __init__(self, dividend: int):
+        super().__init__(f"DivisionByZero(dividend={dividend})")
+        self.dividend = dividend
+
+
+def divide(x: int, y: int) -> int:
+    if y == 0:
+        raise DivisionByZero(x)
+    return x // y
+
+
+def main():
+    for text in ["5", "0", "five"]:
+        try:
+            y = int(text)
+            print("10 //", y, "=", divide(10, y))
+        except DivisionByZero as e:
+            print("Cannot divide", e.dividend, "by zero")
+        except Exception as e:
+            print("Cannot convert", repr(text), "to an integer:", e)
+
+
+main()
+```
+
+```output python
+10 // 5 = 2
+Cannot divide 10 by zero
+Cannot convert 'five' to an integer: invalid literal for int() with base 10: 'five'
+```
+
+:::
+
+Let's go through the code:
+
+1. The signature of `divide()` says `raises DivisionByZero`. This means that the function can raise an error of the type `DivisionByZero`, and nothing else. If you try to `raise Error("...")` inside it, you get the error `cannot implicitly convert 'Error' value to 'DivisionByZero'`.
+1. Inside the clause `except DivisionByZero as e:`, `e` has the type `DivisionByZero`, so we can read its field `e.dividend`.
+1. The function `Int()` raises the built-in `Error`, which is caught by the last clause. If you handle both types of errors with a single `except as e:`, `e` is also a built-in `Error`. You still see the message, but the fields are lost, and `e.dividend` does not compile.
 
 ### One error type with a kind
+
+In Chapter [Error handling and raises](../basic/errors.md), we also saw that a Mojo function declares at most one error type in its signature, and that Mojo has no family of error classes such as Python's `ValueError` and its subclasses. Now that we know enums and unions, we can solve a common problem: a function that can fail in several ways, and a caller that wants to tell them apart.
+
+Let's write a function `parse_age()` that reads an age from a string, and raises an error if this is not possible. It can fail in three ways: the text is empty, it is not a number, or the number is not a reasonable age. In Python, you would define a small family of exception classes, `EmptyAge`, `NotANumber`, and `OutOfRange`, all subclasses of `AgeError`. The caller would then catch each of them with its own `except` clause. In Mojo, `parse_age()` can declare only one error type, and structs cannot inherit from each other, so this does not work.
 
 The usual solution in Mojo is one error type with a field that says which **kind** of error it is. The kind is an enum. The Mojo code and the Python equivalent are as follows:
 
@@ -659,7 +741,7 @@ Invalid age: out of range: 200
 Let's go through the Mojo code:
 
 1. The enum `AgeErrorKind` lists the three kinds of errors.
-1. The struct `AgeError` is the only error type of `parse_age()`. It has two fields: the kind, and a message for humans. Its method `write_to()` writes only the message, so that `print(e)` shows readable text. Here, `Some[Writer]` is a shorter way to write the `[T: Writer]` that you have seen in Chapter [Structs](../basic/structs). We need this method anyway: `AgeErrorKind` is not `Writable` (see Section [Traits of an enum](#traits-of-an-enum)), so without our own `write_to()`, `print(e)` would not compile.
+1. The struct `AgeError` is the only error type of `parse_age()`. It has two fields: the kind, and a message for humans. Its method `write_to()` writes only the message, so that `print(e)` shows readable text. We need this method anyway: `AgeErrorKind` is not `Writable` (see Section [Traits of an enum](#traits-of-an-enum)), so without our own `write_to()`, `print(e)` would not compile.
 1. In `raise AgeError(.empty, "the text is empty")`, the first argument must be an `AgeErrorKind`, so we can write the short form `.empty` instead of `AgeErrorKind.empty`.
 1. `Int(text)` raises the built-in `Error` if the text is not a number. We catch it with `except:`, which catches any error without giving it a name, and raise an `AgeError` of the kind `.not_a_number` instead. Without the inner `try`, the code would not compile: `parse_age()` may only raise an `AgeError`, so Mojo reports `cannot implicitly convert 'Error' value to 'AgeError'`.
 1. In `main()`, the clause `except AgeError as e:` catches the error. We `match` on `e.kind` to handle each kind, and `|` lets two kinds share one branch.

@@ -135,9 +135,7 @@ We used [Decimo](../extend/decimo.md)'s `BInt` type in the above example to
 verify the result. Because `BInt` is also an arbitrary-precision integer type
 (written in pure Mojo), it generates the same result as Python's `int`.
 
-Although Python' `int` and Decimo's `BInt` generate the same result, they still
-have some differences. We will continue with this topic at a later point of time
-in the Chapter.
+Although Python's `int` and Decimo's `BInt` generate the same result, they still have some differences. For example, `/` gives an integer for `BInt`, but a float for `int`. We will see this in Section [Division of integers](../extend/decimo.md#division-of-integers) of Chapter [Arbitrary-precision numbers](../extend/decimo.md).
 
 :::
 

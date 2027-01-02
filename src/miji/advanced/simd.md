@@ -208,10 +208,30 @@ No error message is raised, but you may notice something intriguing:
 - You may notice that the variable `d` is printed as if it is of a `Float32`
   type.
 - You may notice that the fields in `DType` are very similar to the numeric data
-  types we discussed in the previous Chapter [Data types - basic](../basic/types.md),
+  types we discussed in Chapter [Data types - basic](../basic/types.md),
   but they are all in lowercase.
 
 If you do, then you can find out the answer by continuing reading this chapter.
+
+The data type and the number in the square brackets `[]` are parameters of the `SIMD` type itself, not of its constructor. They specify the data type and the length of the SIMD instance. `SIMD[DType.float64, 4]` is already a complete type, and `(1.0, 2.0, 3.0, 4.0)` is the call to its constructor. As with `Repeater[2]` in Chapter [Parameterization](../advanced/parameterization.md#define-a-parameterized-struct), the compiler puts in the values at compile time.
+
+Just like in a function call, you can name the parameters of `SIMD` by keyword. The constructors in the previous example can also be written as:
+
+```mojo
+# src/advanced/simd/create_simd_with_keyword_parameters.mojo
+def main():
+    var a = SIMD[dtype=DType.float64, length=4](1.0, 2.0, 3.0, 4.0)
+    var b = SIMD[dtype=DType.int64, length=8](
+        89, 117, 104, 97, 111, 90, 104, 117
+    )
+    var c = SIMD[dtype=DType.bool, length=2](True, False)
+    var d = SIMD[dtype=DType.float32, length=1](1.0)
+
+    print("a =", a)
+    print("b =", b)
+    print("c =", c)
+    print("d =", d)
+```
 
 :::::: details Uninitialized values - before Mojo v0.25.6
 
@@ -430,9 +450,9 @@ The most common data types are:
 | `DType.uint`     | Unsigned integer as wide as `UInt` (64-bit on 64-bit machines) |
 
 *"Wait a moment, Yuhao!"* you may say,
-*"I am sure that I saw this table in the previous chapter!"*
+*"I am sure that I saw this table in an earlier chapter!"*
 
-Yes, you are right! We have seen this table in the previous Chapter
+Yes, you are right! We have seen this table in Chapter
 [Data types - basic](../basic/types) under the sections for integer and floats.
 
 *"Then what is the difference?"* you may ask.
@@ -453,6 +473,25 @@ and the size of 1. For example,
 
 **SIMD is the first-class type** in Mojo. This may sound a little bit
 exaggerated, but it is true.
+
+This also solves the riddle from Chapter [Literals and type inference](../basic/literal.md#by-constructors). There, `var a: Int = 42.5` gave us the error `the SIMD type must be floating point`, although we had only written `Int`. The following code (simplified) from the standard library of Mojo shows why:
+
+```mojo
+# Mojo standard library
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/simd.mojo
+
+comptime Int = Scalar[DType.int]
+
+struct SIMD[dtype: DType, length: SIMDLength](...):
+    ...
+
+    @implicit
+    def __init__(out self, value: IntLiteral, /):
+        """Initializes the SIMD vector with an integer."""
+        ...
+```
+
+`Scalar` is a SIMD with one element, so `Int(42)` calls the method `__init__()` of `SIMD`. There is another `__init__()` for a `FloatLiteral`. It first checks whether the data type is a floating-point type, and `DType.int` is not.
 
 ::: warning `Bool` is not a SIMD type
 

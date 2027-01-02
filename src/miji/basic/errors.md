@@ -519,153 +519,81 @@ continue with the `finally` block.
 
 In Python, you can write the type of the error after the keyword `except`, such as `except ValueError as e:` or `except ZeroDivisionError as e:`. With several `except` blocks, you can handle different types of errors in different ways. Since **Mojo v1.3.0**, you can do the same in Mojo.
 
-So far, all our errors are of the built-in `Error` type, which is just a message. However, a function can also raise an error of a type that you define yourself. To do so, you write the type after the keyword `raises` in the signature. Any struct can serve as an error type, and it is good practice to make it `Writable` so that the error can be printed. For example, the following `divide()` function raises a `DivisionByZero` error, which remembers the number that we tried to divide:
+So far, all our errors are of the built-in `Error` type, which is just a message. However, a function can also raise errors of other types. For example, `open()` raises an `IOError` if a file cannot be opened (we will learn more about files in Chapter [Read and write files](../basic/files)). The following program reads a number from a file. Two things can go wrong here: the file is not there, or its text is not a number.
 
 ::: code-group
-
-```mojo
-# src/basic/errors/multiple_except_clauses.mojo
-struct DivisionByZero(Writable):
-    var dividend: Int
-
-    def __init__(out self, dividend: Int):
-        self.dividend = dividend
-
-
-def divide(x: Int, y: Int) raises DivisionByZero -> Int:
-    if y == 0:
-        raise DivisionByZero(x)
-    return x // y
-
-
-def main():
-    for text in ["5", "0", "five"]:
-        try:
-            var y = Int(text)
-            print("10 //", y, "=", divide(10, y))
-        except DivisionByZero as e:
-            print("Cannot divide", e.dividend, "by zero")
-        except as e:
-            print("Cannot convert", repr(text), "to an integer:", e)
-```
-
-```output mojo
-10 // 5 = 2
-Cannot divide 10 by zero
-Cannot convert 'five' to an integer: String is not convertible to integer with base 10: 'five'
-```
-
-```python
-# src/basic/errors/multiple_except_clauses.py
-class DivisionByZero(Exception):
-    def __init__(self, dividend: int):
-        super().__init__(f"DivisionByZero(dividend={dividend})")
-        self.dividend = dividend
-
-
-def divide(x: int, y: int) -> int:
-    if y == 0:
-        raise DivisionByZero(x)
-    return x // y
-
-
-def main():
-    for text in ["5", "0", "five"]:
-        try:
-            y = int(text)
-            print("10 //", y, "=", divide(10, y))
-        except DivisionByZero as e:
-            print("Cannot divide", e.dividend, "by zero")
-        except Exception as e:
-            print("Cannot convert", repr(text), "to an integer:", e)
-
-
-main()
-```
-
-```output python
-10 // 5 = 2
-Cannot divide 10 by zero
-Cannot convert 'five' to an integer: invalid literal for int() with base 10: 'five'
-```
-
-:::
-
-Let's go through the code:
-
-1. The signature of `divide()` says `raises DivisionByZero`. This means that the function can raise an error of the type `DivisionByZero`, and nothing else. If you try to `raise Error("...")` inside it, you get the error `cannot implicitly convert 'Error' value to 'DivisionByZero'`.
-1. The `try` block can raise two types of errors: `Int(text)` raises the built-in `Error` if the text is not an integer, and `divide()` raises a `DivisionByZero` if the divisor is zero.
-1. Inside the clause `except DivisionByZero as e:`, `e` has the type `DivisionByZero`, so we can read its field `e.dividend`.
-1. The last clause `except as e:` has no type, so it catches any error.
-
-Mojo runs the first clause that matches the error and skips the others. The following figure shows the three texts and the clause that handles each of them:
-
-```match
-title: the type of the error decides which clause runs
-
-name                        | "5"          | "0"                   | "five"
-the error                   | none {.any}  | DivisionByZero        | Error
-except DivisionByZero as e  |              | DivisionByZero {.yes} | DivisionByZero {.no}
-except as e                 |              | not tried {.any}      | any error {.name .yes}
-```
-
-Note that, since Mojo v1.3.0, a clause without a type is written `except as e:`. The older form `except e:`, which we used in the previous sections, still works and means the same thing.
-
----
-
-What if the `except` clauses do not cover all the types of errors? In Python, an error that no clause handles is passed on to the caller when the program runs. In Mojo, however, the program does not compile: when a `try` statement has typed `except` clauses, they must handle every type of error that the `try` block can raise. Let's read the divisor from a file:
-
-```mojo
-# src/basic/errors/unhandled_error_types.mojo
-struct DivisionByZero(Writable):
-    var dividend: Int
-
-    def __init__(out self, dividend: Int):
-        self.dividend = dividend
-
-
-def divide(x: Int, y: Int) raises DivisionByZero -> Int:
-    if y == 0:
-        raise DivisionByZero(x)
-    return x // y
-
-
-def main():
-    try:
-        var f = open("divisor.txt", "r")
-        var y = Int(f.read())
-        f^.close()
-        print("10 //", y, "=", divide(10, y))
-    except DivisionByZero as e:
-        print("Cannot divide", e.dividend, "by zero")
-```
-
-The function `open()` raises an `IOError` if the file cannot be opened, and `Int()` raises an `Error`. Neither of them is handled, so the compiler stops with the following message:
-
-```console
-error: unhandled error types in try body: 'IOError', 'Error'
-    try:
-    ^
-```
-
-This happens even if `main()` is declared with `raises`: the errors are not passed to the caller automatically. To fix it, we add a clause for `IOError` and a clause without a type for the rest. The type `IOError` is not built in, so we have to import it from the module `std.io` first:
 
 ```mojo
 # src/basic/errors/handle_io_error.mojo
 from std.io import IOError
 
 
-struct DivisionByZero(Writable):
-    var dividend: Int
+def main():
+    try:
+        var f = open("divisor.txt", "r")
+        var y = Int(f.read())
+        f^.close()
+        print("The number is", y)
+    except IOError as e:
+        print("Cannot read the file:", e)
+    except as e:
+        print("Cannot convert the text to an integer:", e)
+```
 
-    def __init__(out self, dividend: Int):
-        self.dividend = dividend
+```output mojo
+Cannot read the file: open divisor.txt: No such file or directory (os error 2)
+```
+
+```python
+# src/basic/errors/handle_io_error.py
+def main():
+    try:
+        f = open("divisor.txt", "r")
+        y = int(f.read())
+        f.close()
+        print("The number is", y)
+    except OSError as e:
+        print("Cannot read the file:", e)
+    except Exception as e:
+        print("Cannot convert the text to an integer:", e)
 
 
-def divide(x: Int, y: Int) raises DivisionByZero -> Int:
-    if y == 0:
-        raise DivisionByZero(x)
-    return x // y
+main()
+```
+
+```output python
+Cannot read the file: [Errno 2] No such file or directory: 'divisor.txt'
+```
+
+:::
+
+Let's go through the code:
+
+1. The `try` block can raise two types of errors: `open()` and `f.read()` raise an `IOError`, and `Int()` raises the built-in `Error` if the text is not an integer.
+1. The line `f^.close()` closes the file. The `^` is needed because `close()` takes the file away from you, so that you cannot use `f` afterwards (see Section [Write and read a text file](../basic/files#write-and-read-a-text-file) of Chapter Read and write files).
+1. The clause `except IOError as e:` only catches an `IOError`. This type is not built in, so we have to import it from the module `std.io` first.
+1. The last clause `except as e:` has no type, so it catches any error.
+
+Mojo runs the first clause that matches the error and skips the others. The following figure shows what happens with three different files:
+
+```match
+title: the type of the error decides which clause runs
+
+the file      | contains "7"  | does not exist | contains "five"
+the error     | none {.any}   | IOError        | Error
+except IOError as e  |        | IOError {.yes} | IOError {.no}
+except as e   |               | not tried {.any} | any error {.name .yes}
+```
+
+Note that, since Mojo v1.3.0, a clause without a type is written `except as e:`. The older form `except e:`, which we used in the previous sections, still works and means the same thing.
+
+---
+
+What if the `except` clauses do not cover all the types of errors? In Python, an error that no clause handles is passed on to the caller when the program runs. In Mojo, however, the program does not compile: when a `try` statement has typed `except` clauses, they must handle every type of error that the `try` block can raise. Let's remove the last clause:
+
+```mojo
+# src/basic/errors/unhandled_error_types.mojo
+from std.io import IOError
 
 
 def main():
@@ -673,20 +601,20 @@ def main():
         var f = open("divisor.txt", "r")
         var y = Int(f.read())
         f^.close()
-        print("10 //", y, "=", divide(10, y))
-    except DivisionByZero as e:
-        print("Cannot divide", e.dividend, "by zero")
+        print("The number is", y)
     except IOError as e:
         print("Cannot read the file:", e)
-    except as e:
-        print("Cannot convert the text to an integer:", e)
 ```
 
-There is no file `divisor.txt` in our folder (we will learn more about files in Chapter [Read and write files](../basic/files)), so running the code gives you:
+Now nobody handles the `Error` that `Int()` may raise, so the compiler stops with the following message:
 
-```output mojo
-Cannot read the file: open divisor.txt: No such file or directory (os error 2)
+```console
+error: unhandled error types in try body: 'Error'
+    try:
+    ^
 ```
+
+This happens even if `main()` is declared with `raises`: the errors are not passed to the caller automatically.
 
 ::: warning Order of `except` clauses
 
@@ -694,70 +622,30 @@ Since Mojo runs the first clause that matches, you should put the clauses with s
 
 ```mojo
 # src/basic/errors/unreachable_except_clause.mojo
-struct DivisionByZero(Writable):
-    var dividend: Int
-
-    def __init__(out self, dividend: Int):
-        self.dividend = dividend
-
-
-def divide(x: Int, y: Int) raises DivisionByZero -> Int:
-    if y == 0:
-        raise DivisionByZero(x)
-    return x // y
+from std.io import IOError
 
 
 def main():
     try:
-        print(divide(10, 0))
+        var f = open("divisor.txt", "r")
+        var y = Int(f.read())
+        f^.close()
+        print("The number is", y)
     except as e:
         print("Something went wrong:", e)
-    except DivisionByZero:
-        print("Cannot divide by zero")
+    except IOError:
+        print("Cannot read the file")
 ```
 
 The code compiles, but the compiler warns you:
 
 ```console
 warning: unreachable 'except' clause
-    except DivisionByZero:
+    except IOError:
     ^
 ```
 
-When you run it, you get `Something went wrong: DivisionByZero(dividend=10)`. Note also that `except DivisionByZero:` has no variable: you can leave out `as e` if you do not need the error.
-
-:::
-
-::: info One clause for several types of errors
-
-If a clause without a type catches errors of several types, what is the type of `e`? Mojo looks for a common type that all of them can be converted to. If there is none, it uses the built-in `Error`, as long as all the types are `Writable`. The error is then converted to a message, and its fields are lost:
-
-```mojo fails
-# src/basic/errors/mixed_error_types.mojo
-struct DivisionByZero(Writable):
-    var dividend: Int
-
-    def __init__(out self, dividend: Int):
-        self.dividend = dividend
-
-
-def divide(x: Int, y: Int) raises DivisionByZero -> Int:
-    if y == 0:
-        raise DivisionByZero(x)
-    return x // y
-
-
-def main():
-    for text in ["0", "five"]:
-        try:
-            var y = Int(text)
-            print("10 //", y, "=", divide(10, y))
-        except as e:
-            print("Something went wrong:", e)
-            print("Dividend:", e.dividend)
-```
-
-Here, `e` is an `Error`, so the compiler reports `error: 'Error' value has no attribute 'dividend'`. If you need the fields of your error type, give the type its own clause.
+When you run it, you get `Something went wrong: open divisor.txt: No such file or directory (os error 2)`. Note also that `except IOError:` has no variable: you can leave out `as e` if you do not need the error.
 
 :::
 
@@ -765,11 +653,11 @@ Here, `e` is an `Error`, so the compiler reports `error: 'Error' value has no at
 
 Python has a whole family of built-in exception classes, such as `ValueError`, `OverflowError`, and `ZeroDivisionError`. They are all subclasses of `Exception`, so `except Exception as e:` catches all of them.
 
-Mojo has no such family: the standard library has the built-in `Error` and a few other error types, such as `IOError`, but there is no `ValueError` or `ZeroDivisionError`. Writing `except ValueError as e:` gives you `use of unknown declaration 'ValueError'`. If you want an error type of your own, you define a struct, as we did with `DivisionByZero`.
+Mojo has no such family: the standard library has the built-in `Error` and a few other error types, such as `IOError`, but there is no `ValueError` or `ZeroDivisionError`. Writing `except ValueError as e:` gives you `use of unknown declaration 'ValueError'`. If you want an error type of your own, you define a struct. We will do this in Section [A struct as the error type](../basic/enums.md#a-struct-as-the-error-type) of Chapter Enums and unions, after we have learned structs.
 
 Moreover, a Python function can raise any exception, while a Mojo function declares at most one error type in its signature. The keyword `raises` alone means that the function raises the built-in `Error`.
 
-What if a function can fail in several ways, and the caller wants to tell them apart? In Mojo, you put all the kinds in one error type, for example with an enum. We will see how in Section [Enums and unions as error types](../basic/enums.md#enums-and-unions-as-error-types) of Chapter [Enums and unions](../basic/enums.md), after we have learned enums.
+What if a function can fail in several ways, and the caller wants to tell them apart? In Mojo, you put all the kinds in one error type, for example with an enum. We will see how in the same chapter, in Section [One error type with a kind](../basic/enums.md#one-error-type-with-a-kind).
 
 Be careful with the short form without `as`. `except ValueError:` compiles, but it does not do what a Python user expects. If the name after `except` is not the name of a struct, Mojo takes it as the name of the error variable, just like `except e:`. Thus, the clause catches every error:
 

@@ -206,7 +206,7 @@ note: call expansion failed with parameter value(s): ("n": 0)
 note: constraint failed: index is out of bounds
 ```
 
-The reason is that, with a plain `if`, both branches are kept in the function. For `n = 0`, the first branch reads `arr[0]` of an empty `Array[Int, 0]`, and the compiler refuses it, even though this branch would never run. With `comptime if`, the first branch is removed for `n = 0` before the compiler instantiates it.
+The reason is that, with a plain `if`, both branches are kept in the function. For `n = 0`, the first branch reads `arr[0]` of an empty `Array[Int, 0]`, and the compiler refuses it, even though this branch would never run. With `comptime if`, the first branch is removed for `n = 0` before the compiler **instantiates** the function, i.e., before it makes the copy of the function for this value (see Section [Parameterized functions](../advanced/parameterization.md#parameterized-functions)).
 
 ::: tip What is removed and what is not
 

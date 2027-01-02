@@ -212,8 +212,31 @@ class Complex:
 Next, we define the `__init__()` method to enable users to use the constructor
 to initialize the struct instance with the given real and imaginary parts.
 
-We also define a `write_to()` method to to enable `print()` function to work on
-the struct. The Mojo code and Python equivalent are as follows:
+We would also like to print a complex number. For this, it is enough to write `Writable` in the parentheses after the name of the struct:
+
+```mojo
+# src/basic/structs/complex_number_writable.mojo
+struct Complex(Writable):
+    var real: Float64
+    var imag: Float64
+
+    def __init__(out self, real: Float64 = 0.0, imag: Float64 = 0.0):
+        self.real = real
+        self.imag = imag
+
+
+def main():
+    var c1 = Complex(3.0, 4.0)
+    print("Complex number c1:", c1)
+```
+
+```output mojo
+Complex number c1: Complex(real=3.0, imag=4.0)
+```
+
+Mojo writes the name of the struct and its fields, as Python does for a data class. This is handy for debugging, and often it is all you need. The only condition is that every field is `Writable`, too. If you know Rust, this works like `#[derive(Debug)]`.
+
+However, in a math book, this number is written as 3.0+4.0i. To decide yourself how the struct is printed, you define a method with the name `write_to()`. The Mojo code and Python equivalent are as follows:
 
 ::: code-group
 
@@ -237,7 +260,7 @@ struct Complex(Writable):
         self.real = real
         self.imag = imag
 
-    def write_to[T: Writer](self, mut writer: T):
+    def write_to(self, mut writer: Some[Writer]):
         """Writes the complex number to a writer."""
         if self.imag < 0:
             writer.write(self.real, self.imag, "i")
@@ -311,16 +334,15 @@ It is expected, yet several things to note here:
 1. We set [default values](../basic/functions#default-values) for the `real` and `imag` parameters in the
    `__init__()` method, so that we can create a complex number without providing
    any arguments.
-1. The `write_to()` method is defined to enable the `print()` function to work
-   on the struct. The `write_to()` method reads in a `Writer` instance, and
+1. The `write_to()` method decides how the struct is printed. It reads in a `Writer` instance, and
    writes the complex number components and necessary symbols to it. Since the
    `writer` object needs to be modified, we use the `mut` keyword to indicate
-   that it is mutable.
+   that it is mutable. Its type `Some[Writer]` means "some type that we can write text to". You can copy this line as it is. We will come back to `Some[...]` in Chapter [Generic and traits](../advanced/generic.md#traits).
 1. The `write_to()` method is a general method that can be used by many
    different structs. In Mojo, we call a behavior that can be shared among
    different types a **trait**. In this case, we say that the `Complex` struct
    conforms to the `Writable` trait, which means it has a `write_to()` method
-   and can be printed using the `print()`.
+   and can be printed using the `print()`. If you do not write the method yourself, you get the default one from above.
 1. We need to explicitly declare the traits in the struct definition, i.e.,
    `struct Complex(Writable):`. This syntax is similar to how we define a class
    that inherits from another class in Python. We will discuss traits in Chapter
@@ -364,14 +386,6 @@ For a long time, Mojo did what Python does: `print()` asked each argument for a 
 Since v24.5, `print()` asks each argument to write itself into the output instead, "avoiding unnecessary intermediate String heap allocations". The trait was first called `Formattable`, with a method `format_to()`. Mojo v24.6 renamed them to `Writable` and `write_to()`, and added a `Writer` trait that brought printing and file writing, in the changelog's words, to "the same speed as C".
 
 For a while, a type often implemented both methods, because `str()` still asked for `Stringable`. The v24.5 changelog showed how to write `__str__()` in terms of the new method, a pattern that, in its words, "minimizes boilerplate and duplicated code". Mojo v0.26.2 (March 2026) deprecated `Stringable` and `Representable` in favor of "the unified `Writable` trait, which provides default implementations". They were removed from the standard library soon after ([commit](https://github.com/modular/modular/commit/d8895f1e3030d364d1e834bdb20ec0dd0863d691)), so Mojo v1.0.0b1 no longer has them, and `write_to()` does both jobs.
-
-:::
-
-::: tip Printing a struct without `write_to()`
-
-If a struct conforms to `Writable` but does not define `write_to()`, it can still be printed. Mojo writes the name of the struct and its fields, like `Complex(real=1.0, imag=2.0)`. This is handy for debugging. Define your own `write_to()` when you want a nicer output, such as `1.0+2.0i`.
-
-If you know Rust, listing `Writable` works like `#[derive(Debug)]`: every field of the struct must also be `Writable`, otherwise the compiler stops with an error.
 
 :::
 
@@ -507,7 +521,7 @@ struct Complex(Writable):
         self.real = real
         self.imag = imag
 
-    def write_to[T: Writer](self, mut writer: T):
+    def write_to(self, mut writer: Some[Writer]):
         """Writes the complex number to a writer."""
         if self.imag < 0:
             writer.write(self.real, self.imag, "i")
@@ -698,7 +712,7 @@ There are some differences between Mojo and Python in this part:
 
 1. In Mojo, we use `Self` to refer to the type of the struct itself. You can
    also use the struct name directly. In Python, you can also use the class name, but before Python 3.14, you usually have to put it in quotation marks, e.g., `other: "Complex"`. From Python 3.11, you can also `from typing import Self` and use `Self` in type annotations, which is similar to Mojo's way.
-1. In Python, you can raise different types of errors, such as `ZeroDivisionError`, `ValueError`, etc., and catch them separately. In Mojo, a function raises the generic `Error` type by default. You can define your own error type, but a function declares at most one error type in its signature. Since Mojo v1.3.0, you can catch different types of errors separately, with one `except` clause for each type, as in Python. See Section [Handle different types of errors](../basic/errors.md#handle-different-types-of-errors) of Chapter [Error handling and raises](../basic/errors.md).
+1. In Python, you can raise different types of errors, such as `ZeroDivisionError`, `ValueError`, etc., and catch them separately. In Mojo, a function raises the generic `Error` type by default. You can define your own error type (see Section [A struct as the error type](../basic/enums.md#a-struct-as-the-error-type) of Chapter Enums and unions), but a function declares at most one error type in its signature. Since Mojo v1.3.0, you can catch different types of errors separately, with one `except` clause for each type, as in Python. See Section [Handle different types of errors](../basic/errors.md#handle-different-types-of-errors) of Chapter [Error handling and raises](../basic/errors.md).
 
 :::
 
@@ -981,7 +995,7 @@ The trait `Copyable` gives us the method `copy()`, and the trait `Equatable` giv
 
 `ImplicitlyCopyable` is convenient, but use it only for small structs, such as a point. Mojo can write this copy for you only if all fields are `ImplicitlyCopyable` as well. Thus, if a struct has a list, just adding the trait does not compile. Moreover, every copy takes time, and you may make one without noticing it. For example, if `points` is a list of points, `var p = points[0]` looks as if `p` were the first point of the list. It is a copy, and if you change `p`, the list stays as it was. Without this trait, Mojo does not compile the line, and you have to say what you want: `ref p = points[0]` or `var p = points[0].copy()`.
 
-Section [Copy constructor and the `copy()` method](../basic/copy#copy-constructor-and-the-copy-method) of Chapter Copy and move explains what Mojo does when it copies a struct. If you skipped it because you did not know structs yet, now is a good time to read it.
+Mojo writes both kinds of copies field by field. If a struct is `Copyable` and has a `List` field, `a.copy()` copies the elements of the list as well, so the two structs share nothing. You do not need more than this for now. If you want to write the copy yourself, see Section [Copy constructor and the `copy()` method](../basic/iteration#copy-constructor-and-the-copy-method) of Chapter Structs - special methods.
 
 ## A list of structs
 
@@ -1376,6 +1390,8 @@ student.birthday.year = 2008
 student.scores = [90, 85, 77]
 ```
 
+Here, `size_of[T]()` gives the size of a type in bytes, and `reflect[T].field_offset[name="a"]()` tells us where the field `a` starts. We will meet `reflect` again in Section [Reflection](../advanced/comptime#reflection).
+
 `Date` takes 4 bytes: two for the year and one each for the month and the day. `Student` puts `birthday` at offset 0, leaves 4 bytes unused so that `scores` starts at offset 8, and takes 32 bytes in all. The following figure shows `student`. The three fields of `birthday` sit inside `student`, while `scores` points to its elements on the heap.
 
 ```values
@@ -1439,7 +1455,7 @@ Tight: 16 bytes
     c at 9
 ```
 
-The method `reflect[T].field_offset[name="a"]()` tells us where the field `a` starts. We will meet `reflect` again in Section [Reflection](../advanced/comptime#reflection). The following figure shows the two layouts:
+The following figure shows the two layouts:
 
 ```memory
 title: The same three fields take 24 or 16 bytes, depending on their order
@@ -1623,4 +1639,4 @@ There is not enough money
 
 :::
 
-In Chapter [Structs - iterators and context managers](../basic/iteration) of the advanced part, we will make `for book in library` work.
+In Chapter [Structs - special methods](../basic/iteration) of the advanced part, we will make `for book in library` work.

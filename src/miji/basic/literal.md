@@ -305,7 +305,7 @@ note: call expansion failed
 note: constraint failed: the SIMD type must be floating point
 ```
 
-We will explain this error message in the tip at the end of this section.
+The reason is that an `Int` only accepts a literal without a decimal point. The tip at the end of this chapter shows how to convert a float literal to `Int`.
 
 ::: warning Incompatible type annotation in Python
 
@@ -353,33 +353,11 @@ corresponding type that initializes a new instance of the type, defined by the
 method `__init__()`. Calling a constructor by its type name is just a shortcut
 for calling the `__init__()` method of the type.
 
-For example, the built-in `Int` type is an alias of `SIMD[DType.int, 1]` (see Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd)), and `SIMD` has a `__init__()` method that takes a single argument `IntLiteral`. See the following code (simplified) from the standard library of Mojo:
-
-```mojo
-# Mojo standard library
-# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/simd.mojo
-
-comptime Int = Scalar[DType.int]
-
-struct SIMD[dtype: DType, length: SIMDLength](...):
-    ...
-
-    @implicit
-    def __init__(out self, value: IntLiteral, /):
-        """Initializes the SIMD vector with an integer."""
-        ...
-```
-
-This allows you to create a new instance of `Int` by using the syntax `Int(value)`, where `value` is an `IntLiteral`.
-
-You can also define such a `__init__()` method in **your own types** to allow
-users to create instances from any literal types.
-
 ::: tip Convert a float literal to `Int`
 
-In the code above, `var a: Int = 42.5` does not compile. The reason is that `Int` is an alias of `SIMD[DType.int, 1]`, and the `__init__()` method of `SIMD` that accepts a `FloatLiteral` checks at compile time whether the data type is a floating-point type (with a `comptime assert`, see Section [Check parameters](../advanced/comptime.md#check-parameters-comptime-assert-and-where) of Chapter [Compile-time programming](../advanced/comptime.md)). `DType.int` is not, so the compilation fails with "constraint failed: the SIMD type must be floating point".
+We have seen that `var a: Int = 42.5` does not compile. The reason is that an `Int` only accepts a literal without a decimal point. The constructor `Int(42.5)` does not help either, and gives you the same error. (Why does the message speak of SIMD, although you only wrote `Int`? This riddle is solved in Chapter [Data type - SIMD](../advanced/simd.md#type-of-simd).)
 
-Using the constructor, e.g., `var a = Int(42.5)`, does not help either. It calls the same `__init__()` method, and you get the same error. To convert a float literal into an integer, you have to first convert it into a floating-point type, and then into `Int`:
+To convert a float literal into an integer, you have to first convert it into a floating-point type, and then into `Int`:
 
 ```mojo
 def main():
@@ -391,6 +369,6 @@ In this case, the following steps will be performed:
 
 1. `42.5` is inferred as `FloatLiteral`.
 1. The `FloatLiteral` is converted into `Float64` by the constructor `Float64()`.
-1. The `Float64` value is passed to the constructor `Int()`, which converts a SIMD value of another data type into `Int`. The decimal part is dropped.
+1. The `Float64` value is passed to the constructor `Int()`, which converts it into `Int`. The decimal part is dropped.
 
 :::

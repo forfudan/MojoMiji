@@ -1154,7 +1154,7 @@ struct Triangle(Writable):
     ...
 ```
 
-This is enough to make `print(triangle)` work. Since `Triangle` does not define how it should be written, Mojo writes the name of the struct and its fields, `Triangle(a=3.0, b=4.0, c=5.0)` (see the tip "Printing a struct without `write_to()`" in Chapter [Structs](../basic/structs.md#basic-methods)). This happens to be the same format as our `__str__()` method, so we can delete `__str__()` altogether.
+This is enough to make `print(triangle)` work. Since `Triangle` does not define how it should be written, Mojo writes the name of the struct and its fields, `Triangle(a=3.0, b=4.0, c=5.0)` (see Section [Basic methods](../basic/structs.md#basic-methods) of Chapter Structs). This happens to be the same format as our `__str__()` method, so we can delete `__str__()` altogether.
 
 After all these changes, we have our final Mojo code as follows:
 
@@ -1362,12 +1362,12 @@ example.
 If you want to decide yourself how the triangle is printed, you can implement the `write_to()` method in the struct, like this:
 
 ```mojo
-def write_to[T: Writer](self, mut writer: T):
+def write_to(self, mut writer: Some[Writer]):
     """Writes the triangle to a writer."""
     writer.write("Triangle(a=", self.a, ", b=", self.b, ", c=", self.c, ")")
 ```
 
-Then `print(triangle)` and `String(triangle)` use this method instead of the default output. In this example, the result is the same:
+Here, `Some[Writer]` means "some type that we can write text to". Then `print(triangle)` and `String(triangle)` use this method instead of the default output. In this example, the result is the same:
 
 ```console
 Triangle(a=3.0, b=4.0, c=5.0)

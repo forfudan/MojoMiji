@@ -7,7 +7,7 @@ title: "Lifetimes and origins in Mojo"
 > I do not fear death. I fear only you dying after me.  
 > -- Yuhao Zhu, *Gate of Heaven*
 
-Lifetime is a concept that describes how long a value (of a variable) exists in memory. It is central to the ownership model because accessing a value after it has been destroyed can lead to undefined behavior, e.g., double free, use after free, dangling pointers, etc. Recall that in Chapter [Ownership](../advanced/ownership#lifetime-of-owner-longer-than-reference), we discussed one of the ownership rules: **the lifetime of the owner must be longer than the lifetime of the reference**. This is a fundamental rule that ensures that references are always valid.
+Lifetime is a concept that describes how long a value (of a variable) exists in memory. It is central to the ownership model because accessing a value after it has been destroyed can lead to **undefined behavior**, i.e., any result is possible, and the program may also crash (see Section [Unsafe operations](../advanced/unsafe#unsafe-operations)). Examples are reading memory that is already freed (use after free) and freeing the same memory twice (double free). Recall that in Chapter [Ownership](../advanced/ownership#lifetime-of-owner-longer-than-reference), we discussed one of the ownership rules: **the lifetime of the owner must be longer than the lifetime of the reference**. This is a fundamental rule that ensures that references are always valid.
 
 Many people think that lifetime is a complex concept, as well as how to denote
 it in your code. Indeed, in Rust, lifetime annotation seems to be complex, and
@@ -708,7 +708,7 @@ and not a single character was copied to produce it.
 
 ## Origins of iterators
 
-In Chapter [Structs - iterators and context managers](../basic/iteration#iterables-and-iterators), we built a warehouse and a conveyor belt. The belt copied each product twice: once when `__iter__()` copied the list, and once when `__next__()` gave us the product. With origins, we can write a conveyor belt that does not copy anything:
+In Chapter [Structs - special methods](../basic/iteration#iterables-and-iterators), we built a warehouse and a conveyor belt. The belt copied each product twice: once when `__iter__()` copied the list, and once when `__next__()` gave us the product. With origins, we can write a conveyor belt that does not copy anything:
 
 ::: code-group
 

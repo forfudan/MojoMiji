@@ -67,28 +67,35 @@ In the tables, `s` is a `String`, `lst` is a `List[Int]`, and `d` is a `Dict[Str
 
 ## Functions and errors
 
-| Python                            | Mojo                                                  | Read more                                                                           |
-| --------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `def power(x, n=2):`              | `def power(x: Int, n: Int = 2) -> Int:`               | [Default values](../basic/functions#default-values)                                 |
-| `def add_one(lst):` changes `lst` | `def add_one(mut lst: List[Int]):`                    | [Keyword `mut`](../basic/functions#keyword-mut)                                     |
-| `def total(*numbers):`            | `def total(*numbers: Int) -> Int:`                    | [Variadic arguments](../basic/functions#variadic-arguments)                         |
-| `return a, b`                     | `return a, b` in a function with `-> Tuple[Int, Int]` | [Return several values](../basic/collections#return-several-values-from-a-function) |
-| `lambda x: x * 2`                 | `lambda (x: Int): x * 2`                              | [Lambda expressions](../basic/functions#lambda-expressions)                         |
-| `yield`                           | a struct with `__next__()`                            | [Iterables and iterators](../basic/iteration#iterables-and-iterators)               |
-| `raise ValueError("...")`         | `raise Error("...")` in a function with `raises`      | [Raise an error](../basic/errors#raise-an-error)                                    |
-| `except Exception as e:`          | `except e:`                                           | [Handle errors](../basic/errors#handle-errors)                                      |
-| `assert x > 0`                    | `if x <= 0: raise Error("...")`                       | [The `assert` statement](../basic/errors#the-assert-statement)                      |
-| `return None` if nothing is found | `return None` with `-> Optional[Int]`                 | [Optional values](../basic/matching#optional-values)                                |
+| Python                                      | Mojo                                                  | Read more                                                                           |
+| ------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `def power(x, n=2):`                        | `def power(x: Int, n: Int = 2) -> Int:`               | [Default values](../basic/functions#default-values)                                 |
+| `def add_one(lst):` changes `lst`           | `def add_one(mut lst: List[Int]):`                    | [Keyword `mut`](../basic/functions#keyword-mut)                                     |
+| `def total(*numbers):`                      | `def total(*numbers: Int) -> Int:`                    | [Variadic arguments](../basic/functions#variadic-arguments)                         |
+| `return a, b`                               | `return a, b` in a function with `-> Tuple[Int, Int]` | [Return several values](../basic/collections#return-several-values-from-a-function) |
+| `lambda x: x * 2`                           | `lambda (x: Int): x * 2`                              | [Lambda expressions](../basic/functions#lambda-expressions)                         |
+| `def apply(f, x):`, where `f` is a function | `def apply(f: Some[def(Int) -> Int], x: Int) -> Int:` | [Functions as arguments](../advanced/function-arguments)                            |
+| `yield`                                     | a struct with `__next__()`                            | [Iterables and iterators](../basic/iteration#iterables-and-iterators)               |
+| `raise ValueError("...")`                   | `raise Error("...")` in a function with `raises`      | [Raise an error](../basic/errors#raise-an-error)                                    |
+| `except Exception as e:`                    | `except e:`                                           | [Handle errors](../basic/errors#handle-errors)                                      |
+| `assert x > 0`                              | `if x <= 0: raise Error("...")`                       | [The `assert` statement](../basic/errors#the-assert-statement)                      |
+| `return None` if nothing is found           | `return None` with `-> Optional[Int]`                 | [Optional values](../basic/matching#optional-values)                                |
 
 ## Classes
 
-| Python                       | Mojo                                                                                         | Read more                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `class Point:`               | `struct Point:` with a `var` for each field                                                  | [Define a struct](../basic/structs#define-a-struct)                               |
-| `@dataclass`                 | `@fieldwise_init`, and `struct Point(Copyable, Equatable, Writable):` for `==` and `print()` | [Decorator `@fieldwise_init`](../basic/structs#decorator-fieldwise-init)          |
-| `def __init__(self, x):`     | `def __init__(out self, x: Int):`                                                            | [Basic methods](../basic/structs#basic-methods)                                   |
-| a method that changes `self` | `def move(mut self, dx: Int):`                                                               | [Methods that change the struct](../basic/structs#methods-that-change-the-struct) |
-| `def __str__(self):`         | `def write_to(self, mut writer: Some[Writer]):` in a `struct Point(Writable):`               | [Dunder methods](../advanced/generic#dunder-methods-and-built-in-functions)       |
-| `class Color(Enum):`         | `enum Color:`                                                                                | [Define an enum](../basic/enums#define-an-enum)                                   |
-| `class Cat(Animal):`         | `struct Cat(Animal):`, where `Animal` is a trait                                             | [Traits](../advanced/generic#traits)                                              |
-| `class Stack[T]:`            | `struct Stack[T: Movable & Deinitable]:`                                                     | [Define a generic struct](../advanced/generic#define-a-generic-struct)            |
+| Python                       | Mojo                                                                                         | Read more                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `class Point:`               | `struct Point:` with a `var` for each field                                                  | [Define a struct](../basic/structs#define-a-struct)                                             |
+| `@dataclass`                 | `@fieldwise_init`, and `struct Point(Copyable, Equatable, Writable):` for `==` and `print()` | [Decorator `@fieldwise_init`](../basic/structs#decorator-fieldwise-init)                        |
+| `def __init__(self, x):`     | `def __init__(out self, x: Int):`                                                            | [Basic methods](../basic/structs#basic-methods)                                                 |
+| a method that changes `self` | `def move(mut self, dx: Int):`                                                               | [Methods that change the struct](../basic/structs#methods-that-change-the-struct)               |
+| `def __str__(self):`         | `def write_to(self, mut writer: Some[Writer]):` in a `struct Point(Writable):`               | [Dunder methods](../advanced/generic#dunder-methods-and-built-in-functions)                     |
+| `def __len__(self):`         | `def __len__(self) -> Int:` in a `struct Box(Sized):`                                        | [Dunder methods](../advanced/generic#dunder-methods-and-built-in-functions)                     |
+| `def __eq__(self, other):`   | `struct Point(Equatable):`, which compares all fields                                        | [Copy and compare structs](../basic/structs#copy-and-compare-structs)                           |
+| `def __add__(self, other):`  | `def __add__(self, other: Self) -> Self:`, and so on for other operators                     | [Operator overloading](../advanced/generic#dunder-methods-and-operator-overloading)             |
+| `def __getitem__(self, i):`  | `def __getitem__(self, i: Int) -> Int:`                                                      | [Operator overloading](../advanced/generic#dunder-methods-and-operator-overloading)             |
+| `def __iter__(self):`        | `def __iter__(self)` that returns an iterator                                                | [Your own struct in a `for` loop](../basic/iteration#your-own-struct-in-a-for-loop)             |
+| `def __enter__(self):`       | `def __enter__(self)` and `def __exit__(self)`                                               | [Your own struct in a `with` statement](../basic/iteration#your-own-struct-in-a-with-statement) |
+| `class Color(Enum):`         | `enum Color:`                                                                                | [Define an enum](../basic/enums#define-an-enum)                                                 |
+| `class Cat(Animal):`         | `struct Cat(Animal):`, where `Animal` is a trait                                             | [Traits](../advanced/generic#traits)                                                            |
+| `class Stack[T]:`            | `struct Stack[T: Movable & Deinitable]:`                                                     | [Define a generic struct](../advanced/generic#define-a-generic-struct)                          |

@@ -8,7 +8,6 @@ This chapter will cover the following topics:
   - [Compile time vs runtime](#compile-time-vs-runtime)
   - [Parameterized functions](#parameterized-functions)
   - [Advantages of parameterization](#advantages-of-parameterization)
-  - [Parameterized data structures](#parameterized-data-structures)
   - [Define a parameterized struct](#define-a-parameterized-struct)
   - [Next step](#next-step)
 
@@ -188,54 +187,9 @@ Moreover, by moving some work to compile time, you can also take advantage of th
 
 However, parameterization has a cost: each different value of a parameter makes another copy of the function, so the program can become larger. Use parameters for values that are fixed and few, not for every argument.
 
-## Parameterized data structures
-
-Some data structures (defined by the `struct` keyword) in Mojo can also be parameterized. For example, the `SIMD` type has a fixed length and cannot be resized at runtime. This means that when you declare a `SIMD` instance in Mojo, you have to specify its length. Since arguments are evaluated at runtime, you can only do that via a parameter.
-
-Remember that in Chapter [Data type - SIMD](./simd.md), we have seen the following code:
-
-```mojo
-# src/advanced/simd/create_simd.mojo
-def main():
-    var a = SIMD[DType.float64, 4](1.0, 2.0, 3.0, 4.0)
-    var b = SIMD[DType.int64, 8](89, 117, 104, 97, 111, 90, 104, 117)
-    var c = SIMD[DType.bool, 2](True, False)
-    var d = SIMD[DType.float32](1.0)
-    print("a =", a)
-    print("b =", b)
-    print("c =", c)
-    print("d =", d)
-```
-
-Actually, the data type and the number we put in the square brackets `[]` are just "parameters" of the `SIMD` type itself, not of its constructor. They specify the data type and the length of the SIMD instance. `SIMD[DType.float64, 4]` is already a complete type, and `(1.0, 2.0, 3.0, 4.0)` is the call to its constructor. The compiler replaces the parameters with the values you provide at compile time and then generates the code for that specific type and length. When you run the executable, SIMD instances with a fixed data type and a fixed length are created.
-
-Just like in a function call, you can name the parameters of `SIMD` by keyword. The constructors in the previous example can also be written as:
-
-```mojo
-# src/advanced/parameterization/create_simd_with_keyword_parameters.mojo
-def main():
-    var a = SIMD[dtype = DType.float64, length=4](1.0, 2.0, 3.0, 4.0)
-    var b = SIMD[dtype = DType.int64, length=8](
-        89, 117, 104, 97, 111, 90, 104, 117
-    )
-    var c = SIMD[dtype = DType.bool, length=2](True, False)
-    var d = SIMD[dtype = DType.float32, length=1](1.0)
-
-    print("a =", a)
-    print("b =", b)
-    print("c =", c)
-    print("d =", d)
-```
-
-::: warning The parameter is called `length`, not `size`
-
-Since **Mojo v1.0.0**, the second parameter of `SIMD` is named `length`. Positional uses such as `SIMD[DType.float32, 4]` are unaffected, but if you name it by keyword, it must be `length=`; `size=` is now an error.
-
-The same renaming happened across the standard library, where `size` meant "how many elements": `InlineArray[T, size]` became `Array[T, length]`, and `List.resize(new_size=, value=)` became `List.resize(length=, fill=)`. The old names `InlineArray`, `SIMD.size` and `SIMDSize` were removed in Mojo v1.1.0.
-
-:::
-
 ## Define a parameterized struct
+
+A type can have parameters, too. You have already used one: in `Array[Int, 3]`, the type `Int` and the length `3` are the parameters of `Array`. Since an `Array` cannot grow, its length must be known at compile time, and this is exactly what a parameter is for.
 
 You can also define parameters for your own structs. Put parameters in the square brackets `[]` after the name of the struct. For example, the following `Repeater` struct stores a text and prints it a fixed number of times:
 
@@ -271,8 +225,8 @@ Mojo
 b repeats 3 times
 ```
 
-In this example, `Repeater[2]` and `Repeater[3]` are two different types, just like `SIMD[DType.float64, 4]` and `SIMD[DType.float64, 8]`. Note that inside the struct, you have to write `Self.times` to access the parameter. If you write `times` alone, you get `error: unqualified access to struct parameter 'times'; use 'Self.times' instead`.
+In this example, `Repeater[2]` and `Repeater[3]` are two different types, just like `Array[Int, 2]` and `Array[Int, 3]`. Note that inside the struct, you have to write `Self.times` to access the parameter. If you write `times` alone, you get `error: unqualified access to struct parameter 'times'; use 'Self.times' instead`.
 
 ## Next step
 
-Now you have a basic understanding of how parameterization works in Mojo. You can use it to write more efficient code. However, it is not the end of the story. With the `comptime` keyword, you can let the compiler choose branches, unroll loops, and check your parameters before the program runs (Chapter [Compile-time programming](../advanced/comptime.md)). After that, we will meet another, yet more powerful, concept called **generic** (Chapter [Generic and traits](../advanced/generic.md)), where a type can also be a parameter. It can further improve the efficiency and readability of your code, and can make your code more Pythonic.
+Now you have a basic understanding of how parameterization works in Mojo. You can use it to write more efficient code. However, it is not the end of the story. In the next chapter, we will use parameters to work on several numbers at once (Chapter [Data type - SIMD](../advanced/simd.md)). With the `comptime` keyword, you can let the compiler choose branches, unroll loops, and check your parameters before the program runs (Chapter [Compile-time programming](../advanced/comptime.md)). After that, we will meet another, yet more powerful, concept called **generic** (Chapter [Generic and traits](../advanced/generic.md)), where a type can also be a parameter. It can further improve the efficiency and readability of your code, and can make your code more Pythonic.

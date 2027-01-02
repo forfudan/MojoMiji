@@ -19,6 +19,7 @@ different types. They are also known as **compound types** or
 - The memory layout of a list in Mojo
 - How an array differs from a list, and why a bare literal gives you an array
 - The memory layout of an array in Mojo
+- Exercises
 
 ## Lists
 
@@ -143,8 +144,8 @@ error: invalid call to 'changeit': value passed to 'some' cannot be converted
        from 'Array[Int, Int(5)]' to 'List[Int]'
 ```
 
-Section [Arrays](#arrays) tells the whole story, and this is why every list
-example in this chapter spells out its `List` annotation.
+Section [Arrays](#arrays) tells the whole story, and this is why most list
+examples in this chapter spell out their `List` annotation.
 
 :::
 
@@ -266,72 +267,7 @@ b1 -> i1
 Thus, Mojo's `copy()` method creates a deep copy of the list, just like Python's
 `copy.deepcopy()` function. Be aware of this difference.
 
----
-
-You can **transfer the ownership** of a `List` in Mojo by using the `^`
-operator. This will hand over the value from one variable to another, leaving the original variable name in an invalid state. The elements stay where they are in memory. After the
-transfer, you can only use the new variable name to access and modify the list.
-Attempting to use the original variable name will result in a compile-time
-error. For example:
-
-```mojo
-# src/basic/composite/list_move.mojo
-def main():
-    var lst1: List[List[Int]] = [[1, 2], [3, 4]]
-    print("Before moving the list:")
-    print("lst1 =", lst1)
-
-    var lst2 = lst1^
-    print("After moving the list:")
-    print("lst2 =", lst2)
-
-    # print("Attempting to access lst1 after move:")
-    # print("lst1 =", lst1)
-```
-
-```output mojo
-Before moving the list:
-lst1 = [[1, 2], [3, 4]]
-After moving the list:
-lst2 = [[1, 2], [3, 4]]
-```
-
-Attempting to access `lst1` after the move (`print("lst1[0][0] =", lst1[0][0])`)
-will generate a compile-time error. You can try to remove the `#` of the
-commented lines in the above example to see the output:
-
-```console
-error: use of uninitialized value 'lst1'
-    print("lst1 =", lst1)
-         ^
-```
-
----
-
-As learnt in Chapter [Copy and move](../basic/copy), `List` is not implicitly
-copyable in Mojo. This means that you cannot just use an equal sign `=` to
-assign a `List` to another variable. For example, the following code will not
-compile:
-
-```mojo
-# src/basic/composite/list_assignment_with_only_equal_sign.mojo
-def main():
-    var lst1: List[List[Int]] = [[1, 2], [3, 4]]
-    var lst2 = lst1
-    print("lst1 =", lst1)
-    print("lst2 =", lst2)
-```
-
-This will generate a compile-time error:
-
-```console
-error: value of type 'List[List[Int]]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'
-    var lst2 = lst1
-               ^~~~
-```
-
-To fix this, you can either use the `copy()` method to create a deep copy of the
-list, or use the `^` operator to transfer the ownership of the list.
+As we learned in Chapter [Copy and move](../basic/copy#move-values), you can also hand over a list with `^`, e.g., `var lst2 = lst1^`. The elements then stay where they are in memory, and you can no longer use `lst1`. If you write `var lst2 = lst1` without `.copy()` or `^`, the program does not compile.
 
 ### Index or slice a list
 
@@ -519,7 +455,7 @@ def main():
 # my_list_of_integers = [1, 2, 3, 4, 5, 6]
 ```
 
-You can use the `+` operator to concatenate two `List` objects, just like in Python. However, the list on the right of `+` is passed as a `var` argument, and a `List` cannot be copied implicitly. Thus, you have to either copy it explicitly with `copy()`, or transfer it with `^` if you do not need it any more. For example:
+You can use the `+` operator to concatenate two `List` objects, just like in Python. However, the list on the right of `+` is passed as a `var` argument, i.e., `+` wants to own this list and not only to read it (see Section [Keyword `var`](../basic/functions#keyword-var) of Chapter Functions), and a `List` cannot be copied implicitly. Thus, you have to either copy it explicitly with `copy()`, or transfer it with `^` if you do not need it any more. For example:
 
 ```mojo
 def main():
@@ -541,7 +477,7 @@ similar to how we iterate over a list in Python. See the following example:
 ```mojo
 # src/basic/composite/list_iteration.mojo
 def main():
-    var my_list = [1, 2, 3, 4, 5]
+    var my_list: List[Int] = [1, 2, 3, 4, 5]
     for i in my_list:
         print(i, end=" ")
 ```
@@ -575,8 +511,7 @@ Mojo that is not possible in Python.
 
 The trick is about the local variable `i` in the for-loop. In Mojo, `i` is a
 **immutable reference** to the element in the list, not a copy of the element.
-We have already discussed the concept of reference in Chapter
-[Functions](../basic/functions). In short, a reference is just an alias of the
+We have already met references in Section [Variables in Mojo](../basic/copy#variables-in-mojo) of Chapter Copy and move. In short, a reference is just an alias of the
 variable it refers to. They have the same type, same memory address, and share
 the same value. You can use the reference directly without de-referencing it. By
 saying "immutable", we mean that you cannot change the value of the reference.
@@ -594,7 +529,7 @@ adding 1 to each element.
 ```mojo
 # src/basic/composite/list_iteration_with_modification.mojo
 def main():
-    var my_list = [1, 2, 3, 4, 5]
+    var my_list: List[Int] = [1, 2, 3, 4, 5]
 
     # Change the elements of the list using a for loop
     for ref i in my_list:
@@ -1208,3 +1143,100 @@ you give up: the length is baked into the type, so the array can never grow, and
 a large array is a large value that gets copied around by value rather than a
 small handle to a heap block. Use an `Array` when you know the length at compile
 time and it is small, because the stack is limited in size; use a `List` when you do not, or when it is not.
+
+## Exercises
+
+Lists are everywhere in Mojo programs, so here are three short exercises on the places where your Python habits may lead you astray.
+
+::: tip Exercise: find the two errors
+
+The following program is fine in Python, if you remove the word `var`. In Mojo, it has two errors. Find and correct them.
+
+```mojo fails
+def main():
+    var prices = [30, 10, 20]
+    prices.append(40)
+    print("last price:", prices[-1])
+```
+
+:::
+
+::: details Answer
+
+The first error is in the line with `append()`: `'Array[Int, Int(3)]' value has no attribute 'append'`. Without a type annotation, `[30, 10, 20]` is an `Array`, and its length is fixed. The second error is `prices[-1]`, because Mojo does not support negative indices.
+
+```mojo
+# src/basic/composite/last_price_exercise.mojo
+def main():
+    var prices: List[Int] = [30, 10, 20]
+    prices.append(40)
+    print("last price:", prices[len(prices) - 1])
+```
+
+```output mojo
+last price: 40
+```
+
+:::
+
+::: tip Exercise: view or copy?
+
+What does the following program print? What would `prices[1:3]` give you in Python?
+
+```mojo nocheck
+def main():
+    var prices: List[Int] = [30, 10, 20, 40]
+    var view = prices[1:3]
+    var copy = List(prices[1:3])
+    prices[1] = 99
+    print(view[0], copy[0])
+```
+
+:::
+
+::: details Answer
+
+It prints `99 10`. In Mojo, the slice `prices[1:3]` is a view of the list, so it sees the new price. `List(...)` copies the elements of the slice, so `copy` keeps the old price. In Python, a slice of a list is always a copy, and you would get `10` in both cases.
+
+```mojo
+# src/basic/composite/view_or_copy_exercise.mojo
+def main():
+    var prices: List[Int] = [30, 10, 20, 40]
+    var view = prices[1:3]
+    var copy = List(prices[1:3])
+    prices[1] = 99
+    print(view[0], copy[0])
+```
+
+```output mojo
+99 10
+```
+
+:::
+
+::: tip Exercise: a grid of zeros
+
+In Python, someone creates a grid with two rows and three columns with `grid = [[0] * 3] * 2`, and then writes `grid[0][0] = 1`. What does the grid look like? After that, write the program in Mojo, so that only one number is changed.
+
+:::
+
+::: details Answer
+
+In Python, you get `[[1, 0, 0], [1, 0, 0]]`. Both rows are the same list, so the change appears twice. In Mojo, each element owns its value, so you have to make a copy of the row for each row of the grid:
+
+```mojo
+# src/basic/composite/grid_exercise.mojo
+def main():
+    var row: List[Int] = [0, 0, 0]
+    var grid: List[List[Int]] = [row.copy() for _ in range(2)]
+    grid[0][0] = 1
+    print(grid)
+```
+
+```output mojo
+[[1, 0, 0], [0, 0, 0]]
+```
+
+Do not write `[[0] * 3] * 2` in Mojo. It compiles, but it does not repeat anything, and you get the single number `0`.
+
+:::

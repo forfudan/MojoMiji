@@ -569,7 +569,99 @@ Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
 The one-owner rule is enforced by Mojo's syntax and semantics, which prohibit the existence of two owners of the same value at the same time. You may think that the code like `var b = a` can share the ownership of the value owned by `a` with `b`. However, this is not the case.
 
 In Mojo, a value can either be **transferred** or **copied** to another
-variable, but can never be shared. If you really need several variables to share one value, as in Python, you can put it behind an `ArcPointer` (see the end of Section [Copy constructor and the `copy()` method](../basic/copy#copy-constructor-and-the-copy-method)). Each variable then owns its own `ArcPointer`, so the rule still holds.
+variable, but can never be shared. If you really need several variables to share one value, as in Python, you can put it behind an `ArcPointer` (see the box below). Each variable then owns its own `ArcPointer`, so the rule still holds.
+
+::: details Can I make `var b = a` shallow and `var b = a.copy()` deep?
+
+Yes, you can. In Python, `b = a` binds a new name to the same object, while
+`copy.deepcopy(a)` creates a new object. You can build the same behavior in
+Mojo, but you have to put the data behind an `ArcPointer`.
+
+An `ArcPointer` is a pointer that counts how many variables are using the value
+it points to. When you copy an `ArcPointer`, this count increases by one, and
+no new value is created on the heap. When the last user is destroyed, the value
+is freed. This is why several variables can share the same list safely.
+
+```mojo
+# src/advanced/ownership/shallow_copy_and_deep_copy.mojo
+from std.memory import ArcPointer
+
+
+struct Buffer(ImplicitlyCopyable, Movable):
+    var data: ArcPointer[List[Int]]
+
+    def __init__(out self, var values: List[Int]):
+        self.data = ArcPointer(values^)
+
+    # Only this function is written by hand. It creates a new list.
+    def copy(self) -> Self:
+        return Self(self.data[].copy())
+
+
+def main():
+    var a = Buffer([1, 2, 3])
+    var b = a  # Shallow copy: `b` shares the list with `a`
+    var c = a.copy()  # Deep copy: `c` has its own list
+
+    b.data[][0] = 999
+    print("a[0] =", a.data[][0])
+    print("b[0] =", b.data[][0])
+    print("c[0] =", c.data[][0])
+```
+
+```output mojo
+a[0] = 999
+b[0] = 999
+c[0] = 1
+```
+
+`a` and `b` share the same list, so changing `b` also changes `a`. `c` has its
+own list, so changing `c` does not affect the other two.
+
+The following figure shows the three variables after `b.data[][0] = 999`. The `data` fields of `a` and `b` point to the same block on the heap, which holds the count of users and the list. (A second count, for weak pointers, is left out of the figure.) The list of `c` is in a block of its own, with a count of 1.
+
+```values
+title: `a` and `b` share one list, while `c` has its own
+
+[stack]
+a: Buffer
+  data {#ad}
+b: Buffer
+  data {#bd}
+c: Buffer
+  data {#cd}
+
+[heap]
+shared block {#shared}
+  count: 2 {rows=2} | List[Int] {cols=3}
+  pointer {#sp} | capacity: 3 | length: 3
+block of `c` {#own}
+  count: 1 {rows=2} | List[Int] {cols=3}
+  pointer {#op} | capacity: 3 | length: 3
+{#se}
+  999 {.hl} | 2 | 3
+{#oe}
+  1 | 2 | 3
+
+ad -> shared
+bd -> shared
+cd -> own
+sp -> se
+op -> oe
+```
+
+Note that only the `copy()` method is written by hand. The copy constructor is
+still created by Mojo, and it copies the `ArcPointer` field as it is. That is
+already the shallow copy we want.
+
+You have to use an `ArcPointer` here instead of an unsafe pointer. With an unsafe pointer, both `a` and `b` would free the same list when they are destroyed. Your program may crash, or silently compute wrong results (see Section [Copy a struct that owns its memory](../advanced/unsafe#copy-a-struct-that-owns-its-memory) of Chapter Unsafe Mojo).
+
+Finally, keep in mind that such a type behaves differently from all built-in
+types of Mojo, where `var b = a` and `var b = a.copy()` always give the same
+result. If you design your type in this way, write it down in the
+documentation of your type, so that users of your type are not surprised.
+
+:::
 
 ### Transfer a value
 

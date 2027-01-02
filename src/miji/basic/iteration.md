@@ -1,8 +1,8 @@
 ---
-description: "Use your own structs in for loops and with statements in Mojo, compared with Python: iterables, iterators, StopIteration, and context managers."
+description: "Use your own structs in for loops and with statements in Mojo, compared with Python: iterables, iterators, StopIteration, context managers, and copy constructors."
 ---
 
-# Structs - iterators and context managers
+# Structs - special methods
 
 > The first is water; the second is fire; the third, wood; the fourth, metal; and the fifth, earth.  
 > 一曰水，二曰火，三曰木，四曰金，五曰土。  
@@ -21,7 +21,7 @@ The program does not compile, and the compiler gives us the following message:
 error: 'Library' does not implement the '__iter__' method
 ```
 
-Since we have learned how to write methods, this is something that we can change. In this chapter, we will first make a struct work in a `for` loop, and then another one in a `with` statement. The library is waiting for you in the exercises. If you have written `__iter__()` or `__enter__()` in Python, you already know the names of the methods, and you can quickly scan this chapter and pay attention to the yellow boxes.
+Since we have learned how to write methods, this is something that we can change. In this chapter, we will first make a struct work in a `for` loop, and then another one in a `with` statement. At the end, we will see what Mojo calls when a struct is copied. The library is waiting for you in the exercises. Methods with double underscores, such as `__iter__()` and `__enter__()`, are also called **special methods** or dunder methods. If you have written them in Python, you already know their names, and you can quickly scan this chapter and pay attention to the yellow boxes.
 
 This chapter will cover the following topics:
 
@@ -29,6 +29,7 @@ This chapter will cover the following topics:
 - [For loops are special while loops](#for-loops-are-special-while-loops)
 - [Iterables and iterators](#iterables-and-iterators)
 - [Your own struct in a `with` statement](#your-own-struct-in-a-with-statement)
+- [Copy constructor and the `copy()` method](#copy-constructor-and-the-copy-method)
 - [Which method is called?](#which-method-is-called)
 
 ## Your own struct in a `for` loop
@@ -453,9 +454,104 @@ exit -> caller {.no} : an error
 
 You have already met `with` in Chapter [Modules and packages](../basic/packages), where `assert_raises()` checks that a block raises an error, and in Chapter [Read and write files](../basic/files), where it closes a file for you. The file goes another way: its `__enter__()` hands over the file itself with `return self^`. It has no `__exit__()`, and the file is closed when it is destroyed at the end of the block.
 
+## Copy constructor and the `copy()` method
+
+A `for` loop and a `with` statement call methods of your struct, and so does a copy. In Chapter [Copy and move](../basic/copy#types-and-their-behaviors), we have seen that, for types like `Int` and `String`, `var b = a` and `var b = a.copy()` always give the same result. You may then think that they are two ways to write the same thing. This is not true. They call two different functions of a type:
+
+- `var b = a` calls the **copy constructor** of the type, which is written as
+  `__init__(out self, *, copy: Self)`.
+- `var b = a.copy()` calls the **`copy()` method** of the type, which is
+  written as `copy(self) -> Self`.
+
+If your type conforms to the trait `Copyable`, e.g., `struct Date(Copyable):`, and you do not write these two functions yourself, Mojo will create them for you. The copy constructor copies the value of each field of the object, one by one. The `copy()` method simply calls the copy constructor. This is why the two ways always give the same result for the built-in types.
+
+In Python, `b = a` calls nothing, because it only gives the object a second name. However, `copy.copy(a)` and `copy.deepcopy(a)` look for the methods `__copy__()` and `__deepcopy__()` of your class.
+
+Whether such a copy is deep depends on the fields. If a field is a `List`, its own copy constructor is called, and it copies the elements to a new place on the heap. If a field is a pointer, only the address is copied, and both objects share the same data.
+
+You can also write these two functions yourself. If you do so, you have to make
+sure that they behave in the same way. Mojo does not check this for you. The
+following code shows what happens when they do not match.
+
+```mojo
+# src/basic/iteration/copy_constructor_and_copy_method.mojo
+struct Money(ImplicitlyCopyable, Movable):
+    var amount: Int
+
+    def __init__(out self, amount: Int):
+        self.amount = amount
+
+    # This is the copy constructor. `var b = a` calls this function.
+    def __init__(out self, *, copy: Self):
+        print("The copy constructor is called.")
+        self.amount = copy.amount
+
+    # This is the `copy()` method. `var c = a.copy()` calls this function.
+    # We make it different on purpose: it adds 1 to the amount.
+    def copy(self) -> Self:
+        print("The copy() method is called.")
+        return Self(self.amount + 1)
+
+
+def main():
+    var a = Money(100)
+    var b = a
+    var c = a.copy()
+    print("a =", a.amount)
+    print("b =", b.amount)
+    print("c =", c.amount)
+```
+
+```output mojo
+The copy constructor is called.
+The copy() method is called.
+a = 100
+b = 100
+c = 101
+```
+
+The copy constructor copies the amount as it is, but the `copy()` method adds 1
+to the amount. Thus, `b` is 100 while `c` is 101. The compiler does not give
+you any warning. Such a bug is difficult to find.
+
+Of course, this "bug" can also be a feature, if you intend to have different
+behaviors for them.
+
+Which function Mojo actually calls follows a fallback chain. The table below
+summarizes it:
+
+| Syntax             | Mojo first looks for                    | If not defined, fall back to                           | If still not defined                    |
+| ------------------ | --------------------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| `var b = a`        | `def __init__(out self, *, copy: Self)` | Auto field-by-field copy, if `ImplicitlyCopyable`      | Compilation error                       |
+| `var b = a.copy()` | `def copy(self) -> Self`                | `def __init__(out self, *, copy: Self)`, if `Copyable` | Auto field-by-field copy, if `Copyable` |
+
+Note that `var b = a` always requires the type to conform to the
+`ImplicitlyCopyable` trait. If a type is only `Copyable`, then `var b = a` does
+not compile, even if you write the copy constructor yourself. On the other
+hand, `var b = a.copy()` works whenever the `copy()` method exists, no matter
+which trait the type conforms to.
+
+::: tip Write the copy constructor only
+
+For your own types, the safest way is to write the copy constructor only, and
+let Mojo create the `copy()` method for you. In this way, `var b = a` and
+`var b = a.copy()` are always consistent.
+
+:::
+
+::: tip Move constructor
+
+There is also a **move constructor**, `__init__(out self, *, deinit move: Self)`, which is called by `var b = a^`. Note that the argument name must be `move`. If you do not write one, Mojo provides a default one that moves each field.
+
+Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you rarely have to think about this. If you want a type that must *not* be moved, say so with `not Movable` in its definition, e.g., `struct Lock(not Movable):`. Using `^` on such a value is then an error.
+
+We will come back to the move constructor in Section [Copy constructor vs move constructor](../advanced/ownership#copy-constructor-vs-move-constructor) of Chapter Ownership.
+
+:::
+
 ## Which method is called?
 
-The following table summarizes what Mojo calls when you use your own struct in these two statements:
+The following table summarizes what Mojo calls when you use your own struct in these statements:
 
 | You write                  | Mojo calls                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -464,6 +560,8 @@ The following table summarizes what Mojo calls when you use your own struct in t
 | `with x as y:`             | `x.__enter__()`, and `y` is the value that it returns                                                |
 | the end of the block       | `x.__exit__()`, if the struct has this method                                                        |
 | an error in the block      | `x.__exit__(error)` if the struct has this method, otherwise `x.__exit__()`                          |
+| `var b = a`                | the copy constructor `__init__(out self, *, copy: Self)`, if the struct is `ImplicitlyCopyable`      |
+| `var b = a.copy()`         | `a.copy()`, which calls the copy constructor if you do not write this method yourself                |
 
 ## Exercises
 
@@ -565,4 +663,4 @@ The two methods do not change the struct, so `self` is enough. As in Python, `se
 
 ## Next step
 
-In Chapter [Parameterization](../advanced/parameterization), we will write functions and structs that take values in square brackets, such as the size in `SIMD[DType.int64, 4]`.
+In Chapter [Parameterization](../advanced/parameterization), we will write functions and structs that take values in square brackets, such as the length in `Array[Int, 3]`.

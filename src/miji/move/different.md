@@ -207,7 +207,7 @@ The following things are common between `List` in Mojo and `list` in Python:
   method.
 - You can use the `+` operator to concatenate two `List` objects.
 
-Note that `+` consumes the list on the right, so you need to write `a + b.copy()` if you still need `b`, or `a + b^` if you do not.
+Note that `+` takes over the list on the right, so you need to write `a + b.copy()` if you still need `b`, or `a + b^` if you do not. The `^` after a name hands over the value, and you cannot use the name `b` afterwards (see Section [Move values](../basic/copy#move-values)).
 
 The other functionalities of `List` in Mojo would be different. Your knowledge
 of Python's `list` may not always help you in Mojo. For example, to construct a

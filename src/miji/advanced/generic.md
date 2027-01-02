@@ -311,7 +311,7 @@ def who_says_what(animal: Some[Animal]) raises:
     print(animal.get_name(), "says:", animal.speech())
 ```
 
-This means "some type that conforms to the `Animal` trait", and it works in the same way as `[T: Animal](animal: T)`, except that the type has no name. Thus, you cannot use the type elsewhere in the signature, or pass it explicitly as in `who_says_what[Cat](saku)`. You will often see this form in the standard library, e.g., `write_to(self, mut writer: Some[Writer])`. You have already used this form for functions, e.g., `Some[def(Int) -> Bool]` in Section [Nested functions and closures](../basic/functions#nested-functions-and-closures).
+This means "some type that conforms to the `Animal` trait", and it works in the same way as `[T: Animal](animal: T)`, except that the type has no name. Thus, you cannot use the type elsewhere in the signature, or pass it explicitly as in `who_says_what[Cat](saku)`. You will often see this form in the standard library, e.g., `write_to(self, mut writer: Some[Writer])`. The same form works for functions, e.g., `Some[def(Int) -> Bool]`. We will use it in Chapter [Functions as arguments](../advanced/function-arguments).
 
 :::
 
@@ -1215,7 +1215,7 @@ Below is a summary of the most common methods, the built-in traits that require 
 | `__hash__()`                        | `Hashable`     | `hash()`              | Hash value of the object                                                       |
 | `__init__(out self)`                | `Defaultable`  | `T()`                 | Create the object with default values                                          |
 
-Note that a `for` loop only needs the methods `__iter__()` and `__next__()`, as we saw in Chapter [Structs - iterators and context managers](../basic/iteration). If you also want to use `enumerate()` on your struct, you have to declare the trait `Iterable`, which asks for more than a method. We do not cover it here. If your struct has a list, it is easier to use `enumerate()` on the list.
+Note that a `for` loop only needs the methods `__iter__()` and `__next__()`, as we saw in Chapter [Structs - special methods](../basic/iteration). If you also want to use `enumerate()` on your struct, you have to declare the trait `Iterable`, which asks for more than a method. We do not cover it here. If your struct has a list, it is easier to use `enumerate()` on the list.
 
 ## Dunder methods and operator overloading
 

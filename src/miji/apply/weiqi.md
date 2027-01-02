@@ -199,7 +199,7 @@ enum Stone(Writable):
                 writer.write("·")
 ```
 
-The enum has two methods. `opponent()` returns the stone of the other side, and `write_to()` tells `print()` how to draw each case. Here, `Some[Writer]` means "some type that we can write text to". It is a shorter way to write the `[T: Writer]` that you have seen in Chapter [Structs](../basic/structs). An enum can be compared and copied without any help from us, but it can only be printed if we declare `Writable`.
+The enum has two methods. `opponent()` returns the stone of the other side, and `write_to()` tells `print()` how to draw each case. Recall from Chapter [Structs](../basic/structs#basic-methods) that `Some[Writer]` means "some type that we can write text to". An enum can be compared and copied without any help from us, but it can only be printed if we declare `Writable`.
 
 You may ask: why is `empty` a stone? It is not, of course. However, with this third case, we can describe every point of the board with one type, and the rest of the program becomes shorter. The price is that `opponent()` needs an answer for `empty`, too, although nobody will ask for it.
 

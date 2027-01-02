@@ -1272,6 +1272,12 @@ In Mojo, each call gets its own list, because `var items` means that the functio
 - Without `var`, `items` is read-only, so `items.append(x)` does not compile.
 - With `mut`, you get the error `'mut' arguments must not have defaults`. If a function changes a variable of the caller, the caller has to pass in a variable.
 
+::: tip Messages of the compiler
+
+The compiler checks these modifiers, so you will meet some new messages, e.g., if you forget `mut`. If you want to look up such a message later, there is a table in Section [When the compiler stops you](../advanced/ownership#when-the-compiler-stops-you) of Chapter Ownership.
+
+:::
+
 ### Two notes on references
 
 You can skip these two boxes when you read this chapter for the first time.
@@ -1525,60 +1531,38 @@ memorizing the syntax of lambda expressions.
 
 ---
 
-Since a lambda is just a shorthand for a nested `def`, you can pass a lambda
-expression to any function whose argument is a function. Here is a complete
-example:
+You can call a lambda like any other function:
 
 ::: code-group
 
 ```mojo
 # src/basic/functions/lambda_expression.mojo
-def apply_twice(f: def(Int) thin -> Int, x: Int) -> Int:
-    return f(f(x))
-
-
 def main():
     var double = lambda (x: Int) -> Int: x * 2
     print(double(21))
-    print(apply_twice(double, 3))
-    print(apply_twice(lambda (x: Int) -> Int: x + 1, 40))
 ```
 
 ```output mojo
-42
-12
 42
 ```
 
 ```python
 # src/basic/functions/lambda_expression.py
-def apply_twice(f, x: int) -> int:
-    return f(f(x))
-
-
 def main():
     double = lambda x: x * 2
     print(double(21))
-    print(apply_twice(double, 3))
-    print(apply_twice(lambda x: x + 1, 40))
+
 
 main()
 ```
 
 ```output python
 42
-12
-42
 ```
 
 :::
 
-The function `apply_twice` takes in two arguments, the first one being a function and the second one being an integer. Note that, different from Python, we have to explicitly describe the function in the signature of `apply_twice()`, i.e., what it takes in and what it returns.
-
-So in the example, the code `def(Int) thin -> Int` in the signature of
-`apply_twice()` is how you describe the first argument: It is a function that
-takes an `Int` and gives back an `Int`. The word `thin` means that the function
-carries no captured variables with it, which is the case for our `double`. A lambda that does capture something from the surrounding scope, e.g., `lambda x: x + k`, needs another type. We will come to this in Section [Nested functions and closures](#nested-functions-and-closures).
+However, if you give it a name, you can also write a normal function with `def`. A lambda is most useful when you pass it directly to another function, as we will do in the next section.
 
 ::: tip Keep them small
 
@@ -1591,7 +1575,7 @@ the reader. 😏
 
 ### Type inference of lambda expressions
 
-Look at the last line of the example above again: `apply_twice(lambda (x: Int) -> Int: x + 1, 40)`. The signature of `apply_twice()` already says that `f` takes an `Int` and returns an `Int`, so writing the types once more in the lambda tells the compiler nothing new. Since **Mojo v1.3.0**, you can leave them out, and Mojo infers the missing types from the context. In other words, Mojo looks at the type that is expected at the place where you write the lambda. If you leave out all the argument types, you can also drop the parentheses, and the lambda looks exactly like Python's.
+In many cases, the compiler already knows the types of the arguments and of the result, and it is a little tedious to write them once more. Since **Mojo v1.3.0**, you can leave them out, and Mojo infers the missing types from the context. In other words, Mojo looks at the type that is expected at the place where you write the lambda.
 
 This is especially handy with the `sort()` function of the standard library, which takes a list and a function that compares two elements. The function returns `True` if the first element should come before the second one. Let's see an example:
 
@@ -1599,38 +1583,26 @@ This is especially handy with the `sort()` function of the standard library, whi
 
 ```mojo
 # src/basic/functions/lambda_type_inference.mojo
-def apply_twice(f: def(Int) thin -> Int, x: Int) -> Int:
-    return f(f(x))
-
-
 def main():
-    print(apply_twice(lambda (x: Int) -> Int: x + 1, 40))  # Fully typed
-    print(apply_twice(lambda (x: Int): x + 1, 40))  # Result type inferred
-    print(apply_twice(lambda x: x + 1, 40))  # No types at all
-
     var numbers = [3, 1, 4, 2, 5]
-    sort(numbers, lambda (a, b): a > b)
+    sort(numbers, lambda (a: Int, b: Int) -> Bool: a > b)  # Fully typed
+    print(numbers)
+    sort(numbers, lambda (a, b): a < b)  # Types inferred
     print(numbers)
 ```
 
 ```output mojo
-42
-42
-42
 [5, 4, 3, 2, 1]
+[1, 2, 3, 4, 5]
 ```
 
 ```python
 # src/basic/functions/lambda_type_inference.py
-def apply_twice(f, x: int) -> int:
-    return f(f(x))
-
-
 def main():
-    print(apply_twice(lambda x: x + 1, 40))
-
     numbers = [3, 1, 4, 2, 5]
     numbers.sort(key=lambda x: -x)
+    print(numbers)
+    numbers.sort(key=lambda x: x)
     print(numbers)
 
 
@@ -1638,17 +1610,19 @@ main()
 ```
 
 ```output python
-42
 [5, 4, 3, 2, 1]
+[1, 2, 3, 4, 5]
 ```
 
 :::
 
 In this example:
 
-1. The three calls of `apply_twice()` give the same result. In the second one, Mojo infers the result type `Int` from the expression `x + 1`. In the third one, Mojo infers both the argument type and the result type from the signature of `apply_twice()`.
-1. In `sort(numbers, lambda (a, b): a > b)`, Mojo knows that `numbers` contains values of the type `Int`, so `a` and `b` are `Int`, and the result of `a > b` is a `Bool`. Since `a > b` puts the bigger number first, the numbers are sorted in descending order.
-1. Python's `sort()` method takes a different kind of function: a "key" function that turns each element into the value to sort by. Thus, the Python code uses `key=lambda x: -x` to get the same order.
+1. In the first lambda, we write all the types. Since `a > b` puts the bigger number first, the numbers are sorted in descending order.
+1. In the second lambda, we leave them out. Mojo knows that `numbers` contains values of the type `Int`, so `a` and `b` are `Int`, and the result of `a < b` is a `Bool`.
+1. Python's `sort()` method takes a different kind of function: a "key" function that turns each element into the value to sort by. Thus, the Python code uses `key=lambda x: -x` to get the descending order.
+
+If there is only one argument, you can also drop the parentheses, e.g., `lambda x: x + 1`. Such a lambda looks exactly like Python's.
 
 You can also give the types of some arguments and leave out the others, e.g., `lambda (x: Int, y): x + y`, as long as the context tells Mojo the type of `y`.
 
@@ -1712,105 +1686,87 @@ error: lambda is not fully typed, add missing type annotations on arguments and 
                  ^
 ```
 
-The result type can still be inferred from the body, so `var double = lambda (x: Int): x * 2` is fine, and `double(21)` gives `42`. The same applies to a lambda that returns nothing: `lambda (x: Int): print(x)` has the result type `None`. Alternatively, you can give the variable a type, e.g., `var double: def(Int) thin -> Int = lambda x: x * 2`. The annotation is then the context, and Mojo takes the types of the lambda from it.
-
-::: warning Passing a lambda variable without a result type
-
-In Mojo v1.3.0, a lambda that is stored in a variable and has an inferred result type cannot yet be passed to an argument of a function type such as `def(Int) thin -> Int`. For example, with `var triple = lambda (x: Int): x * 3`, the call `apply_twice(triple, 3)` gives the error `TODO: function type conversions between closures not supported yet`. To work around it, write the result type, as in `lambda (x: Int) -> Int: x * 3`, or put the lambda directly in the call. If the type of the argument has no `thin`, as in the next section, the result type does not help a lambda like `triple`, which captures nothing. Put it directly in the call.
-
-:::
+The result type can still be inferred from the body, so `var double = lambda (x: Int): x * 2` is fine, and `double(21)` gives `42`. The same applies to a lambda that returns nothing: `lambda (x: Int): print(x)` has the result type `None`.
 
 ## Nested functions and closures
 
-Let's say we want to count how many numbers in a list are bigger than 10. Next week, we may want to count the even numbers, or the negative ones. Thus, we write a function `count_if()`, which takes a list and another function that says yes or no to each number.
-
-The limit `10` is stored in a variable of `main()`, and the function `is_big()` has to know it. In Python, you would define `is_big()` inside `main()`, and it could simply use the variable `limit`. Let's try it in Mojo:
+Let's sort a list of numbers by their distance from 10, so that the closest number comes first. The number `10` is stored in a variable of `main()`, and the function `closer()`, which compares two numbers, has to know it. In Python, you would define the function inside `main()`, and it could simply use the variable `target`. Let's try it in Mojo:
 
 ```mojo fails
 # src/basic/functions/capture_errors.mojo
 # This code will not compile
 def main():
-    var limit = 10
+    var numbers: List[Int] = [3, 14, 15, 9]
+    var target = 10
 
-    def is_big(x: Int) -> Bool:
-        return x > limit
+    def closer(a: Int, b: Int) -> Bool:
+        return abs(a - target) < abs(b - target)
 
-    print(is_big(14))
+    sort(numbers, closer)
+    print(numbers)
 ```
 
 ```console
-error: Could not infer capture convention of the captured value limit
-        return x > limit
-                   ^
+error: Could not infer capture convention of the captured value target
+        return abs(a - target) < abs(b - target)
+                       ^
 ```
 
-The function `is_big()` is a **nested function**, i.e., a function inside another function. It uses the variable `limit`, which belongs to `main()`. We say that it **captures** this variable. A function together with the variables that it captures is called a **closure**.
+The function `closer()` is a **nested function**, i.e., a function inside another function. It uses the variable `target`, which belongs to `main()`. We say that it **captures** this variable. A function together with the variables that it captures is called a **closure**.
 
-Now the error message makes sense. The "convention" is simply the modifier that you already know from arguments, i.e., `imm`, `mut`, or `var`. Mojo asks you: may `is_big()` only read `limit`, may it change it, or does it get its own copy? You may wonder why Python never asks you this. In Python, the nested function simply looks up the name when it runs. In Mojo, however, a variable is a vault with an owner, so the compiler has to know whether the function may look into this vault, change what is inside, or get a vault of its own. You write the answer in curly brackets after the arguments. Here, reading is enough, so we write `{imm limit}`:
+Now the error message makes sense. The "convention" is simply the modifier that you already know from arguments, i.e., `imm`, `mut`, or `var`. Mojo asks you: may `closer()` only read `target`, may it change it, or does it get its own copy? You may wonder why Python never asks you this. In Python, the nested function simply looks up the name when it runs. In Mojo, however, a variable is a vault with an owner, so the compiler has to know whether the function may look into this vault, change what is inside, or get a vault of its own. You write the answer in curly brackets after the arguments. Here, reading is enough, so we write `{imm target}`:
 
 ::: code-group
 
 ```mojo
-# src/basic/functions/count_if.mojo
-def count_if(numbers: List[Int], f: Some[def(Int) -> Bool]) -> Int:
-    var count = 0
-    for x in numbers:
-        if f(x):
-            count += 1
-    return count
-
-
+# src/basic/functions/sort_by_distance.mojo
 def main():
     var numbers: List[Int] = [3, 14, 15, 9]
-    var limit = 10
+    var target = 10
 
-    def is_big(x: Int) {imm limit} -> Bool:
-        return x > limit
+    def closer(a: Int, b: Int) {imm target} -> Bool:
+        return abs(a - target) < abs(b - target)
 
-    print(count_if(numbers, is_big))
-    print(count_if(numbers, lambda x: x > limit))
+    sort(numbers, closer)
+    print(numbers)
+    sort(numbers, lambda (a, b): abs(a - target) > abs(b - target))
+    print(numbers)
 ```
 
 ```output mojo
-2
-2
+[9, 14, 15, 3]
+[3, 15, 14, 9]
 ```
 
 ```python
-# src/basic/functions/count_if.py
-def count_if(numbers: list[int], f) -> int:
-    count = 0
-    for x in numbers:
-        if f(x):
-            count += 1
-    return count
-
-
+# src/basic/functions/sort_by_distance.py
 def main():
     numbers = [3, 14, 15, 9]
-    limit = 10
+    target = 10
 
-    def is_big(x: int) -> bool:
-        return x > limit
+    def distance(x: int) -> int:
+        return abs(x - target)
 
-    print(count_if(numbers, is_big))
-    print(count_if(numbers, lambda x: x > limit))
+    numbers.sort(key=distance)
+    print(numbers)
+    numbers.sort(key=lambda x: -abs(x - target))
+    print(numbers)
 
 
 main()
 ```
 
 ```output python
-2
-2
+[9, 14, 15, 3]
+[3, 15, 14, 9]
 ```
 
 :::
 
 It works! Let's look at the details:
 
-1. The type of the argument `f` is `Some[def(Int) -> Bool]`. You can read it as "some function that takes an `Int` and returns a `Bool`". It also accepts functions that capture variables, while the type with `thin` in the last section does not. Thus, if you pass such a function to `apply_twice()`, you get the same error again, and you have to change the type of `f`.
-1. In the last line, we pass a lambda that uses `limit`, too. A lambda does not need the curly brackets if it only reads the variable.
+1. We pass the function `closer` to `sort()` without parentheses, because we do not call it ourselves. This is the same as in Python.
+1. In the second call of `sort()`, we pass a lambda that uses `target`, too. A lambda does not need the curly brackets if it only reads the variable. This time, the farthest number comes first.
 1. In Python, you write nothing at all. The nested function can always read the variables around it.
 
 ---
@@ -1903,6 +1859,8 @@ Two things that you may know from Python are not possible in Mojo v1.3.0:
 - A function cannot simply return a nested function that captures variables, as Python decorators do.
 
 :::
+
+You can also write a function like `sort()` yourself, i.e., a function that takes another function. For this, you have to write down the type of a function, which needs a few more concepts. We will do it in Chapter [Functions as arguments](../advanced/function-arguments) of the advanced part.
 
 ## Exercises
 
@@ -2040,44 +1998,24 @@ It prints `40` and `30`. The function `buy()` reads the current price, so the fi
 
 :::
 
-::: tip Exercise: change all the numbers
+::: tip Exercise: short words first
 
-Write the body of the function `apply_to_all()`, which replaces each number `x` in the list by `f(x)`. Then use it with a lambda to take the discount off every price.
-
-```mojo norun nocheck
-def apply_to_all(mut numbers: List[Int], f: Some[def(Int) -> Int]):
-    ...
-
-
-def main():
-    var prices: List[Int] = [10, 20, 30]
-    var discount = 3
-    ...
-    print(prices)
-```
+Sort the list `["banana", "fig", "apple"]` by the length of the words, so that the shortest word comes first. Recall that Mojo has no `len()` for a string. Here, `byte_length()` is good enough.
 
 :::
 
 ::: details Answer
 
 ```mojo
-# src/basic/functions/apply_to_all_exercise.mojo
-def apply_to_all(mut numbers: List[Int], f: Some[def(Int) -> Int]):
-    for ref x in numbers:
-        x = f(x)
-
-
+# src/basic/functions/short_words_exercise.mojo
 def main():
-    var prices: List[Int] = [10, 20, 30]
-    var discount = 3
-    apply_to_all(prices, lambda x: x - discount)
-    print(prices)
+    var words: List[String] = ["banana", "fig", "apple"]
+    sort(words, lambda (a, b): a.byte_length() < b.byte_length())
+    print(words)
 ```
 
 ```output mojo
-[7, 17, 27]
+[fig, apple, banana]
 ```
-
-Did you remember `ref` in the loop (see Section [Iterate over a list](../basic/composite#iterate-over-a-list) of Chapter Data types - composite)? Without it, `x` is read-only. You can also write `for i in range(len(numbers)):` and `numbers[i] = f(numbers[i])`.
 
 :::

@@ -17,7 +17,6 @@ This chapter focuses on the following topics:
 - Implicit copy of values
 - Move (transfer) of values
 - Comparison between Mojo and Rust on value assignment
-- How to write your own copy constructor
 - Exercises
 
 ## Copy or reference (Python vs Mojo)
@@ -531,6 +530,8 @@ a and b have the same address: False
 
 `^` also has no effect when you pass a value to a function that only borrows it; see [Functions](../basic/functions#keyword-imm).
 
+You have now seen several messages of the compiler, and you will meet them again. If you want to look up such a message later, there is a table in Section [When the compiler stops you](../advanced/ownership#when-the-compiler-stops-you) of Chapter Ownership.
+
 ## Types and their behaviors
 
 Based on what we have learnt in the previous sections, a quick conclusion may
@@ -572,6 +573,8 @@ The topic of ownership will be further explained in Chapter [Ownership](../advan
 You may ask: is a list also copied when you pass it to a function? The answer is **no**. By default, a function in Mojo only borrows the value. It can read the list, but it neither copies nor changes it. Thus, you need neither `.copy()` nor `^` to pass a long list to a function. We will discuss this in Chapter [Functions](../basic/functions#keyword-imm).
 
 The same rules apply to an element of a list. If `m` is a `List[List[Int]]`, then `var row = m[0]` is an error. Write `var row = m[0].copy()` to get a row of your own, or `ref row = m[0]` to read and change the row inside `m`.
+
+The types that you write yourself follow the same rules. You will see how to make them copyable in Section [Copy and compare structs](../basic/structs#copy-and-compare-structs) of Chapter Structs.
 
 ## Copy or move value (Rust vs Mojo)
 
@@ -635,192 +638,6 @@ more predictable and easier to understand.
 
 The downside of Mojo's semantics is that you have to use an extra `^` sigil every
 time for move operations.
-
-:::
-
-## Copy constructor and the `copy()` method
-
-This section is about the copy behavior of your own types. If you have not read Chapter [Structs](./structs) yet, go directly to the [Exercises](#exercises) and come back later.
-
-We have seen that, for types like `Int` and `String`, `var b = a` and `var b = a.copy()` always give the same result. You may then think that they are two ways to write
-the same thing. This is not true. They call two different functions of a type:
-
-- `var b = a` calls the **copy constructor** of the type, which is written as
-  `__init__(out self, *, copy: Self)`.
-- `var b = a.copy()` calls the **`copy()` method** of the type, which is
-  written as `copy(self) -> Self`.
-
-If your type conforms to the trait `Copyable`, e.g., `struct Date(Copyable):`, and you do not write these two functions yourself, Mojo will create them for you. The copy constructor copies the value of each field of the object, one by one. The `copy()` method simply calls the copy constructor. This is why the two ways always give the same result for the built-in types.
-
-Whether such a copy is deep depends on the fields. If a field is a `List`, its own copy constructor is called, and it copies the elements to a new place on the heap. If a field is a pointer, only the address is copied, and both objects share the same data.
-
-You can also write these two functions yourself. If you do so, you have to make
-sure that they behave in the same way. Mojo does not check this for you. The
-following code shows what happens when they do not match.
-
-```mojo
-# src/basic/copy/copy_constructor_and_copy_method.mojo
-struct Money(ImplicitlyCopyable, Movable):
-    var amount: Int
-
-    def __init__(out self, amount: Int):
-        self.amount = amount
-
-    # This is the copy constructor. `var b = a` calls this function.
-    def __init__(out self, *, copy: Self):
-        print("The copy constructor is called.")
-        self.amount = copy.amount
-
-    # This is the `copy()` method. `var c = a.copy()` calls this function.
-    # We make it different on purpose: it adds 1 to the amount.
-    def copy(self) -> Self:
-        print("The copy() method is called.")
-        return Self(self.amount + 1)
-
-
-def main():
-    var a = Money(100)
-    var b = a
-    var c = a.copy()
-    print("a =", a.amount)
-    print("b =", b.amount)
-    print("c =", c.amount)
-```
-
-```output mojo
-The copy constructor is called.
-The copy() method is called.
-a = 100
-b = 100
-c = 101
-```
-
-The copy constructor copies the amount as it is, but the `copy()` method adds 1
-to the amount. Thus, `b` is 100 while `c` is 101. The compiler does not give
-you any warning. Such a bug is difficult to find.
-
-Of course, this "bug" can also be a feature, if you intend to have different
-behaviors for them.
-
-Which function Mojo actually calls follows a fallback chain. The table below
-summarizes it:
-
-| Syntax             | Mojo first looks for                    | If not defined, fall back to                           | If still not defined                    |
-| ------------------ | --------------------------------------- | ------------------------------------------------------ | --------------------------------------- |
-| `var b = a`        | `def __init__(out self, *, copy: Self)` | Auto field-by-field copy, if `ImplicitlyCopyable`      | Compilation error                       |
-| `var b = a.copy()` | `def copy(self) -> Self`                | `def __init__(out self, *, copy: Self)`, if `Copyable` | Auto field-by-field copy, if `Copyable` |
-
-Note that `var b = a` always requires the type to conform to the
-`ImplicitlyCopyable` trait. If a type is only `Copyable`, then `var b = a` does
-not compile, even if you write the copy constructor yourself. On the other
-hand, `var b = a.copy()` works whenever the `copy()` method exists, no matter
-which trait the type conforms to.
-
-::: details Can I make `var b = a` shallow and `var b = a.copy()` deep?
-
-Yes, you can. In Python, `b = a` binds a new name to the same object, while
-`copy.deepcopy(a)` creates a new object. You can build the same behavior in
-Mojo, but you have to put the data behind an `ArcPointer`.
-
-An `ArcPointer` is a pointer that counts how many variables are using the value
-it points to. When you copy an `ArcPointer`, this count increases by one, and
-no new value is created on the heap. When the last user is destroyed, the value
-is freed. This is why several variables can share the same list safely.
-
-```mojo
-# src/basic/copy/shallow_copy_and_deep_copy.mojo
-from std.memory import ArcPointer
-
-
-struct Buffer(ImplicitlyCopyable, Movable):
-    var data: ArcPointer[List[Int]]
-
-    def __init__(out self, var values: List[Int]):
-        self.data = ArcPointer(values^)
-
-    # Only this function is written by hand. It creates a new list.
-    def copy(self) -> Self:
-        return Self(self.data[].copy())
-
-
-def main():
-    var a = Buffer([1, 2, 3])
-    var b = a  # Shallow copy: `b` shares the list with `a`
-    var c = a.copy()  # Deep copy: `c` has its own list
-
-    b.data[][0] = 999
-    print("a[0] =", a.data[][0])
-    print("b[0] =", b.data[][0])
-    print("c[0] =", c.data[][0])
-```
-
-```output mojo
-a[0] = 999
-b[0] = 999
-c[0] = 1
-```
-
-`a` and `b` share the same list, so changing `b` also changes `a`. `c` has its
-own list, so changing `c` does not affect the other two.
-
-The following figure shows the three variables after `b.data[][0] = 999`. The `data` fields of `a` and `b` point to the same block on the heap, which holds the count of users and the list. (A second count, for weak pointers, is left out of the figure.) The list of `c` is in a block of its own, with a count of 1.
-
-```values
-title: `a` and `b` share one list, while `c` has its own
-
-[stack]
-a: Buffer
-  data {#ad}
-b: Buffer
-  data {#bd}
-c: Buffer
-  data {#cd}
-
-[heap]
-shared block {#shared}
-  count: 2 {rows=2} | List[Int] {cols=3}
-  pointer {#sp} | capacity: 3 | length: 3
-block of `c` {#own}
-  count: 1 {rows=2} | List[Int] {cols=3}
-  pointer {#op} | capacity: 3 | length: 3
-{#se}
-  999 {.hl} | 2 | 3
-{#oe}
-  1 | 2 | 3
-
-ad -> shared
-bd -> shared
-cd -> own
-sp -> se
-op -> oe
-```
-
-Note that only the `copy()` method is written by hand. The copy constructor is
-still created by Mojo, and it copies the `ArcPointer` field as it is. That is
-already the shallow copy we want.
-
-You have to use an `ArcPointer` here instead of an unsafe pointer. With an unsafe pointer, both `a` and `b` would free the same list when they are destroyed. Your program may crash, or silently compute wrong results (see Section [Copy a struct that owns its memory](../advanced/unsafe#copy-a-struct-that-owns-its-memory) of Chapter Unsafe Mojo).
-
-Finally, keep in mind that such a type behaves differently from all built-in
-types of Mojo, where `var b = a` and `var b = a.copy()` always give the same
-result. If you design your type in this way, write it down in the
-documentation of your type, so that users of your type are not surprised.
-
-:::
-
-::: tip Write the copy constructor only
-
-For your own types, the safest way is to write the copy constructor only, and
-let Mojo create the `copy()` method for you. In this way, `var b = a` and
-`var b = a.copy()` are always consistent.
-
-:::
-
-::: tip Move constructor
-
-There is also a **move constructor**, `__init__(out self, *, deinit move: Self)`, which is called by `var b = a^`. Note that the argument name must be `move`. If you do not write one, Mojo provides a default one that moves each field.
-
-Since **Mojo v1.0.0**, every struct you write is `Movable` by default, so you rarely have to think about this. If you want a type that must *not* be moved, say so with `not Movable` in its definition, e.g., `struct Lock(not Movable):`. Using `^` on such a value is then an error.
 
 :::
 

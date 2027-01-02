@@ -73,7 +73,7 @@ types in Python:
 | `UInt256`     | N.A.           | 256-bit unsigned integer. Range: 0 to 2^256-1.              |
 | `decimo.BInt` | `int`          | Arbitrary-precision. Binary (base 2^64) representation.     |
 
-Since **Mojo v1.0.0**, `Int` is not a type of its own any more: it is a name for `Scalar[DType.int]`, which is the same thing as `SIMD[DType.int, 1]`. You do not have to think about this most of the time, but it explains why the compiler sometimes talks about `SIMD` when you thought you were writing an `Int`. We come back to this in Section [Type of SIMD](../advanced/simd.md#type-of-simd) of Chapter [Data type - SIMD](../advanced/simd.md).
+Since **Mojo v1.0.0**, `Int` is not a type of its own any more: it is a name for `Scalar[DType.int]`, which is the same thing as `SIMD[DType.int, 1]`. A `SIMD` value holds one or several numbers of the same type, and the processor can compute them all at once. The brackets give the type of the numbers and how many there are, so `SIMD[DType.int, 1]` is a single integer. You do not have to think about this most of the time, but it explains why the compiler sometimes talks about `SIMD` when you thought you were writing an `Int`. We come back to this in Section [Type of SIMD](../advanced/simd.md#type-of-simd) of Chapter [Data type - SIMD](../advanced/simd.md).
 
 ::: background Why `Int` is not Python's `int`
 

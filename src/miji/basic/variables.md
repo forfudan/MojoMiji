@@ -1041,6 +1041,8 @@ str2 = Hello
 str1 and str2 have the same address: False
 ```
 
+Here, `Pointer(to=a)` gives us the address of `a`. Thus, `Pointer(to=a) == Pointer(to=b)` checks whether the two variables are at the same address, like `id(a) == id(b)` in Python. You do not need to know more about pointers now. We will discuss them in Chapter [References](../advanced/references#references-are-not-pointers).
+
 As you can see, even though `a` and `b` have the same value, they are stored in
 different memory locations. The same applies to `str1` and `str2`.
 

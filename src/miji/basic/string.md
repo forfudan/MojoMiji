@@ -16,11 +16,13 @@ This chapter will cover the following topics:
 
 - Nature of string
 - String construction
-- String, StringSpan, and StaticString
 - String printing and formatting
+- Template strings
 - String iteration
 - String length
 - String indexing and slicing
+- String literals and String
+- String, StringSpan, and StaticString
 - Internal representation of string
 - Exercises
 
@@ -104,409 +106,7 @@ Hello, Mojo v25.5!
 
 :::
 
-## String literals and String
-
-In Mojo, `StringLiteral` is a special type that stores the string (a sequence of
-letters or characters) that you write in your source code. A valid string
-literal is a sequence of characters enclosed in double quotes `"`, single quotes
-`'`, or triple quotes `"""` or `'''` (for multi-line strings). It is similar to
-Python's string literals. For example, `"I am a string literal"`,
-`'I am also a string literal'`, and `"""I am a multi-line string literal"""` are
-all valid string literals in Mojo. They are stored as `StringLiteral` instances,
-which are immutable and cannot be modified.
-
-During compilation, the Mojo compiler will also conduct some operations on
-string literals. For example, string literals in multiple lines that are wrapped
-in parentheses `()` will be concatenated into a single string literal. For
-example, the following code snippet:
-
-```mojo
-def main():
-    var s = (
-        "This is a string literal "
-        "that spans multiple lines."
-    )
-    print(s)
-```
-
-```output mojo
-This is a string literal that spans multiple lines.
-```
-
-When you run the code, the `StringLiteral` type will be automatically
-**materialized** into a `String` type. We will meet this word again in Chapter
-[Literals and type inference](../basic/literal#no-type-annotation): a literal lives inside the
-compiler, and materialization is the moment when it has to become a value that
-your program carries around at run time.
-
-Now, you may be worried about the cost (Great! You are thinking more like a
-Magician now). In Python, a `str` object is a real object on the heap, and you
-may reasonably assume that `var a = "Hello"` in Mojo does something similar:
-reserve some memory, copy the letters into it, and remember where they are. That
-would be a shame, because the letters are already sitting in your compiled
-program, and copying them again buys you nothing.
-
-I don't do that, says Mojo. When a string literal is materialized into a
-`String`, the `String` simply
-**remembers where, in the memory, the letters already are**. No memory is
-reserved and no letter is copied. The `String` only makes a copy of the letters
-when you modify it for the first time, because at that point it really does need
-a piece of memory of its own.
-
-So there are two things happening, and it is worth keeping them apart:
-
-1. `var a = "Hello"` gives you a `String`. This costs nothing more than a
-   `StaticString` would.
-1. `a += ", world!"` is the first modification, and this is where `a` finally
-   allocates its own memory and copies the letters into it.
-
-As a user, you do not need to worry about these details. Mojo does everything
-for you.
-
-:::: details Evidence: a `String` from a literal does not copy anything
-
-We can see this for ourselves by printing the address where the letters are
-stored. In the following code, `a` and `b` are two separate `String` variables,
-and `c` is a `StaticString`. All three are built from the same (long) string
-literal:
-
-::: code-group
-
-```mojo
-# src/basic/string/string_shares_literal_memory.mojo
-def main():
-    var a = "a long string literal that does not fit in 23 bytes"
-    var b = "a long string literal that does not fit in 23 bytes"
-    var c: StaticString = "a long string literal that does not fit in 23 bytes"
-
-    print("String       a points at:", String(a.unsafe_ptr()))
-    print("String       b points at:", String(b.unsafe_ptr()))
-    print("StaticString c points at:", String(c.unsafe_ptr()))
-    print()
-
-    a += "!"  # the first modification makes `a` allocate its own memory
-    print('after `a += "!"`:')
-    print("String       a points at:", String(a.unsafe_ptr()))
-    print("String       b points at:", String(b.unsafe_ptr()))
-```
-
-```output mojo
-String       a points at: 0x1310040e0
-String       b points at: 0x1310040e0
-StaticString c points at: 0x1310040e0
-
-after `a += "!"`:
-String       a points at: 0x108aa4008
-String       b points at: 0x1310040e0
-```
-
-:::
-
-The addresses will differ on your machine.
-
-Look at the first three lines. Two `String` variables and one `StaticString` all
-point at **exactly the same address**. Nothing was copied and nothing was
-allocated: all three of them are looking at the same letters inside the compiled
-program.
-
-Then look at what happens after `a += "!"`. The address of `a` jumps to a
-completely different region of memory, because `a` has finally allocated a piece
-of memory of its own and copied the letters into it. Meanwhile, `b` has not been
-touched, and still points into the compiled program.
-
-::::
-
-::: tip Why the literal in the example is so long
-
-You may wonder why we used such a long, clumsy string literal in the example
-above instead of something short like `"Hello"`.
-
-The reason is what happens after `a += "!"`. When a text is built or changed at runtime and is short enough, Mojo stores it **inside the `String` variable itself**, without using any separate memory at all. On a 64-bit machine, a `String` is 24 bytes big, and up to 23 bytes of text can live directly inside it. This is called the **small string optimization**, and we come back to it in Section [Where a String keeps its bytes](#where-a-string-keeps-its-bytes).
-
-Thus, if we added `"!"` to `"Hello"`, the new text would be stored in the variable `a` itself. Our example literal is 51 bytes long, so the new text does not fit into the variable, and you can see that `a` gets a piece of memory of its own.
-
-:::
-
-::: details String literals not materialized to String before Mojo v25.5
-
-Before Mojo v25.5, string literals are not automatically converted to `String`
-type at run time. If you **do not** explicitly declare a variable as a `String`
-type or use the `String()` constructor, Mojo compiler will keep the string
-literal as a `StringLiteral` instance and **will not** automatically materialize
-it into a `String` instance at run time. That is to say that the `str1`, `str2`,
-`str3` variables in the following code snippet are of different types:
-
-```mojo
-# This is only relevant for Mojo v25.4 and earlier.
-def main():
-    var str1 = "Hello"          # StringLiteral
-    var str2: String = "Hello"  # String
-    var str3 = String("Hello")  # String
-```
-
----
-
-Mojo does not automatically convert the `StringLiteral` type into the `String`
-type because it avoids creating a `String` instance that is dynamically
-allocated on the heap, and thus improves performance. The disadvantage is that
-you cannot modify the string literal, and you cannot apply some string methods
-on it, such as `format()`.
-
-The following code snippet illustrates the difference between `StringLiteral`
-and `String` in Mojo v25.4 and earlier. The first variable `s1` is a
-`StringLiteral` instance because we did not explicitly declare it as a `String`
-type. The second variable `s2` is a `String` instance because we used the
-`String()` constructor to wrap the string literal. Nevertheless, both `s1` and
-`s2` can be printed with the `print()` function. You can also get the address
-the location of the string literal or string in memory, as well as the address
-of the first letters of them.
-
-```mojo
-# src/basic/string/string_literal_vs_string.mojo
-# This is only relevant for Mojo v25.4 and earlier.
-def main():
-    var s1 = (
-        "I am of the string literal type with the type name `StringLiteral`"
-    )
-    var s2 = String("I am of the string type with the type name `String`")
-
-    var ptr1 = s1.unsafe_ptr()  # Unsafe pointer to the string literal
-    var ptr2 = s2._ptr_or_data  # Unsafe pointer to the string
-
-    print(s1)
-    print("My metadata is stored at the address", String(ImmPointer(to=s1)))
-    print("My first letter is stored at the address ", ptr1)
-    for i in range(66):
-        # Print each character of the string literal unsafely
-        print(chr(Int(ptr1[unsafe_offset=i])), end=" ")
-    print()
-    print("=" * 80)
-    print(s2)
-    print("My metadata is stored at the address", String(Pointer(to=s2)))
-    print("My first letter is stored at the address", ptr2)
-    for i in range(51):
-        # Print each character of the string unsafely
-        print(chr(Int(ptr2[unsafe_offset=i])), end=" ")
-```
-
-```output mojo
-I am of the string literal type with the type name `StringLiteral`
-My metadata is stored at the address 0x16f200408
-My first letter is stored at the address  0x3100040b0
-I   a m   o f   t h e   s t r i n g   l i t e r a l   t y p e   w i t h   t h e   t y p e   n a m e   ` S t r i n g L i t e r a l `
-================================================================================
-I am of the string type with the type name `String`
-My metadata is stored at the address 0x16f200390
-My first letter is stored at the address 0x310004030
-I   a m   o f   t h e   s t r i n g   t y p e   w i t h   t h e   t y p e   n a m e   ` S t r i n g `
-```
-
----
-
-Nevertheless, in Mojo v25.4 and earlier, you do not need to worry about the
-difference between `StringLiteral` and `String` if you just want to print some
-sentences. If you later want to use some string-specific methods, such as
-`format()`, you can simply wrap the string literal with the `String()`
-constructor to convert it to a `String` instance.
-
-Since Mojo v25.5, a variable such as `var s = "Hello"` is a `String`, so you rarely meet this distinction. You only see it when you call a method directly on a literal. For example, `"abc".replace("a", "b")` is an error, because `StringLiteral` does not have all the methods of `String`. In this case, put the literal in a variable first, or write `String("abc")`.
-
-:::
-
-## String, StringSpan, and StaticString
-
-If you read the Mojo standard library, or the error messages that the compiler
-gives you, you will sooner or later run into two more names: `StringSpan` and
-`StaticString`. In Python there is only `str`, so this may look like an
-unnecessary complication. It is not, and the idea behind it is something you
-already know from Python.
-
-Think about what happens in Python when you write `s[0:5]`. Python builds a
-brand-new `str` object and copies five characters into it. If you only wanted to
-_look_ at the first five characters, that copy was wasted work. Python accepts
-this cost because it makes the language simple, and most of the time you never
-notice.
-
-Mojo gives you the choice. Besides the `String` type that owns its characters,
-there is a second type that only **looks at** characters that somebody else
-owns:
-
-- A **`String`** owns its characters. It is responsible for them, it can modify
-  them, and it cleans them up when it is destroyed. This is the type you
-  get by default, and the type you should reach for most of the time.
-- A **`StringSpan`** owns nothing. It only remembers _where_ some characters are
-  and _how many_ of them there are. Creating one copies no text at all. Because
-  it owns nothing, it can never make the text longer or shorter, and it must not
-  outlive whatever it is looking at.
-- A **`StaticString`** is the special case of a `StringSpan` that looks at text
-  inside your compiled program, such as a string literal. Since your compiled
-  program is around for as long as your program runs, a `StaticString` is safe
-  to keep anywhere, and you never have to think about how long it lives.
-
-The following table summarizes the three types:
-
-| Type           | Owns the characters? | Can grow or shrink? | How long does the text live?     | Size on a 64-bit machine |
-| -------------- | -------------------- | ------------------- | -------------------------------- | ------------------------ |
-| `String`       | Yes                  | Yes                 | As long as the `String` variable | 24 bytes                 |
-| `StringSpan`   | No                   | No                  | As long as the text it looks at  | 16 bytes                 |
-| `StaticString` | No                   | No                  | The whole run of the program     | 16 bytes                 |
-
-The "can grow or shrink" column is the one that matters in practice. A `String` can be appended to with `+=`, because it is allowed to go and find itself a bigger piece of memory. A `StringSpan` cannot, because the memory belongs to somebody else. (A `StringSpan` is always read-only: since v1.2.0 there is no mutable string span. To change the text, change the `String` itself.)
-
-Let's see them side by side. Note the function `shout()`, which accepts a
-`StringSpan`, and yet we are able to pass a `String`, a `StringSpan`, a
-`StaticString`, and even a bare string literal into it:
-
-::: code-group
-
-```mojo
-# src/basic/string/string_and_string_span.mojo
-def shout(text: StringSpan) -> String:
-    return text.upper()
-
-def main():
-    var owned = String("hello")             # owns its characters
-    var view = StringSpan(owned)            # looks at `owned`, owns nothing
-    var constant: StaticString = "world"    # looks at the compiled program
-
-    print("owned    :", owned)
-    print("view     :", view)
-    print("constant :", constant)
-    print()
-
-    # All three can be passed to the same function.
-    print("shout(owned)    :", shout(owned))
-    print("shout(view)     :", shout(view))
-    print("shout(constant) :", shout(constant))
-    print("shout(\"literal\") :", shout("literal"))
-    print()
-
-    # A view does not copy: it points into the string it looks at.
-    print("owned.unsafe_ptr() =", String(owned.unsafe_ptr()))
-    print("view.unsafe_ptr()  =", String(view.unsafe_ptr()))
-```
-
-```output mojo
-owned    : hello
-view     : hello
-constant : world
-
-shout(owned)    : HELLO
-shout(view)     : HELLO
-shout(constant) : WORLD
-shout("literal") : LITERAL
-
-owned.unsafe_ptr() = 0x1721040c0
-view.unsafe_ptr()  = 0x1721040c0
-```
-
-:::
-
-Two things are worth noticing here.
-
-First, `shout()` accepts all four kinds of argument without any conversion on
-your side. This is why so many functions in the Mojo standard library take a
-`StringSpan` rather than a `String`: it is the most welcoming type you can ask
-for. If you write a function that only **reads** a string and never modifies or
-stores it, take a `StringSpan`, and your users will be able to pass whatever
-they happen to have.
-
-Second, the last two lines of the output print the same address. The view did not copy the five letters of `"hello"`:
-
-```values
-title: `view` looks at the text of `owned`, and `constant` looks at a literal in the program
-
-[stack]
-owned: String
-  pointer {#p} | length: 5
-view: StringSpan
-  pointer {#q} | length: 5
-constant: StaticString
-  pointer {#r} | length: 5
-
-[text]
-the text of `owned` {#hello}
-  h | e | l | l | o
-the literal `"world"` {#world}
-  w | o | r | l | d
-
-p -> hello
-q -> hello
-r -> world
-```
-
-### When should I use which?
-
-Here is a rule of thumb for a Pythonista who has just arrived in Mojo:
-
-1. For a variable that holds text, use `String`. Just write `var name = "Yuhao"`
-   and do not think about it.
-1. For a function argument that you only read, use `StringSpan`.
-1. For a constant that you want to keep somewhere for the whole program, such as
-   a field of a struct or a global setting, use `StaticString`.
-1. Only think about the difference when you have measured that it matters.
-   Mojo's `String` is designed so that the lazy choice is rarely the wrong
-   choice.
-
-### Views are cheap, and they stay cheap
-
-The nice thing about a view is that it stays a view. When you slice a
-`StringSpan`, or split it, you get more views, and no text is copied anywhere
-along the way:
-
-::: code-group
-
-```mojo
-def main():
-    var sentence: StaticString = "Mojo is a fast language"
-    var parts = sentence.split(" ")   # this is a List[StaticString]
-    print(parts[0])                   # Mojo
-```
-
-:::
-
-The `split()` method above returns five `StaticString` values, each of which
-points into the original literal. Compare this with Python, where
-`"Mojo is a fast language".split(" ")` builds five brand-new `str` objects and
-copies every letter into them.
-
-:::: details Evidence: `StringSlice` was renamed to `StringSpan` in Mojo v1.0.0
-
-If you read older code, older tutorials, or older versions of this Miji, you
-will see the name `StringSlice` instead of `StringSpan`. They are the same type: it was renamed in Mojo v1.0.0 so that it matches the other non-owning view types such as `Span`. The old name still works, because the standard library keeps it around as an alias. Since v1.3.0, the alias is deprecated, and using it gives the warning `'StringSlice' is deprecated, use 'StringSpan' instead`.
-
-```mojo
-# Mojo standard library (v1.2.0)
-# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/collections/string/string_span.mojo
-
-comptime StringSlice = StringSpan
-"""Provides a compatibility alias for `StringSpan`."""
-
-comptime StaticString = StringSpan[ImmStaticOrigin]
-"""An immutable static string span."""
-```
-
-The second line also tells us what a `StaticString` really is. It is not a
-separate type at all: it is a `StringSpan` whose text is known to live in a
-place that never goes away.
-
-::::
-
-::: info Where does `StringSpan` get its safety from?
-
-You may be wondering what stops you from creating a `StringSpan` that looks at a
-`String` which has already been destroyed. This is a real danger, and Mojo has a
-real answer for it, called an **origin**. Every `StringSpan` carries a note
-about which variable its text belongs to, and the compiler refuses to let the
-view outlive that variable.
-
-You do not need to know anything about origins to use `StringSpan` the way we
-used it above, because the compiler works them out for you. We come back to this
-topic in Section
-[Origins of string views](../advanced/lifetimes#origins-of-string-views) of
-Chapter [Lifetimes and origins](../advanced/lifetimes).
-
-:::
+A text in quotation marks is a **string literal**. As soon as you put it in a variable, it becomes a `String`, and this is all you need to know for now. If you are curious about the difference, see Section [String literals and String](#string-literals-and-string).
 
 ## String printing and formatting
 
@@ -773,10 +373,7 @@ you.
 
 When you write `for char in my_string:` in Python, you get one **code point**
 per step. When you write the same thing in Mojo, you get one
-**grapheme cluster** per step. We introduced these two words in Section
-[Grapheme clusters](#grapheme-clusters) below: a code point is one Unicode
-number, while a grapheme cluster is what a human being would point at on the
-screen and call "one character".
+**grapheme cluster** per step. A code point is one number of the Unicode standard, which gives a number to every letter and symbol. A grapheme cluster is what a human being would point at on the screen and call "one character". For example, the flag 🇨🇳 is one grapheme cluster, but it is made of two code points. This is enough for the rest of this chapter. If you want to know more, see Section [Grapheme clusters](#grapheme-clusters).
 
 Most of the time these two are the same thing, which is why you have never had
 to worry about it in Python. But they part ways as soon as accents or emojis
@@ -897,8 +494,7 @@ error: `len(String/StringSpan)` is not supported because Mojo strings are UTF-8 
           ^~~
 ```
 
-This is the "**be specific**" principle that we mentioned in the warning box of
-Section [Grapheme clusters](#grapheme-clusters). Mojo would rather refuse to
+Mojo wants you to **be specific**. It would rather refuse to
 answer than give you an answer to a question you did not mean to ask. So it
 offers you three methods, and you pick the one that matches your intention:
 
@@ -987,9 +583,7 @@ error: String does not support direct positional slicing like `s[a:b]` because M
 ```
 
 Instead of a bare number, you write a **keyword** inside the square brackets to
-say which unit you are counting in. Let's use the same string that we dissected
-in Section
-[Internal representation of String](#internal-representation-of-string):
+say which unit you are counting in. Let's use a string with Chinese characters, accents, an emoji, and a flag:
 
 ::: code-group
 
@@ -1035,11 +629,8 @@ Note the last row: slicing a range of grapheme clusters is currently only
 available on `StringSpan`, not on `String`. If you need it on a `String`, wrap
 it first with `StringSpan(s)[grapheme=i:j]`.
 
-Also note that all of these give you back a `StringSpan`, not a `String`. This
-is the design we discussed in Section
-[String, StringSpan, and StaticString](#string-stringspan-and-staticstring):
-slicing does not copy any letters, it just gives you a view into the string you
-already have. If you want to keep the result after the original string is gone,
+Also note that all of these give you back a `StringSpan`, not a `String`. A `StringSpan` is a view, like the `Span` that you get when you slice a list: slicing does not copy any letters, it just lets you look at a part of the string you
+already have (see Section [String, StringSpan, and StaticString](#string-stringspan-and-staticstring)). If you want to keep the result after the original string is gone,
 wrap it with `String()`.
 
 ::: warning No negative indices, and no silent clamping
@@ -1059,7 +650,331 @@ Many methods of Python's `str` work the same way in Mojo, such as `upper()`, `st
 
 The closest method to Python's `isspace()` is `is_ascii_whitespace()`, but it recognizes fewer whitespace characters. For example, for a non-breaking space, `"\u00a0"`, Python gives `True`, while Mojo gives `False`. The old name `isspace()` was removed in v1.3.0.
 
-Be careful with `find()` and `rfind()`. In Python, they return `-1` if the substring is not found. Since v1.3.0, Mojo returns an `Optional[Int]` instead, which holds either the position or nothing. A check such as `s.find(x) == -1` still compiles, but it is never true. Write `if case .some(i) = s.find(x):` instead, which we will see in Section [`if case` statement](../basic/matching#if-case-statement) of Chapter Pattern matching.
+Be careful with `find()` and `rfind()`. In Python, they return `-1` if the substring is not found. Since v1.3.0, Mojo returns an `Optional[Int]` instead, which holds either the position or nothing. A check such as `s.find(x) == -1` still compiles, but it is never true. Write `var i = s.find(x)`, then `if i:` and `i.value()`, as we did with `get()` in Chapter [Data types - dict, set, tuple](../basic/collections#a-missing-key). There is also a shorter form, `if case`, which we will see in Section [`find()` returns an Optional](../basic/matching#find-returns-an-optional) of Chapter Pattern matching.
+
+:::
+
+## String literals and String
+
+In Mojo, `StringLiteral` is a special type that stores the string (a sequence of
+letters or characters) that you write in your source code. A valid string
+literal is a sequence of characters enclosed in double quotes `"`, single quotes
+`'`, or triple quotes `"""` or `'''` (for multi-line strings). It is similar to
+Python's string literals. For example, `"I am a string literal"`,
+`'I am also a string literal'`, and `"""I am a multi-line string literal"""` are
+all valid string literals in Mojo. They are stored as `StringLiteral` instances,
+which are immutable and cannot be modified.
+
+During compilation, the Mojo compiler will also conduct some operations on
+string literals. For example, string literals in multiple lines that are wrapped
+in parentheses `()` will be concatenated into a single string literal. For
+example, the following code snippet:
+
+```mojo
+def main():
+    var s = (
+        "This is a string literal "
+        "that spans multiple lines."
+    )
+    print(s)
+```
+
+```output mojo
+This is a string literal that spans multiple lines.
+```
+
+When you run the code, the `StringLiteral` type will be automatically
+**materialized** into a `String` type. We will meet this word again in Chapter
+[Literals and type inference](../basic/literal#no-type-annotation): a literal lives inside the
+compiler, and materialization is the moment when it has to become a value that
+your program carries around at run time.
+
+Now, you may be worried about the cost (Great! You are thinking more like a
+Magician now). In Python, a `str` object is a real object on the heap, and you
+may reasonably assume that `var a = "Hello"` in Mojo does something similar:
+reserve some memory, copy the letters into it, and remember where they are. That
+would be a shame, because the letters are already sitting in your compiled
+program, and copying them again buys you nothing.
+
+I don't do that, says Mojo. When a string literal is materialized into a
+`String`, the `String` simply
+**remembers where, in the memory, the letters already are**. No memory is
+reserved and no letter is copied. The `String` only makes a copy of the letters
+when you modify it for the first time, because at that point it really does need
+a piece of memory of its own.
+
+So there are two things happening, and it is worth keeping them apart:
+
+1. `var a = "Hello"` gives you a `String`. This costs nothing more than a
+   `StaticString` would.
+1. `a += ", world!"` is the first modification, and this is where `a` finally
+   allocates its own memory and copies the letters into it.
+
+As a user, you do not need to worry about these details. Mojo does everything
+for you.
+
+:::: details Evidence: a `String` from a literal does not copy anything
+
+We can see this for ourselves by printing the address where the letters are
+stored. In the following code, `a` and `b` are two separate `String` variables,
+and `c` is a `StaticString`. All three are built from the same (long) string
+literal:
+
+::: code-group
+
+```mojo
+# src/basic/string/string_shares_literal_memory.mojo
+def main():
+    var a = "a long string literal that does not fit in 23 bytes"
+    var b = "a long string literal that does not fit in 23 bytes"
+    var c: StaticString = "a long string literal that does not fit in 23 bytes"
+
+    print("String       a points at:", String(a.unsafe_ptr()))
+    print("String       b points at:", String(b.unsafe_ptr()))
+    print("StaticString c points at:", String(c.unsafe_ptr()))
+    print()
+
+    a += "!"  # the first modification makes `a` allocate its own memory
+    print('after `a += "!"`:')
+    print("String       a points at:", String(a.unsafe_ptr()))
+    print("String       b points at:", String(b.unsafe_ptr()))
+```
+
+```output mojo
+String       a points at: 0x1310040e0
+String       b points at: 0x1310040e0
+StaticString c points at: 0x1310040e0
+
+after `a += "!"`:
+String       a points at: 0x108aa4008
+String       b points at: 0x1310040e0
+```
+
+:::
+
+The addresses will differ on your machine.
+
+Look at the first three lines. Two `String` variables and one `StaticString` all
+point at **exactly the same address**. Nothing was copied and nothing was
+allocated: all three of them are looking at the same letters inside the compiled
+program.
+
+Then look at what happens after `a += "!"`. The address of `a` jumps to a
+completely different region of memory, because `a` has finally allocated a piece
+of memory of its own and copied the letters into it. Meanwhile, `b` has not been
+touched, and still points into the compiled program.
+
+::::
+
+::: tip Why the literal in the example is so long
+
+You may wonder why we used such a long, clumsy string literal in the example
+above instead of something short like `"Hello"`.
+
+The reason is what happens after `a += "!"`. When a text is built or changed at runtime and is short enough, Mojo stores it **inside the `String` variable itself**, without using any separate memory at all. On a 64-bit machine, a `String` is 24 bytes big, and up to 23 bytes of text can live directly inside it. This is called the **small string optimization**, and we come back to it in Section [Where a String keeps its bytes](#where-a-string-keeps-its-bytes).
+
+Thus, if we added `"!"` to `"Hello"`, the new text would be stored in the variable `a` itself. Our example literal is 51 bytes long, so the new text does not fit into the variable, and you can see that `a` gets a piece of memory of its own.
+
+:::
+
+::: tip Methods on a string literal
+
+You can call most methods directly on a literal, but not all of them, because `StringLiteral` does not have all the methods of `String`. For example, `"abc".replace("a", "b")` is an error. In this case, put the literal in a variable first, or write `String("abc")`.
+
+:::
+
+## String, StringSpan, and StaticString
+
+If you read the Mojo standard library, or the error messages that the compiler
+gives you, you will sooner or later run into two more names: `StringSpan` and
+`StaticString`. In Python there is only `str`, so this may look like an
+unnecessary complication. It is not, and the idea behind it is something you
+already know from Python.
+
+Think about what happens in Python when you write `s[0:5]`. Python builds a
+brand-new `str` object and copies five characters into it. If you only wanted to
+_look_ at the first five characters, that copy was wasted work. Python accepts
+this cost because it makes the language simple, and most of the time you never
+notice.
+
+Mojo gives you the choice. Besides the `String` type that owns its characters,
+there is a second type that only **looks at** characters that somebody else
+owns:
+
+- A **`String`** owns its characters. It is responsible for them, it can modify
+  them, and it cleans them up when it is destroyed. This is the type you
+  get by default, and the type you should reach for most of the time.
+- A **`StringSpan`** owns nothing. It only remembers _where_ some characters are
+  and _how many_ of them there are. Creating one copies no text at all. Because
+  it owns nothing, it can never make the text longer or shorter, and it must not
+  outlive whatever it is looking at.
+- A **`StaticString`** is the special case of a `StringSpan` that looks at text
+  inside your compiled program, such as a string literal. Since your compiled
+  program is around for as long as your program runs, a `StaticString` is safe
+  to keep anywhere, and you never have to think about how long it lives.
+
+The following table summarizes the three types:
+
+| Type           | Owns the characters? | Can grow or shrink? | How long does the text live?     | Size on a 64-bit machine |
+| -------------- | -------------------- | ------------------- | -------------------------------- | ------------------------ |
+| `String`       | Yes                  | Yes                 | As long as the `String` variable | 24 bytes                 |
+| `StringSpan`   | No                   | No                  | As long as the text it looks at  | 16 bytes                 |
+| `StaticString` | No                   | No                  | The whole run of the program     | 16 bytes                 |
+
+The "can grow or shrink" column is the one that matters in practice. A `String` can be appended to with `+=`, because it is allowed to go and find itself a bigger piece of memory. A `StringSpan` cannot, because the memory belongs to somebody else. (A `StringSpan` is always read-only: since v1.2.0 there is no mutable string span. To change the text, change the `String` itself.)
+
+Let's see them side by side. Note the function `shout()`, which accepts a
+`StringSpan`, and yet we are able to pass a `String`, a `StringSpan`, a
+`StaticString`, and even a bare string literal into it:
+
+::: code-group
+
+```mojo
+# src/basic/string/string_and_string_span.mojo
+def shout(text: StringSpan) -> String:
+    return text.upper()
+
+def main():
+    var owned = String("hello")             # owns its characters
+    var view = StringSpan(owned)            # looks at `owned`, owns nothing
+    var constant: StaticString = "world"    # looks at the compiled program
+
+    print("owned    :", owned)
+    print("view     :", view)
+    print("constant :", constant)
+    print()
+
+    # All three can be passed to the same function.
+    print("shout(owned)    :", shout(owned))
+    print("shout(view)     :", shout(view))
+    print("shout(constant) :", shout(constant))
+    print("shout(\"literal\") :", shout("literal"))
+    print()
+
+    # A view does not copy: it points into the string it looks at.
+    print("owned.unsafe_ptr() =", String(owned.unsafe_ptr()))
+    print("view.unsafe_ptr()  =", String(view.unsafe_ptr()))
+```
+
+```output mojo
+owned    : hello
+view     : hello
+constant : world
+
+shout(owned)    : HELLO
+shout(view)     : HELLO
+shout(constant) : WORLD
+shout("literal") : LITERAL
+
+owned.unsafe_ptr() = 0x1721040c0
+view.unsafe_ptr()  = 0x1721040c0
+```
+
+:::
+
+Two things are worth noticing here.
+
+First, `shout()` accepts all four kinds of argument without any conversion on
+your side. This is why so many functions in the Mojo standard library take a
+`StringSpan` rather than a `String`: it is the most welcoming type you can ask
+for. If you write a function that only **reads** a string and never modifies or
+stores it, take a `StringSpan`, and your users will be able to pass whatever
+they happen to have.
+
+Second, the last two lines of the output print the same address. The view did not copy the five letters of `"hello"`:
+
+```values
+title: `view` looks at the text of `owned`, and `constant` looks at a literal in the program
+
+[stack]
+owned: String
+  pointer {#p} | length: 5
+view: StringSpan
+  pointer {#q} | length: 5
+constant: StaticString
+  pointer {#r} | length: 5
+
+[text]
+the text of `owned` {#hello}
+  h | e | l | l | o
+the literal `"world"` {#world}
+  w | o | r | l | d
+
+p -> hello
+q -> hello
+r -> world
+```
+
+### When should I use which?
+
+Here is a rule of thumb for a Pythonista who has just arrived in Mojo:
+
+1. For a variable that holds text, use `String`. Just write `var name = "Yuhao"`
+   and do not think about it.
+1. For a function argument that you only read, use `StringSpan`.
+1. For a constant that you want to keep somewhere for the whole program, such as
+   a field of a struct or a global setting, use `StaticString`.
+1. Only think about the difference when you have measured that it matters.
+   Mojo's `String` is designed so that the lazy choice is rarely the wrong
+   choice.
+
+### Views are cheap, and they stay cheap
+
+The nice thing about a view is that it stays a view. When you slice a
+`StringSpan`, or split it, you get more views, and no text is copied anywhere
+along the way:
+
+::: code-group
+
+```mojo
+def main():
+    var sentence: StaticString = "Mojo is a fast language"
+    var parts = sentence.split(" ")   # this is a List[StaticString]
+    print(parts[0])                   # Mojo
+```
+
+:::
+
+The `split()` method above returns five `StaticString` values, each of which
+points into the original literal. Compare this with Python, where
+`"Mojo is a fast language".split(" ")` builds five brand-new `str` objects and
+copies every letter into them.
+
+:::: details Evidence: `StringSlice` was renamed to `StringSpan` in Mojo v1.0.0
+
+If you read older code, older tutorials, or older versions of this Miji, you
+will see the name `StringSlice` instead of `StringSpan`. They are the same type: it was renamed in Mojo v1.0.0 so that it matches the other non-owning view types such as `Span`. The old name still works, because the standard library keeps it around as an alias. Since v1.3.0, the alias is deprecated, and using it gives the warning `'StringSlice' is deprecated, use 'StringSpan' instead`.
+
+```mojo
+# Mojo standard library (v1.2.0)
+# https://github.com/modular/modular/blob/main/Mojo/stdlib/std/collections/string/string_span.mojo
+
+comptime StringSlice = StringSpan
+"""Provides a compatibility alias for `StringSpan`."""
+
+comptime StaticString = StringSpan[ImmStaticOrigin]
+"""An immutable static string span."""
+```
+
+The second line also tells us what a `StaticString` really is. It is not a
+separate type at all: it is a `StringSpan` whose text is known to live in a
+place that never goes away.
+
+::::
+
+::: info Where does `StringSpan` get its safety from?
+
+You may be wondering what stops you from creating a `StringSpan` that looks at a
+`String` which has already been destroyed. This is a real danger, and Mojo has a
+real answer for it, called an **origin**. Every `StringSpan` carries a note
+about which variable its text belongs to, and the compiler refuses to let the
+view outlive that variable.
+
+You do not need to know anything about origins to use `StringSpan` the way we
+used it above, because the compiler works them out for you. We come back to this
+topic in Section
+[Origins of string views](../advanced/lifetimes#origins-of-string-views) of
+Chapter [Lifetimes and origins](../advanced/lifetimes).
 
 :::
 
@@ -1214,9 +1129,8 @@ The advantage of UTF-8 is obvious, the only technical question is
 computers, to quickly determine whether a byte is the start of a character or
 not. Here are the rules:
 
-- A valid UTF-8 character must starts with `0` (1-byte character), `110` (2-byte
-  character), `1110` (3-byte character), `11110` (4-byte character).
-- The non-first bytes of a string must be `10`.
+- The first byte of a valid UTF-8 character must start with `0` (1-byte character), `110` (2-byte character), `1110` (3-byte character), or `11110` (4-byte character).
+- All other bytes of the character must start with `10`.
 
 This means that not all slices of 1 bytes to 4 bytes are valid UTF-8 characters.
 For more about the encoding schema, you can refer to the
@@ -1262,8 +1176,7 @@ Unicode code point | 97 | 98 | 99
 In memory (binary) | 01100001 | 01100010 | 01100011
 ```
 
-Remember that, in the rules, "a valid UTF-8 character must starts with `0` for
-1-byte character". So Mojo can easily determine that each of these characters is
+Remember that, in the rules, the first byte of a 1-byte character must start with `0`. So Mojo can easily determine that each of these characters is
 a valid UTF-8 character, and they are stored as 1 byte each.
 
 While ASCII codes are always stored as one-byte with UTF-8 encoding, other
@@ -1273,10 +1186,7 @@ characters are usually stored as 3 bytes in the memory, even though it is
 
 For example, the string "你好shìjiè😀🇨🇳" means "hello world 😀🇨🇳" in Chinese (in
 [hànzì](https://en.wikipedia.org/wiki/Chinese_characters) and
-[pīnyīn](https://en.wikipedia.org/wiki/Pinyin) forms). It is display as 10
-characters in total: 2 Chinese characters, 6 Latin letters with or without
-signs, 1 Emoji, and 1 national flag (on some devices, this may not shown
-correctly but instead two letters).
+[pīnyīn](https://en.wikipedia.org/wiki/Pinyin) forms). It is displayed as 10 characters in total: 2 Chinese characters, 6 Latin letters with or without signs, 1 emoji, and 1 national flag (on some devices, the flag may not be shown correctly, and you see two letters instead).
 
 However, they require more than 10 bytes to be stored in the memory. Actually, it might be more complicated than you may have thought. Let's take a look at the internal representation of this string in Mojo. It takes 26 bytes, so we split it into two figures, one for "你好shìjiè" and one for "😀🇨🇳":
 
@@ -1396,14 +1306,11 @@ they are used in one of three different ways:
 | **Constant** | The text comes from a string literal                                  | Where the letters sit in your compiled program   | No                    |
 | **Owned**    | The text is built or changed at run time and is longer than 23 bytes  | Where the letters sit on the heap, plus capacity | Yes                   |
 
-The **inline** form is the one we met in Chapter
-[Structs](../basic/structs#memory-layout-of-struct): a short string simply lives
-inside the `String` variable, which is why a `String` field does not always mean
+The **inline** form is the one we met in the tip of Section [String literals and String](#string-literals-and-string): a short string simply lives inside the `String` variable, which is why a `String` field does not always mean
 a pointer to somewhere else. This is commonly known as the
 **small string optimization**.
 
-The **constant** form is the one we demonstrated at the beginning of this
-chapter, in Section [String literals and String](#string-literals-and-string): a
+The **constant** form is the one we demonstrated in Section [String literals and String](#string-literals-and-string): a
 `String` built from a literal just remembers where the letters already are.
 
 The **owned** form is the one that most closely matches what a Python `str` does. Note that Mojo only leaves the constant form when it has to, that is, when you change the string. This is why `var a = "Hello"` costs nothing, while `a += ", world!"` is where the real work happens: the letters are copied into the inline form, or, if the text is longer than 23 bytes, into a new block on the heap.

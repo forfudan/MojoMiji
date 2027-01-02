@@ -295,7 +295,7 @@ Let's teach our assistant to remember people's ages. We can store the ages in a 
 
 In Python, `dict.get()` returns either the value or `None`. This is very convenient. However, it is also a source of bugs. If you forget to check for `None`, your program may run well for months, and then one day stop with an error like `TypeError: '<' not supported between instances of 'NoneType' and 'int'`.
 
-In Mojo, a variable of the type `Int` is always an integer. It can never be `None`. For the situations where "nothing" is a valid answer, Mojo provides a dedicated type, `Optional`. An `Optional[Int]` is either an integer or nothing. You can think of it as the [blind box](../basic/errors#result-is-a-blind-box) in Chapter Error handling and raises, with one difference: that box contains either a value or an error, while this box contains either a value or nothing. The method `Dict.get()` returns such a box.
+In Mojo, a variable of the type `Int` is always an integer. It can never be `None`. For the situations where "nothing" is a valid answer, Mojo provides a dedicated type, `Optional`. An `Optional[Int]` is either an integer or nothing. You can think of it as the [blind box](../basic/errors#result-is-a-blind-box) in Chapter Error handling and raises, with one difference: that box contains either a value or an error, while this box contains either a value or nothing. The method `Dict.get()` returns such a box, as we saw in Chapter [Data types - dict, set, tuple](../basic/collections#a-missing-key).
 
 The following example shows how to create and use `Optional` values:
 

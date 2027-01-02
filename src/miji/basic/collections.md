@@ -165,11 +165,52 @@ We do not sell durians.
 
 In many cases, `get()` with a second argument is the simplest way. We will discuss `try` and `raises` in Chapter [Error handling and raises](../basic/errors).
 
-::: info `get()` with only one argument
+If you call `get()` with only one argument, Python returns `None` for a missing key. In Mojo, you get an `Optional`, which you can think of as a box that contains either a value or nothing. You look into the box with `if`, and you take the value out with `value()`:
 
-In Python, `prices.get("durian")` returns `None` if the key is missing. In Mojo, it returns an `Optional`, a box that contains either a value or nothing. We will open this box in Section [Optional values](../basic/matching#optional-values) of Chapter Pattern matching.
+::: code-group
+
+```mojo
+# src/basic/collections/dict_get_optional.mojo
+def main():
+    var prices: Dict[String, Int] = {"apple": 3, "water": 0}
+    for name in ["apple", "water", "durian"]:
+        var price = prices.get(name)
+        if price:
+            print(name, "costs", price.value())
+        else:
+            print("We do not sell", name)
+```
+
+```output mojo
+apple costs 3
+water costs 0
+We do not sell durian
+```
+
+```python
+# src/basic/collections/dict_get_optional.py
+def main():
+    prices = {"apple": 3, "water": 0}
+    for name in ["apple", "water", "durian"]:
+        price = prices.get(name)
+        if price is not None:
+            print(name, "costs", price)
+        else:
+            print("We do not sell", name)
+
+
+main()
+```
+
+```output python
+apple costs 3
+water costs 0
+We do not sell durian
+```
 
 :::
+
+Note that the water is free, but `if price:` is still true, because the box is not empty. Always look into the box first: if it is empty, `value()` stops the whole program. This is enough to work with `get()`. You will learn more about such boxes in Section [Optional values](../basic/matching#optional-values) of Chapter Pattern matching.
 
 ### Count words
 

@@ -557,13 +557,13 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '27 Data type - SIMD', link: '/advanced/simd',
+              text: '27 Structs - special methods', link: '/basic/iteration',
             },
             {
-              text: '28 Structs - iterators and with', link: '/basic/iteration',
+              text: '28 Parameterization', link: '/advanced/parameterization',
             },
             {
-              text: '29 Parameterization', link: '/advanced/parameterization',
+              text: '29 Data type - SIMD', link: '/advanced/simd',
             },
             {
               text: '30 Compile-time programming', link: '/advanced/comptime',
@@ -572,16 +572,19 @@ export default defineConfig({
               text: '31 Generic and traits', link: '/advanced/generic',
             },
             {
-              text: '32 Ownership', link: '/advanced/ownership',
+              text: '32 Functions as arguments', link: '/advanced/function-arguments',
             },
             {
-              text: '33 References and pointers', link: '/advanced/references',
+              text: '33 Ownership', link: '/advanced/ownership',
             },
             {
-              text: '34 Lifetimes and origins', link: '/advanced/lifetimes',
+              text: '34 References and pointers', link: '/advanced/references',
             },
             {
-              text: '35 Unsafe Mojo', link: '/advanced/unsafe',
+              text: '35 Lifetimes and origins', link: '/advanced/lifetimes',
+            },
+            {
+              text: '36 Unsafe Mojo', link: '/advanced/unsafe',
             },
           ]
         },
@@ -590,16 +593,16 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '36 Matrix library in Mojo', link: '/apply/matrix',
+              text: '37 Matrix library in Mojo', link: '/apply/matrix',
             },
             {
-              text: '37 Arbitrary-precision numbers', link: '/extend/decimo',
+              text: '38 Arbitrary-precision numbers', link: '/extend/decimo',
             },
             {
-              text: '38 Linear algebra', link: '/extend/linamo',
+              text: '39 Linear algebra', link: '/extend/linamo',
             },
             {
-              text: '39 Chinese calendar in Mojo', link: '/extend/chinese-calendar',
+              text: '40 Chinese calendar in Mojo', link: '/extend/chinese-calendar',
             },
             {
               text: 'Afterword', link: '/extend/afterword',
