@@ -1095,7 +1095,7 @@ Note that the starred name in Section [Starred names](#starred-names) is a bit s
 
 ::: info Why can `ref` modify the value here?
 
-In Chapter [Functions - `imm`, `mut`, and `var`](../basic/modifiers#two-notes-on-references), we saw in a box that a `ref` argument on its own is read-only, just like `imm`. This is because a function does not know where its argument comes from. A pattern, however, does know: the value is right there after the keyword `match`. In the example above, Mojo sees that `todo[1]` belongs to a mutable variable, so the `ref` name is also mutable. If you match a value that is not mutable, e.g., an `imm` argument, the `ref` name is read-only, too.
+In Chapter [Functions - mutability](../basic/modifiers#two-notes-on-references), we saw in a box that a `ref` argument on its own is read-only, just like `imm`. This is because a function does not know where its argument comes from. A pattern, however, does know: the value is right there after the keyword `match`. In the example above, Mojo sees that `todo[1]` belongs to a mutable variable, so the `ref` name is also mutable. If you match a value that is not mutable, e.g., an `imm` argument, the `ref` name is read-only, too.
 
 :::
 

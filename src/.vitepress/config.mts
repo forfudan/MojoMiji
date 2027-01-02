@@ -509,7 +509,7 @@ export default defineConfig({
               text: '14 Functions', link: '/basic/functions',
             },
             {
-              text: '15 Functions - imm, mut, and var', link: '/basic/modifiers',
+              text: '15 Functions - mutability', link: '/basic/modifiers',
             },
             {
               text: '16 Operators and assignment', link: '/basic/operators',

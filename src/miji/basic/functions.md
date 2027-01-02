@@ -553,7 +553,7 @@ def add_one(mut numbers: List[Int]):
         numbers[i] += 1
 ```
 
-There are three such keywords, `imm`, `mut`, and `var`. They are so important in Mojo that they get a chapter of their own, which comes directly after this one: [Functions - `imm`, `mut`, and `var`](../basic/modifiers).
+There are three such keywords, `imm`, `mut`, and `var`. They are so important in Mojo that they get a chapter of their own, which comes directly after this one: [Functions - mutability](../basic/modifiers).
 
 ## Function overloading
 

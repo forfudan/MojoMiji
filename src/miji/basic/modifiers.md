@@ -2,7 +2,7 @@
 description: "How a Mojo function treats its arguments, compared with Python: read-only arguments with imm, changes with mut, values of its own with var, and closures that capture variables."
 ---
 
-# Functions - `imm`, `mut`, and `var`
+# Functions - mutability
 
 In the last chapter, we wrote functions that look very similar to those in Python. We also saw that a function can only change your list if you write `mut`. Let's now look at this more closely. In Python, whether a function can change a variable of the caller depends on the type of the value, and you have to read the function or its documentation to be sure. In Mojo, you can see it in the first line of the function.
 

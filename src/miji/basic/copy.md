@@ -528,7 +528,7 @@ b = 1
 a and b have the same address: False
 ```
 
-`^` also has no effect when you pass a value to a function that only borrows it; see [Functions - `imm`, `mut`, and `var`](../basic/modifiers#keyword-imm).
+`^` also has no effect when you pass a value to a function that only borrows it; see [Functions - mutability](../basic/modifiers#keyword-imm).
 
 You have now seen several messages of the compiler, and you will meet them again. If you want to look up such a message later, there is a table in Section [When the compiler stops you](../advanced/ownership#when-the-compiler-stops-you) of Chapter Ownership.
 
@@ -570,7 +570,7 @@ The topic of ownership will be further explained in Chapter [Ownership](../advan
 
 ---
 
-You may ask: is a list also copied when you pass it to a function? The answer is **no**. By default, a function in Mojo only borrows the value. It can read the list, but it neither copies nor changes it. Thus, you need neither `.copy()` nor `^` to pass a long list to a function. We will discuss this in Chapter [Functions - `imm`, `mut`, and `var`](../basic/modifiers#keyword-imm).
+You may ask: is a list also copied when you pass it to a function? The answer is **no**. By default, a function in Mojo only borrows the value. It can read the list, but it neither copies nor changes it. Thus, you need neither `.copy()` nor `^` to pass a long list to a function. We will discuss this in Chapter [Functions - mutability](../basic/modifiers#keyword-imm).
 
 The same rules apply to an element of a list. If `m` is a `List[List[Int]]`, then `var row = m[0]` is an error. Write `var row = m[0].copy()` to get a row of your own, or `ref row = m[0]` to read and change the row inside `m`.
 

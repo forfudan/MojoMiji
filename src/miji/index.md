@@ -37,7 +37,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [12 Data type - string](./basic/string) (Similar to `str` in Python)
   - [13 Literals and type inference](./basic/literal)
   - [14 Functions](./basic/functions)
-  - [15 Functions - `imm`, `mut`, and `var`](./basic/modifiers) (May a function change your variable?)
+  - [15 Functions - mutability](./basic/modifiers) (May a function change your variable?)
   - [16 Operators and assignment expressions](./basic/operators)
   - [17 Control flows](./basic/control) (Loops and conditionals)
   - [18 Error handling and raises](./basic/errors) (Exceptions in Python)
