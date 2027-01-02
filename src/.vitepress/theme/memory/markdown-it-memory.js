@@ -4,9 +4,8 @@
 // and arrows by <MemoryLayout> (MemoryLayout.vue). This plugin parses the block
 // at build time (parse.js) and replaces the fence with the component; the
 // layout is computed in layout.js. A mistake in a block stops the build with
-// the file and the line. A block with the language `values` is a simpler kind
-// of figure, with no addresses; it is described further down, and is read by
-// values-parse.js and placed by values-layout.js.
+// the file and the line. The languages `values`, `match` and `flow` are for
+// other kinds of figure, which are described further down.
 //
 // How to write a figure
 // ---------------------
@@ -113,19 +112,86 @@
 // the top section, arrows within one value, and values that are placed by
 // hand. Like a memory figure, it cannot be put in a `::: code-group`.
 //
+// How to write a match figure
+// ---------------------------
+//
+// A match figure shows a value as a row of cells, and below it the patterns,
+// also as rows of cells, in the order in which they are tried. It can also
+// show other things that line up with cells, such as slices.
+//
+//   ```match
+//   title: `respond("add 3 4")`: the first pattern that fits is used
+//
+//   the value            | "add"        | "3"             | "4"
+//   case []              |                                  => no: no cells
+//   case ["greet", name] | "greet" {.no} | name {.name}     => no: two cells
+//   case ["add", a, b]   | "add" | a = "3" {.name} | b = "4" {.name} => yes: match
+//   case _               | anything {cols=3 .name}          => skip: not tried
+//   ```
+//
+// - `title: ...` is the caption under the figure (optional).
+// - `label | cell | cell ...` is a row. The first row is the value: its label
+//   is bold, and dotted guides go down from the edges of its cells. Write
+//   `guides: no` at the top for a figure without a value.
+// - `=> yes: text`, `=> no: text` or `=> skip: text` at the end of a row is
+//   its result: a check mark, a cross, or a row that was not tried.
+// - Options go in braces at the end of a cell: `cols=N`, `.name` (a dashed
+//   cell, for a name that takes any value), `.any` (a faint cell, for a place
+//   that is not compared), `.yes` and `.no` (the color of this cell only). In
+//   a row that matches, the cells are green by themselves.
+// - A cell without text and options is a gap. A row with no cells is drawn as
+//   an empty pattern. Write `\|` for a bar.
+// - `name | title | urgent` as the first row is a row of names above the cells.
+// - An indented line under a row is a small second line under its label. An
+//   indented line that starts with `|` is a row without a label.
+// - `---` starts a new group of rows with its own columns.
+//
+// How to write a flow figure
+// --------------------------
+//
+// A flow figure shows which part of a program runs after which.
+//
+//   ```flow
+//   title: what runs when there is an error, and when there is none
+//
+//   `try` {#try}
+//     call `divide()`
+//   `except` {#except .no} | `else` {#else .yes}
+//     handle the error     | use the value
+//
+//   try -> except {.no} : an error
+//   try -> else {.yes} : no error
+//   ```
+//
+// - A line at column 0 is a layer of boxes, from left to right, split with
+//   `|`. Layers go from top to bottom. An empty place between two bars is a
+//   gap. Options in braces: `#id`, `.yes` (green), `.no` (red), `.any` (faint).
+//   Without `#id`, the id is the first name in the box.
+// - The indented lines under a layer are more lines of text in its boxes.
+// - `from -> to : text` draws an arrow with a label. It can take `{.yes}`,
+//   `{.no}` or `{.any}` before the colon. Arrows go to the next layer, to the
+//   next box of the same layer, or along the side of the figure: down on the
+//   left to a later layer, up on the right to an earlier one.
+//
 // This must be the first `md.use` in config.mts: the Miji's "miji-code-group"
 // rule wraps every fence in a code group, and this rule has to take the
-// memory and values fences away before that.
+// figure fences away before that.
 import fs from "node:fs"
 import { parseMemory } from "./parse.js"
 import { layout } from "./layout.js"
 import { parseValues } from "./values-parse.js"
 import { layoutValues } from "./values-layout.js"
+import { parseMatch } from "./match-parse.js"
+import { layoutMatch } from "./match-layout.js"
+import { parseFlow } from "./flow-parse.js"
+import { layoutFlow } from "./flow-layout.js"
 
-// The two languages, each with its parser and its layout.
+// The languages, each with its parser and its layout.
 const kinds = {
   memory: { parse: parseMemory, layout },
   values: { parse: parseValues, layout: layoutValues },
+  match: { parse: parseMatch, layout: layoutMatch },
+  flow: { parse: parseFlow, layout: layoutFlow },
 }
 
 const escapeAttr = (s) =>

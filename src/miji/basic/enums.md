@@ -7,7 +7,26 @@ description: "Enums and unions in Mojo, compared with Python's Enum: how to defi
 > If names are not correct, words do not follow; if words do not follow, nothing can be done.  
 > -- *Lun-Yu (The Analects)*
 
-In Chapter [Pattern matching](../basic/matching#enums-and-unions), we met two new kinds of types that Mojo added in v1.3.0. An **enum** is a type whose value is one of a fixed set of named cases, e.g., a weekday is Monday, Tuesday, ..., or Sunday. A **union** is also a type whose value is one of a fixed set of cases, but each case can carry its own data, called the **payload**, e.g., a shape is a circle with a radius, or a rectangle with a width and a height. There, we used them to take drink orders. In this chapter, we will look at them as types: how to define them, how to give them methods and traits, how to make them generic, and how they are stored in memory.
+In Chapter [Pattern matching](../basic/matching#enums-and-unions), we met two new kinds of types that Mojo added in v1.3.0. An **enum** is a type whose value is one of a fixed set of named cases, e.g., a weekday is Monday, Tuesday, ..., or Sunday. A **union** is also a type whose value is one of a fixed set of cases, but each case can carry its own data, called the **payload**, e.g., a shape is a circle with a radius, or a rectangle with a width and a height. There, we used them to take drink orders. The following figure compares them with the struct `Task` of that chapter. What a value holds is marked in green:
+
+```match
+title: a struct holds all of its fields, while an enum or a union holds one of its cases
+guides: no
+
+struct Task      | title {.yes} | urgent {.yes} | done {.yes}
+  all the fields
+---
+enum Weekday     | monday {.any} | tuesday {.any} | ... {.any} | friday {.yes} | saturday {.any} | sunday {.any}
+  one of the names
+---
+union Shape      | point {.any}
+  one of the cases,
+  with its payload
+                 | circle {.yes} | Float64 {.yes}
+                 | rect {.any}   | Float64 {.any} | Float64 {.any}
+```
+
+In this chapter, we will look at enums and unions as types: how to define them, how to give them methods and traits, how to make them generic, and how they are stored in memory.
 
 Python has `enum.Enum` for the first kind of types, so you will find the first part of this chapter familiar. However, Python has nothing built in for the second kind. The usual way is to write one class for each case and to check the class at runtime with `isinstance()` or a class pattern. If you have used Rust, you know both kinds under one keyword, `enum`. Mojo splits them into two declarations: `enum` for cases without data, and `union` for cases with data.
 
@@ -339,6 +358,17 @@ In this example,
 1. In `area()`, the pattern `.rect(w, h)` matches the case `rect` and binds the two values of the payload to `w` and `h`. A case without a payload still needs its parentheses in the pattern, i.e., `.point()`.
 1. `==` compares two shapes, which are equal when they are the same case and their payloads are equal. Thus, a 2-by-3 rectangle is not equal to a 3-by-2 rectangle.
 
+The following figure shows how the `match` statement in `area()` finds the case of a circle and takes out its radius:
+
+```match
+title: `area()` of the shape `.circle(1.0)`
+
+self              | circle        | 1.0
+case .point()     | point {.no}                                    => no: other case
+case .circle(r)   | circle        | r = 1.0 {.name}                => yes: match
+case .rect(w, h)  | rect          | w {.name}       | h {.name}    => skip: not tried
+```
+
 In Python, we need one class for each case, and the type `Point | Circle | Rect` to group them. A Python list can hold anything, so this type is only a hint for the reader and for a type checker. In Mojo, on the other hand, `Shape` is one real type, and the list can only hold shapes.
 
 Since every `Shape` has the same size, whatever its case, the list keeps the three shapes next to each other on the heap, each with its payload and its tag. The following figure shows `shapes`, and Section [Layout of a union](#layout-of-a-union) shows the bytes. A Python list, on the other hand, holds pointers to three separate objects.
@@ -552,6 +582,17 @@ warning: 'match' is not exhaustive; missing case for 'high'
 error: return expected at end of function with results
 def describe(level: Level) -> String:
     ^
+```
+
+The following figure puts the cases of the `match` statement under the values of the enum. Nothing covers `high`:
+
+```match
+title: a `match` is exhaustive when its cases cover every value
+
+Level          | low        | medium        | high
+case .low      | low {.yes}
+case .medium   |            | medium {.yes}
+(no case)      |            |               | high {.no}   => no: missing
 ```
 
 This check is the main reason to use an enum instead of integers or strings. Imagine that we add a fourth level, `critical`, half a year later. Every `match` statement that does not handle the new case will give a warning, and we can fix them one by one. Python, on the other hand, does not check this when it runs your code. A type checker warns you by default only in some situations, e.g., if the function is declared to return a `str` and a missing case would return nothing. To check every `match`, you have to turn on an option, e.g., `exhaustive-match` in mypy or `reportMatchNotExhaustive` in Pyright.

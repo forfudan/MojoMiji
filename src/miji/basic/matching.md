@@ -108,15 +108,26 @@ I don't understand your command.
 
 :::
 
-The Mojo code and the Python code are almost the same. Let's go through the patterns one by one:
+The Mojo code and the Python code are almost the same. Mojo tries the patterns one by one, from top to bottom, and takes the first one that fits. The following figure shows what happens to the command `add 3 4`. A cell with a solid border must be equal to the word above it, while a cell with a dashed border is a name, which takes any word:
+
+```match
+title: `respond("add 3 4")` tries the patterns from top to bottom
+
+command.split()          | "add"                  | "3"              | "4"
+case []                  |                                                                 => no: no words
+case ["hi" \| "hello"]   | "hi" or "hello" {.no}                                          => no: one word
+case ["greet", name]     | "greet" {.no}          | name {.name}                          => no: two words
+case ["add", a, b]       | "add"                  | a = "3" {.name}  | b = "4" {.name}    => yes: match
+case _                   | anything {cols=3 .name}                                        => skip: not tried
+```
+
+Let's go through the patterns:
 
 1. `[]` matches an empty list, i.e., the user typed nothing.
-1. `["hi" | "hello" as greeting]` matches a list of exactly one word, which is either `"hi"` or `"hello"`. The keyword `as` gives the whole `"hi" | "hello"` part a name, so `greeting` holds the word that the user actually typed.
-1. `["greet", name]` matches a list of exactly two words, where the first word is `"greet"`. The second word can be anything, and it is bound to the name `name`.
-1. `["add", a, b]` matches a list of exactly three words, where the first word is `"add"`. The function `Int()` converts a word into an integer. Since it raises an error if the word is not a number, `respond()` is marked with `raises` (see Chapter [Error handling and raises](../basic/errors)).
+1. `["hi" | "hello" as greeting]` matches one word, which is either `"hi"` or `"hello"`. The keyword `as` gives the whole `"hi" | "hello"` part a name, so `greeting` holds the word that the user actually typed.
+1. `["greet", name]` matches two words, where the first word is `"greet"`. The second word is bound to the name `name`.
+1. `["add", a, b]` matches three words, where the first word is `"add"`. The function `Int()` converts a word into an integer. Since it raises an error if the word is not a number, `respond()` is marked with `raises` (see Chapter [Error handling and raises](../basic/errors)).
 1. `_` matches anything else. For example, `add 1 2 3` has four words, so it does not match `["add", a, b]`, and it ends up here.
-
-Note that the pattern `["add", a, b]` looks exactly like the code that builds a list of three items. But here, it is used to take a list of three items apart.
 
 ::: warning `case _` is needed for list patterns
 
@@ -185,7 +196,17 @@ The sum is 0.
 
 :::
 
-The pattern `["add", *numbers]` matches any list whose first word is `"add"`. For the command `add 1 2 3 4`, `numbers` holds the four words after `"add"`. For the command `add`, `numbers` holds nothing, and thus the sum is 0. A pattern can contain at most one starred name, but it can be at any position. For example, `[first, *middle, last]` is also a valid pattern.
+The pattern `["add", *numbers]` matches any list whose first word is `"add"`. The following figure compares it with the pattern `["add", a, b]` of the previous section:
+
+```match
+title: `*numbers` takes all the words that are left
+
+command.split()          | "add"        | "1"          | "2"        | "3" | "4"
+case ["add", a, b]       | "add" {.yes} | a {.name}    | b {.name}               => no: three words
+case ["add", *numbers]   | "add"        | *numbers {cols=4 .name}                => yes: match
+```
+
+For the command `add`, `numbers` holds nothing, and thus the sum is 0. A pattern can contain at most one starred name, but it can be at any position. For example, `[first, *middle, last]` is also a valid pattern.
 
 ---
 
@@ -959,14 +980,25 @@ Done: pay rent
 
 :::
 
+The following figure shows how the third task goes through the patterns. Only the fields that a pattern names are compared:
+
+```match
+title: `describe()` with the task "write a chapter"
+
+name                                  | title                 | urgent      | done
+task                                  | "write a chapter"     | True        | False
+case Task(done=True)                  | any {.any}            | any {.any}  | True {.no}   => no: not done
+case Task(title="feed the cat")       | "feed the cat" {.no}  | any {.any}  | any {.any}   => no: other title
+case Task(title=title, urgent=True)   | title {.name}         | True        | any {.any}   => yes: match
+case Task(title=title)                | title {.name}         | any {.any}  | any {.any}   => skip: not tried
+```
+
 In the function `describe()`,
 
-1. `Task(done=True)` matches any task that is done, no matter what its title is.
+1. `Task(done=True)` matches any task that is done.
 1. `Task(title="feed the cat")` matches a task with this particular title.
 1. `Task(title=title, urgent=True)` checks one field and binds another. You can read `title=title` from left to right: the field `title` is bound to a new name, which also happens to be `title`. You can also write `Task(title=t, urgent=True)` and then use `t` in the block.
 1. `Task(title=title)` binds the title of any other task. Since it does not check any value, it matches all tasks, and thus `describe()` does not need a `case _` at the end.
-
-Again, the pattern `Task(title=title, urgent=True)` looks like the code that builds a task, e.g., `Task("write a chapter", urgent=True)`. But here, it takes a task apart.
 
 ::: warning Struct patterns - Mojo vs Python
 

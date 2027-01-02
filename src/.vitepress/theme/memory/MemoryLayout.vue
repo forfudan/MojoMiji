@@ -5,20 +5,28 @@
 //   <MemoryLayout :spec="{ blocks: [...], arrows: [...] }" />
 // With kind="values" it draws a parsed ```values block instead: values as
 // boxes of fields, placed by values-layout.js, and the pointers between them.
+// With kind="match" it draws a parsed ```match block: a value and the patterns
+// that are tried on it, as rows of cells, placed by match-layout.js.
+// With kind="flow" it draws a parsed ```flow block: boxes in layers, with
+// arrows for the order in which they run, placed by flow-layout.js.
 // The layout is worked out here, during server rendering, so the SVG is in the
 // HTML and the page does not move when the script loads.
 import { computed } from "vue"
 import { layout } from "./layout.js"
 import { layoutValues } from "./values-layout.js"
+import { layoutMatch } from "./match-layout.js"
+import { layoutFlow } from "./flow-layout.js"
+
+const layouts = { memory: layout, values: layoutValues, match: layoutMatch, flow: layoutFlow }
 
 const props = defineProps({
   spec: { type: [Object, String], required: true },
-  kind: { type: String, default: "memory", validator: (k) => k === "memory" || k === "values" },
+  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow"].includes(k) },
 })
 
 const scene = computed(() => {
   const spec = typeof props.spec === "string" ? JSON.parse(props.spec) : props.spec
-  return props.kind === "values" ? layoutValues(spec) : layout(spec)
+  return layouts[props.kind](spec)
 })
 
 // On a narrow screen the SVG shrinks with the column, but not below three
@@ -180,5 +188,86 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
 .memory-layout .ml-dot.vl-moved,
 .memory-layout .ml-head.vl-moved {
   opacity: 0.6;
+}
+/* Only in match diagrams. Green is a match, red is not, grey was not tried;
+   the results say the same in words. */
+.memory-layout .mt-cell {
+  fill: var(--vp-c-bg);
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1;
+}
+.memory-layout .mt-under {
+  fill: var(--vp-c-bg);
+}
+.memory-layout .mt-cell.mt-value {
+  stroke: var(--vp-c-text-1);
+  stroke-width: 1.5;
+}
+.memory-layout .mt-cell.mt-yes {
+  fill: var(--vp-c-green-soft);
+  stroke: var(--vp-c-green-1);
+  stroke-width: 1.5;
+}
+.memory-layout .mt-cell.mt-no {
+  fill: var(--vp-c-red-soft);
+  stroke: var(--vp-c-red-1);
+}
+.memory-layout .mt-cell.mt-any {
+  stroke: var(--vp-c-divider);
+}
+.memory-layout .mt-cell.mt-dashed {
+  stroke-dasharray: 5 3;
+}
+.memory-layout text.mt-skip,
+.memory-layout text.mt-any {
+  fill: var(--vp-c-text-3);
+}
+.memory-layout .mt-text.mt-yes,
+.memory-layout .mt-result.mt-yes {
+  fill: var(--vp-c-green-1);
+  font-weight: 700;
+}
+.memory-layout .mt-text.mt-no,
+.memory-layout .mt-result.mt-no {
+  fill: var(--vp-c-red-1);
+}
+.memory-layout .mt-result,
+.memory-layout .mt-note {
+  font-family: var(--vp-font-family-base);
+  font-size: 12px;
+}
+.memory-layout .mt-note {
+  fill: var(--vp-c-text-2);
+}
+.memory-layout .mt-guide {
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1;
+  stroke-dasharray: 1 4;
+}
+/* Only in flow diagrams. */
+.memory-layout .fl-note {
+  font-family: var(--vp-font-family-base);
+  font-size: 12px;
+  fill: var(--vp-c-text-2);
+}
+.memory-layout .ml-arrow.fl-yes {
+  stroke: var(--vp-c-green-1);
+}
+.memory-layout .ml-head.fl-yes,
+.memory-layout .fl-note.fl-yes {
+  fill: var(--vp-c-green-1);
+}
+.memory-layout .ml-arrow.fl-no {
+  stroke: var(--vp-c-red-1);
+}
+.memory-layout .ml-head.fl-no,
+.memory-layout .fl-note.fl-no {
+  fill: var(--vp-c-red-1);
+}
+.memory-layout .ml-arrow.fl-any {
+  stroke: var(--vp-c-text-3);
+}
+.memory-layout .ml-head.fl-any {
+  fill: var(--vp-c-text-3);
 }
 </style>

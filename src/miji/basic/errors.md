@@ -313,38 +313,36 @@ similar to Python, which goes as follows:
   executed, regardless of whether an error is raised or not. It is often used
   for cleanup operations, such as closing files or releasing resources.
 
-The complete syntax and the logic can be visualized as follows:
+The complete syntax is as follows:
 
-```sh [mojo]
+```mojo norun nocheck
 try:
-    # block of code that may raise an error
-    # the error is either raised by the function 
-    # or by the `raise` keyword
-    <statements>
-    <call a function that may raise an error>
-    #
-    # If AN ERROR is raised,
-    # the following statements will not be executed
-    # the code will jump to the `except` block    ────────────────┐
-    #                                                             │
-    # If NO ERROR is raised,                                      │
-    # the following statements will be executed                   │
-    <statements>  #                                               │
-    # The code will jump to the `else` block    ──────────────┐   │
-except variable_name:  #                                      │   │
-    # block of code that handles the error                    │   │
-    # that is raised in the `try` block                       │   │
-    <statements>  # ←─────────────────────────────────────────┼───┘
-    # The code will jump to the `finally` block    ───────┐   │
-else:  # Optional                                         │   │
-    # block of code that is executed when                 │   │
-    # no error is raised in the `try` block               │   │
-    <statements>  # ←─────────────────────────────────────┼───┘
-    # The code will jump to the `finally` block    ───┐   │
-finally:  # Optional                                  │   │
-    # block of code that is always executed           │   │
-    # regardless of whether an error is raised or not │   │
-    <statements>  # ←─────────────────────────────────┴───┘
+    <statements that may raise an error>
+except variable_name:
+    <statements that handle the error>
+else:  # Optional
+    <statements that run when there is no error>
+finally:  # Optional
+    <statements that always run>
+```
+
+The following figure shows the order in which the blocks run:
+
+```flow
+title: with an error, the program takes the red way, and without one, the green way
+
+`try` {#try}
+  run the statements one by one
+`except` {#except .no}        | `else` {#else .yes}
+  skip the rest of `try`,     | all of `try` has run,
+  then handle the error       | then go on with the value
+`finally` {#finally}
+  always runs
+
+try -> except {.no} : an error
+try -> else {.yes} : no error
+except -> finally {.no}
+else -> finally {.yes}
 ```
 
 Let's see a concrete example of how to use the `try`-`except`-`else`-`finally`
