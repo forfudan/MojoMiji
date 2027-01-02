@@ -5,7 +5,19 @@ description: "A first project in Mojo for Python users: write the board game wei
 
 # Weiqi in Mojo
 
-Congratulations! You have finished the basic part, and you already know enough Mojo to write a real program. In this chapter, we will write a game: weiqi, <ruby>圍<rt>wéi</rt>棋<rt>qí</rt></ruby>, which is better known in the West as Go, after its Japanese name. Two players sit in front of one computer, and the program draws the board in the terminal, takes the captured stones off, and refuses the moves that are not allowed.
+> Chess Qiu is the best chess-player in all the kingdom. Suppose that he is teaching two men to play. The one gives to the subject his whole mind and bends to it all his will, doing nothing but listening to Chess Qiu. The other, although he seems to be listening to him, has his whole mind running on a swan which he thinks is approaching, and wishes to bend his bow, adjust the string to the arrow, and shoot it. Although he is learning along with the other, he does not come up to him. Why? Because his intelligence is not equal? Not so.  
+> 弈秋，通國之善弈者也。使弈秋誨二人弈，其一人專心致志，惟弈秋之爲聽；一人雖聽之，一心以爲有鴻鵠將至，思援弓繳而射之，雖與之俱學，弗若之矣。爲是其智弗若與？曰：非然也。  
+> -- *Meng-Zi 孟子 (Mencius)*, translated by James Legge^[Legge wrote "chess", but the game in the Chinese text, 弈, is weiqi.]
+
+Congratulations! You have finished the basic part, and you already know enough Mojo to write a real program. In this chapter, we will write a game: weiqi, <ruby>圍<rt>wéi</rt>棋<rt>qí</rt></ruby>, which is better known in the West as Go, from its Japanese name <ruby>囲<rt>i</rt>碁<rt>go</rt></ruby>. Two players sit in front of one computer, and the program draws the board in the terminal, takes the captured stones off, and refuses the moves that are not allowed.
+
+Weiqi has a long history, and it is popular because of its philosophy: complexity in simplicity. It is also one of the four arts of the Chinese scholars: guqin (<ruby>琴<rt>qín</rt></ruby>), weiqi (<ruby>棋<rt>qí</rt></ruby>), calligraphy (<ruby>書<rt>shū</rt></ruby>), and painting (<ruby>畫<rt>huà</rt></ruby>). I sometimes play it with my wife, but I have never won :D.
+
+::: background Oh, I lost again
+
+<img src="https://raw.githubusercontent.com/forfudan/forfudan.github.io/master/assets/img/weiqi.jpg" alt="The end of a game of weiqi on a board with 19x19 lines" loading="lazy">
+
+:::
 
 Weiqi is a good first project because it has very few rules, and because the program needs no other library. We will use structs, enums, pattern matching, errors, and modules, and we will not need anything from the advanced part. If one of these topics is not clear yet, just go on reading, because you will see how it is used here, and you can always look it up later.
 
@@ -40,7 +52,7 @@ This chapter covers the following topics:
 
 If you already play weiqi, you can skip this section. Otherwise, do not worry: the rules take only a few minutes. To play well takes somewhat longer.
 
-The board is a grid of lines. A large board has 19x19 lines, but beginners often use a small one with 9x9, and so will we. Two players, black and white, take turns. Black plays first. In each turn, you put one stone on a **point**, i.e., a place where two lines cross. Once a stone is on the board, it does not move any more.
+The board is a grid of lines. The standard board has 19x19 lines, but beginners often use a small one with 9x9 lines, and so will we. Two players, black and white, take turns. Black plays first. In each turn, you put one stone on a **point**, i.e., a place where two lines cross. Once a stone is on the board, it does not move any more.
 
 The goal is to surround more of the board than the other side.
 
