@@ -738,7 +738,7 @@ a block of code. Several points to note:
    scenes. This iterator will give you one element at a time from the iterable
    until there are no more elements left.
 
-It sounds like a lot of jargon, but don't worry, we will explain iterables and iterators in detail in Chapter [Your own structs in `for` and `with`](../basic/iteration#iterables-and-iterators), after we learn how to write structs. For now, you can use the metaphors in the following table to understand these three terms:
+It sounds like a lot of jargon, but don't worry, we will explain iterables and iterators in detail in Chapter [Your own structs in `for` and `with`](../basic/iteration#iterables-and-iterators) of the advanced part. For now, you can use the metaphors in the following table to understand these three terms:
 
 | Term     | Description                                                  | Metaphor                                                   |
 | -------- | ------------------------------------------------------------ | ---------------------------------------------------------- |

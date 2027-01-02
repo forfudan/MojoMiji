@@ -521,22 +521,19 @@ export default defineConfig({
               text: '18 Structs', link: '/basic/structs',
             },
             {
-              text: '19 Structs in for and with', link: '/basic/iteration',
+              text: '19 Pattern matching', link: '/basic/matching',
             },
             {
-              text: '20 Pattern matching', link: '/basic/matching',
+              text: '20 Enums and unions', link: '/basic/enums',
             },
             {
-              text: '21 Enums and unions', link: '/basic/enums',
+              text: "21 Modules and packages", link: '/basic/packages',
             },
             {
-              text: "22 Modules and packages", link: '/basic/packages',
+              text: '22 Read and write files', link: '/basic/files',
             },
             {
-              text: '23 Read and write files', link: '/basic/files',
-            },
-            {
-              text: '24 Use Python in Mojo', link: '/basic/py4mojo',
+              text: '23 Use Python in Mojo', link: '/basic/py4mojo',
             }
           ],
         },
@@ -545,13 +542,13 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '25 Weiqi in Mojo', link: '/apply/weiqi',
+              text: '24 Weiqi in Mojo', link: '/apply/weiqi',
             },
             {
-              text: '26 Calendar app in Mojo', link: '/apply/calendar',
+              text: '25 Calendar app in Mojo', link: '/apply/calendar',
             },
             {
-              text: '27 Use Mojo in Python', link: '/advanced/mojo4py',
+              text: '26 Use Mojo in Python', link: '/advanced/mojo4py',
             },
           ]
         },
@@ -560,7 +557,10 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '28 Data type - SIMD', link: '/advanced/simd',
+              text: '27 Data type - SIMD', link: '/advanced/simd',
+            },
+            {
+              text: '28 Structs in for and with', link: '/basic/iteration',
             },
             {
               text: '29 Parameterization', link: '/advanced/parameterization',

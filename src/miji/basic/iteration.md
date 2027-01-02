@@ -8,7 +8,7 @@ description: "Use your own structs in for loops and with statements in Mojo, com
 > 一曰水，二曰火，三曰木，四曰金，五曰土。  
 > -- *Shang-Shu 尚書 (Book of Documents)*, translated by James Legge
 
-In the last chapter, we opened a library. To print all its books, we wrote `for book in library.books`. It would be nicer to write `for book in library`, as we do with a list. Let's try it:
+In Chapter [Structs](../basic/structs#a-list-of-structs), we opened a library. To print all its books, we wrote `for book in library.books`. It would be nicer to write `for book in library`, as we do with a list. Let's try it:
 
 ```mojo nocheck
     for book in library:
@@ -451,7 +451,7 @@ exit -> caller {.no} : an error
 
 :::
 
-You will meet `with` again in Chapter [Modules and packages](../basic/packages), where `assert_raises()` checks that a block raises an error, and in Chapter [Read and write files](../basic/files), where it closes a file for you. The file goes another way: its `__enter__()` hands over the file itself with `return self^`. It has no `__exit__()`, and the file is closed when it is destroyed at the end of the block.
+You have already met `with` in Chapter [Modules and packages](../basic/packages), where `assert_raises()` checks that a block raises an error, and in Chapter [Read and write files](../basic/files), where it closes a file for you. The file goes another way: its `__enter__()` hands over the file itself with `return self^`. It has no `__exit__()`, and the file is closed when it is destroyed at the end of the block.
 
 ## Which method is called?
 
@@ -565,4 +565,4 @@ The two methods do not change the struct, so `self` is enough. As in Python, `se
 
 ## Next step
 
-In Chapter [Pattern matching](../basic/matching), we will go back to the `match` statement. You will also see how a `case` takes a struct apart, e.g., a task of a to-do list into its title and its flags.
+In Chapter [Parameterization](../advanced/parameterization), we will write functions and structs that take values in square brackets, such as the size in `SIMD[DType.int64, 4]`.
