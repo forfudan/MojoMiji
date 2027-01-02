@@ -9,7 +9,7 @@ Suppose that you have a Python program that works well, but one function in it i
 
 However, before you write such a function yourself, look for a library that already does the work. We will come back to this question at the end of the chapter, with measurements.
 
-You need the chapters on [lists](../basic/composite.md), [strings](../basic/string.md), [functions](../basic/functions.md), [copy and move](../basic/copy.md), [errors](../basic/errors.md), and [Use Python in Mojo](../basic/py4mojo.md). You do not need the other chapters of Part IV.
+You need the chapters on [lists](../basic/composite.md), [strings](../basic/string.md), [functions](../basic/functions.md), [copy and move](../basic/copy.md), [errors](../basic/errors.md), and [Use Python in Mojo](../basic/py4mojo.md). You do not need the advanced part.
 
 This chapter will cover the following topics:
 
@@ -218,7 +218,7 @@ tr -> py {.yes} : a `PythonObject`
 
 When Python imports the module, it calls `PyInit_fast_words()`. This function creates a module, puts our translator into it, and gives the module to Python. Such a module is called a Python **extension module**. The Mojo function is in the square brackets, because the compiler has to know it at compile time. The name in the parentheses, `"edit_distance"`, is the name that Python will see. If something goes wrong, `abort()` stops the program with a message. `@export` and `abi(.c)` make sure that Python can find and call the function, whose name must end in the name of the file.
 
-Note that `edit_distance()` itself does not use Python at all. Thus, you can still test it and use it in your Mojo programs. We will separate the core of a program from its interface in the same way in Chapter [Calendar app in Mojo](../apply/calendar.md).
+Note that `edit_distance()` itself does not use Python at all. Thus, you can still test it and use it in your Mojo programs. We separate the core of a program from its interface in the same way in Chapter [Calendar app in Mojo](../apply/calendar.md).
 
 ## Import the module in Python
 
@@ -337,7 +337,7 @@ If you call the Mojo function with wrong values, or if there is a mistake in it,
 
 :::
 
-The first row is the most dangerous one. As in every Mojo program, a wrong index stops the program, and here this program is Python. Neither `except` nor `finally` will help you, and in a notebook you lose all your variables. Thus, check your indices in Mojo before you use them, and raise an error if they are wrong, like the function `check_index()` in Chapter [Matrix library in Mojo](../apply/matrix.md#read-and-write-elements).
+The first row is the most dangerous one. As in every Mojo program, a wrong index stops the program, and here this program is Python. Neither `except` nor `finally` will help you, and in a notebook you lose all your variables. Thus, check your indices in Mojo before you use them, and raise an error if they are wrong. You can find an example in Chapter [Matrix library in Mojo](../apply/matrix.md#read-and-write-elements), the function `check_index()`.
 
 The second row comes from our translator, since `String(py=a)` converts everything into text. A missing value in a pandas column often becomes the word "nan" in the same way, so remove these values first, e.g., with `dropna()`.
 
@@ -623,4 +623,4 @@ Of the three calls with the table, only the first one works, because the numbers
 
 There is more that you can do, e.g., turn a Mojo struct into a Python class or accept keyword arguments. See [Calling Mojo from Python](https://mojolang.org/docs/manual/python/mojo-from-python/) in the official manual. You can also write into a NumPy array or read an array with more dimensions, with the functions in the [module `numpy`](https://mojolang.org/docs/std/python/numpy/) of the standard library.
 
-If you have read all of Part IV, the hardest part of this Miji is behind you. You do not need to remember everything, and you can always come back. In the next part, we will use what we have learned to build something: a [calendar app](../apply/calendar.md).
+This is the last of the small projects. In the [next part](../advanced/advanced.md), we will come to the features of Mojo that are new for most Python users, e.g., SIMD, parameters, and references.

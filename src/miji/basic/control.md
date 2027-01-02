@@ -2109,8 +2109,7 @@ Mon     Tue     Wed     Thu     Fri     Sat     Sun
 
 ### Print calendar with user input
 
-Now, let's extend the previous exercise to allow the user to input a year and
-print the calendar for that year. We want the following features:
+Now, let's extend the previous exercise to allow the user to input a year and print the calendar for that year. This is your first small project: in Chapter [Calendar app in Mojo](../apply/calendar.md), we will turn it into a real command-line app. We want the following features:
 
 1. The user can input any year after `1582`, which is the year when the
    Gregorian calendar was introduced. If the user inputs a year before `1582`,

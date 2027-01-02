@@ -998,4 +998,4 @@ design for the following reasons:
 
 ## Next step
 
-The next chapter, [Unsafe Mojo](../advanced/unsafe), is about pointers without a tracked origin. You can skip it on your first reading and go on with Chapter [Use Mojo in Python](../advanced/mojo4py).
+The next chapter, [Unsafe Mojo](../advanced/unsafe), is about pointers without a tracked origin. You can skip it on your first reading and go on with Chapter [Matrix library in Mojo](../apply/matrix).

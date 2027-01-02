@@ -14,7 +14,7 @@ The chapters of this Miji are ordered from easy to hard, so you can simply read 
 
 Read [Part I](./start/start), [Part II](./move/move), and [Part III](./basic/basic) in order. Many topics will look familiar, so you can quickly scan the sections that you already know from Python and pay attention to the tables and the colored boxes, which point out the differences. However, take your time for [Variables](./basic/variables) and [Copy and move](./basic/copy), because this is where Mojo starts to differ from Python.
 
-Then, read [Ownership](./advanced/ownership), which explains why Mojo behaves in this way. The other chapters of Part IV can wait until you need them.
+Then, choose one of the small projects in [Part IV](./apply/apply), e.g., the board game [weiqi](./apply/weiqi). They only need what you have learned so far. After that, read [Ownership](./advanced/ownership), which explains why Mojo behaves in the way that you have seen. The other chapters of Part V can wait until you need them.
 
 ## You know Python and want to use Mojo soon
 
@@ -32,7 +32,7 @@ You can come back to the other chapters of Part III later, for example, when you
 
 ## You know Rust, C++, or another compiled language
 
-First, install Mojo as described in [Part I](./start/start). If you also know Python, read [Things that are different](./move/different). Otherwise, skip Part II. Then, read [Copy and move](./basic/copy), [Functions](./basic/functions), [Structs](./basic/structs), and [Error handling and raises](./basic/errors), because these may work differently from what you expect. After that, read [Part IV](./advanced/advanced) in order.
+First, install Mojo as described in [Part I](./start/start). If you also know Python, read [Things that are different](./move/different). Otherwise, skip Part II. Then, read [Copy and move](./basic/copy), [Functions](./basic/functions), [Structs](./basic/structs), and [Error handling and raises](./basic/errors), because these may work differently from what you expect. After that, read [Part V](./advanced/advanced) in order.
 
 If you know Rust, the sections [Copy or move value (Rust vs Mojo)](./basic/copy#copy-or-move-value-rust-vs-mojo) and [Lifetime annotation: Mojo vs Rust](./advanced/lifetimes#lifetime-annotation-mojo-vs-rust) compare the two languages directly.
 
@@ -51,4 +51,4 @@ The following changes affect most of the older code:
 
 ## Practice
 
-You can try what you have learned in two small projects: the [calendar app](./apply/calendar) after Part III, and the [matrix library](./apply/matrix) after Part IV (you do not need [Unsafe Mojo](./advanced/unsafe) for it). If you use NumPy, `decimal`, or `fractions` in Python, [Part VI](./extend/extend) shows Mojo libraries for the same tasks. If you come across a term that you do not know, look it up in the [glossary](./misc/glossary).
+You can try what you have learned in several small projects. After Part III, you can write the board game [weiqi](./apply/weiqi) or a [calendar app](./apply/calendar). After Part V, you can write a [matrix library](./apply/matrix) (you do not need [Unsafe Mojo](./advanced/unsafe) for it). If you use NumPy, `decimal`, or `fractions` in Python, [Part VI](./extend/extend) shows Mojo libraries for the same tasks. If you come across a term that you do not know, look it up in the [glossary](./misc/glossary).

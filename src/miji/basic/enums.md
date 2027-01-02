@@ -26,7 +26,7 @@ union Shape      | point {.any}
                  | rect {.any}   | Float64 {.any} | Float64 {.any}
 ```
 
-In this chapter, we will look at enums and unions as types: how to define them, how to give them methods and traits, how to make them generic, and how they are stored in memory.
+In this chapter, we will look at enums and unions as types: how to define them, how to give them methods and traits, and how they are stored in memory.
 
 Python has `enum.Enum` for the first kind of types, so you will find the first part of this chapter familiar. However, Python has nothing built in for the second kind. The usual way is to write one class for each case and to check the class at runtime with `isinstance()` or a class pattern. If you have used Rust, you know both kinds under one keyword, `enum`. Mojo splits them into two declarations: `enum` for cases without data, and `union` for cases with data.
 
@@ -35,7 +35,7 @@ The last part of this chapter, about the memory layout, is new for Pythonistas a
 This chapter covers the following topics:
 
 - How to define an enum, why its cases have no values, and which traits it has
-- How to define and change a union, and how to make it generic
+- How to define and change a union
 - Why `Optional` behaves like a union
 - Exhaustiveness of a `match` statement on enums and unions
 - How to use an enum or a union as an error type, and which design to choose
@@ -483,73 +483,13 @@ The fix is to list the traits, e.g., `union Token(Copyable, Writable):`. Then, y
 
 Note that you do not have to write `copy()`, `__eq__()`, or `write_to()` yourself. Mojo writes them for you, as long as every type in every payload conforms to the same trait. For example, `Shape` can be `Equatable` because `Float64` is `Equatable`. If a payload contains a type without `==`, Mojo cannot write `==` for the union. The declaration still compiles, but the first `==` on the union fails with the rather cryptic error `function instantiation failed`. In that case, you have to write `__eq__()` yourself.
 
-### Generic unions
-
-Like a struct, a union can have parameters (see Chapter [Parameterization](../advanced/parameterization)). This allows you to write one type that works with many payload types. For example, a parser may succeed with a value of any type, or fail with a message. Let's write it as a union `Parsed[T]`, and use it to read an age from a string:
-
-```mojo
-# src/basic/enums/parse_age.mojo
-union Parsed[T: Copyable & Deinitable](Copyable):
-    case ok(Self.T)
-    case error(String)
-
-    def value_or(self, default: Self.T) -> Self.T:
-        match self:
-            case .ok(value):
-                return value.copy()
-            case .error(_):
-                return default.copy()
-
-
-def parse_age(text: String) -> Parsed[Int]:
-    try:
-        var age = Int(text)
-        if age < 0:
-            return .error("negative age: " + text)
-        return .ok(age)
-    except:
-        return .error("not a number: " + text)
-
-
-def main():
-    for text in ["42", "-3", "forty"]:
-        var result = parse_age(text)
-        match result:
-            case .ok(age):
-                print("Age:", age)
-            case .error(message):
-                print("Error:", message)
-        print("Age or 0:", result.value_or(0))
-```
-
-```output mojo
-Age: 42
-Age or 0: 42
-Error: negative age: -3
-Age or 0: 0
-Error: not a number: forty
-Age or 0: 0
-```
-
-In this example,
-
-1. `Parsed[T: Copyable & Deinitable]` declares a parameter `T`, which must be `Copyable` and `Deinitable`. Inside the body, you refer to it as `Self.T`.
-1. `parse_age()` returns a `Parsed[Int]`. The return type is known, so `return .ok(age)` and `return .error(...)` use the short form.
-1. The caller decides how to handle the two cases. It can match them one by one, or call `value_or()` to fall back to a default.
-
-In Python, you would usually raise an exception instead, and the caller would catch it. In Mojo, you can use either way (see Chapter [Error handling and raises](../basic/errors)). A union is handy when a failure is a normal result, e.g., a wrong input from the user, and you want the caller to deal with it on the spot.
-
-::: warning The parameter of a generic union must be `Deinitable`
-
-You may think that `T: Copyable` is enough for `Parsed`. However, a union must be able to destroy its old payload when you replace the case, so the type of every payload must be `Deinitable`. If you leave it out, i.e., `union Parsed[T: Copyable](Copyable):`, Mojo gives the error `case 'ok' has non-'Deinitable' payload type 'T'`. See the file `src/basic/enums/generic_union_without_deinitable.mojo`.
-
-:::
-
 ### `Optional` behaves like a union
 
-You have already used a type like `Parsed[T]` many times: `Optional[T]`. It has two cases. `.some(value)` carries a value of type `T`, and `.none` carries nothing. That is why we can match it with `case .some(x):` and `case .none:` (see Section [Match an Optional](../basic/matching#match-an-optional)).
+You have already used a type that looks like a union many times: `Optional[T]`. It has two cases. `.some(value)` carries a value of type `T`, and `.none` carries nothing. That is why we can match it with `case .some(x):` and `case .none:` (see Section [Match an Optional](../basic/matching#match-an-optional)).
 
 However, `Optional` is not declared with the keyword `union`. It is a struct in the standard library that behaves like a union. This is why `.none` is written without parentheses, while a case of a real union without a payload needs them, e.g., `.point()`. Moreover, the names `.some` and `.none` work only in patterns. You cannot create an `Optional` with them. For example, `Optional[Int].some(5)` gives the error `'Optional[Int]' value has no attribute 'some'`. Instead, you write `Optional(5)` or `None`, as before. We will see another difference in the memory layout below.
+
+The square brackets mean that `Optional` works with many types of payload. You can write such a union yourself, too. See Section [Generic unions](../advanced/generic#generic-unions) in the advanced part.
 
 ## Exhaustiveness
 
@@ -604,7 +544,7 @@ Thus, think twice before you write `case _` in a `match` on an enum or a union. 
 
 In Chapter [Error handling and raises](../basic/errors.md), we saw that a Mojo function declares at most one error type in its signature, and that Mojo has no family of error classes such as Python's `ValueError` and its subclasses. Now that we know enums and unions, we can solve a common problem: a function that can fail in several ways, and a caller that wants to tell them apart.
 
-Recall `parse_age()` in Section [Generic unions](#generic-unions). It returns a `Parsed[Int]`, which holds either the age or a message. This time, let's write a version that raises an error instead, as a Python programmer would. It can fail in three ways: the text is empty, it is not a number, or the number is not a reasonable age. In Python, you would define a small family of exception classes, `EmptyAge`, `NotANumber`, and `OutOfRange`, all subclasses of `AgeError`. The caller would then catch each of them with its own `except` clause. In Mojo, `parse_age()` can declare only one error type, and structs cannot inherit from each other, so this does not work.
+Let's write a function `parse_age()` that reads an age from a string, and raises an error if this is not possible. It can fail in three ways: the text is empty, it is not a number, or the number is not a reasonable age. In Python, you would define a small family of exception classes, `EmptyAge`, `NotANumber`, and `OutOfRange`, all subclasses of `AgeError`. The caller would then catch each of them with its own `except` clause. In Mojo, `parse_age()` can declare only one error type, and structs cannot inherit from each other, so this does not work.
 
 ### One error type with a kind
 
@@ -719,7 +659,7 @@ Invalid age: out of range: 200
 Let's go through the Mojo code:
 
 1. The enum `AgeErrorKind` lists the three kinds of errors.
-1. The struct `AgeError` is the only error type of `parse_age()`. It has two fields: the kind, and a message for humans. Its method `write_to()` writes only the message, so that `print(e)` shows readable text. We need this method anyway: `AgeErrorKind` is not `Writable` (see Section [Traits of an enum](#traits-of-an-enum)), so without our own `write_to()`, `print(e)` would not compile.
+1. The struct `AgeError` is the only error type of `parse_age()`. It has two fields: the kind, and a message for humans. Its method `write_to()` writes only the message, so that `print(e)` shows readable text. Here, `Some[Writer]` is a shorter way to write the `[T: Writer]` that you have seen in Chapter [Structs](../basic/structs). We need this method anyway: `AgeErrorKind` is not `Writable` (see Section [Traits of an enum](#traits-of-an-enum)), so without our own `write_to()`, `print(e)` would not compile.
 1. In `raise AgeError(.empty, "the text is empty")`, the first argument must be an `AgeErrorKind`, so we can write the short form `.empty` instead of `AgeErrorKind.empty`.
 1. `Int(text)` raises the built-in `Error` if the text is not a number. We catch it with `except:`, which catches any error without giving it a name, and raise an `AgeError` of the kind `.not_a_number` instead. Without the inner `try`, the code would not compile: `parse_age()` may only raise an `AgeError`, so Mojo reports `cannot implicitly convert 'Error' value to 'AgeError'`.
 1. In `main()`, the clause `except AgeError as e:` catches the error. We `match` on `e.kind` to handle each kind, and `|` lets two kinds share one branch.

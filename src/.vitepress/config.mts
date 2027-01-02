@@ -541,54 +541,47 @@ export default defineConfig({
           ],
         },
         {
-          text: 'PART IV: ADVANCED MOJO', link: '/advanced/advanced',
+          text: 'PART IV: APPLY MOJO', link: '/apply/apply',
           collapsed: false,
           items: [
             {
-              text: '25 Data type - SIMD', link: '/advanced/simd',
+              text: '25 Weiqi in Mojo', link: '/apply/weiqi',
             },
             {
-              text: '26 Parameterization', link: '/advanced/parameterization',
+              text: '26 Calendar app in Mojo', link: '/apply/calendar',
             },
             {
-              text: '27 Compile-time programming', link: '/advanced/comptime',
+              text: '27 Use Mojo in Python', link: '/advanced/mojo4py',
             },
-            {
-              text: '28 Generic and traits', link: '/advanced/generic',
-            },
-            {
-              text: '29 Ownership',
-              link: '/advanced/ownership'
-            },
-            {
-              text: '30 References and pointers',
-              link: '/advanced/references'
-            },
-            {
-              text: '31 Lifetimes and origins',
-              link: '/advanced/lifetimes'
-            },
-            {
-              text: '32 Unsafe Mojo',
-              link: '/advanced/unsafe'
-            },
-            {
-              text: '33 Use Mojo in Python',
-              link: '/advanced/mojo4py'
-            }
           ]
         },
         {
-          text: 'PART V: APPLY MOJO', link: '/apply/apply',
+          text: 'PART V: ADVANCED MOJO', link: '/advanced/advanced',
           collapsed: false,
           items: [
             {
-              text: '34 Calendar app in Mojo',
-              link: '/apply/calendar'
+              text: '28 Data type - SIMD', link: '/advanced/simd',
             },
             {
-              text: '35 Matrix library in Mojo',
-              link: '/apply/matrix'
+              text: '29 Parameterization', link: '/advanced/parameterization',
+            },
+            {
+              text: '30 Compile-time programming', link: '/advanced/comptime',
+            },
+            {
+              text: '31 Generic and traits', link: '/advanced/generic',
+            },
+            {
+              text: '32 Ownership', link: '/advanced/ownership',
+            },
+            {
+              text: '33 References and pointers', link: '/advanced/references',
+            },
+            {
+              text: '34 Lifetimes and origins', link: '/advanced/lifetimes',
+            },
+            {
+              text: '35 Unsafe Mojo', link: '/advanced/unsafe',
             },
           ]
         },
@@ -597,16 +590,16 @@ export default defineConfig({
           collapsed: false,
           items: [
             {
-              text: '36 Arbitrary-precision numbers',
-              link: '/extend/decimo'
+              text: '36 Matrix library in Mojo', link: '/apply/matrix',
             },
             {
-              text: '37 Linear algebra',
-              link: '/extend/linamo'
+              text: '37 Arbitrary-precision numbers', link: '/extend/decimo',
             },
             {
-              text: 'Afterword',
-              link: '/extend/afterword'
+              text: '38 Linear algebra', link: '/extend/linamo',
+            },
+            {
+              text: 'Afterword', link: '/extend/afterword',
             },
           ]
         },

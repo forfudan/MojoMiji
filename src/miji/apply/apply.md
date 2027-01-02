@@ -1,6 +1,13 @@
-# APPLIED MOJO - Case studies
+---
+title: "Small projects in Mojo for Python users"
+---
 
-Now we come to some case studies to apply the knowledge we have learned in the previous chapters. Each of them starts with a small design and grows step by step:
+# Apply Mojo - Small projects
 
-- [Calendar app in Mojo](./calendar.md): a program for the command line that prints the calendar of a month or a year. You can start with it after Part III.
-- [Matrix library in Mojo](./matrix.md): a matrix type that works with different types of numbers, with views and matrix multiplication. It uses several features of Part IV, e.g., parameters, references, and origins.
+Now we come to some small projects to apply the knowledge we have learned in the previous chapters. What you know from the basic part is enough for all of them:
+
+- [Weiqi in Mojo](./weiqi.md): a board game for two players in the terminal, also known as Go. We will use structs, enums, pattern matching, errors, and tests.
+- [Calendar app in Mojo](./calendar.md): a program for the command line that prints the calendar of a month or a year. We will use a library for the command line, and we will build a program that you can share.
+- [Use Mojo in Python](../advanced/mojo4py.md): a Mojo function that you can call from your Python program, so that you only have to rewrite the slow part of it.
+
+The projects do not depend on each other, so you can start with the one that you like most. Each of them begins with something small and grows step by step. You can also continue with [Part V](../advanced/advanced.md) first, and come back when you would like to build something.

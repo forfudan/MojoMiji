@@ -17,6 +17,7 @@ This chapter will discuss the following topics:
   - [Use multiple traits in one struct](#use-multiple-traits-in-one-struct)
   - [Use multiple traits for one type in functions](#use-multiple-traits-for-one-type-in-functions)
   - [Define a generic struct](#define-a-generic-struct)
+  - [Generic unions](#generic-unions)
   - [Conditions on types](#conditions-on-types)
   - [Default implementation of methods in traits](#default-implementation-of-methods-in-traits)
   - [Generic in Python and in Mojo](#generic-in-python-and-in-mojo)
@@ -599,7 +600,7 @@ Mojo v0.25.7 also removed four of the traits that each stood for one operator, s
 
 ## Define a generic struct
 
-So far in this chapter, only functions were generic. However, you have already seen a generic type, the union `Parsed[T]` in Section [Generic unions](../basic/enums#generic-unions). You have also defined a struct with a parameter, `Repeater[times: Int]`, in Section [Define a parameterized struct](../advanced/parameterization#define-a-parameterized-struct). Now let's put the two together and write a struct whose parameter is a type.
+So far in this chapter, only functions were generic. However, you have already used generic types many times, e.g., `List[Int]` and `Optional[String]`. You have also defined a struct with a parameter, `Repeater[times: Int]`, in Section [Define a parameterized struct](../advanced/parameterization#define-a-parameterized-struct). Now let's put the two together and write a struct whose parameter is a type.
 
 Let's take the "Back" button of a browser as an example. When you click on a link, the browser remembers the page that you leave. When you click on "Back", it returns to the page that you left last. Such a container is called a **stack**: you put an item on the top, and you take an item from the top, as with a pile of plates. (The stack in the memory is named after the same pile of plates, but here we only talk about the container.)
 
@@ -715,6 +716,68 @@ error: invalid call to 'push': value passed to 'item' cannot be converted from '
 ```
 
 The Python code in the second tab looks almost the same (it needs Python 3.12 or later). However, Python does not check the type when it runs the program. Thus, `numbers.push("home")` works there, and only a type checker would find the mistake.
+
+## Generic unions
+
+Like a struct, a union can have a type as its parameter (for unions, see Chapter [Enums and unions](../basic/enums)). This allows you to write one type that works with many payload types. For example, a parser may succeed with a value of any type, or fail with a message. Let's write it as a union `Parsed[T]`, and use it to read an age from a string:
+
+```mojo
+# src/advanced/generic/parse_age.mojo
+union Parsed[T: Copyable & Deinitable](Copyable):
+    case ok(Self.T)
+    case error(String)
+
+    def value_or(self, default: Self.T) -> Self.T:
+        match self:
+            case .ok(value):
+                return value.copy()
+            case .error(_):
+                return default.copy()
+
+
+def parse_age(text: String) -> Parsed[Int]:
+    try:
+        var age = Int(text)
+        if age < 0:
+            return .error("negative age: " + text)
+        return .ok(age)
+    except:
+        return .error("not a number: " + text)
+
+
+def main():
+    for text in ["42", "-3", "forty"]:
+        var result = parse_age(text)
+        match result:
+            case .ok(age):
+                print("Age:", age)
+            case .error(message):
+                print("Error:", message)
+        print("Age or 0:", result.value_or(0))
+```
+
+```output mojo
+Age: 42
+Age or 0: 42
+Error: negative age: -3
+Age or 0: 0
+Error: not a number: forty
+Age or 0: 0
+```
+
+In this example,
+
+1. `Parsed[T: Copyable & Deinitable]` declares a parameter `T`, which must be `Copyable` and `Deinitable`. Inside the body, you refer to it as `Self.T`.
+1. `parse_age()` returns a `Parsed[Int]`. The return type is known, so `return .ok(age)` and `return .error(...)` use the short form.
+1. The caller decides how to handle the two cases. It can match them one by one, or call `value_or()` to fall back to a default.
+
+In Python, you would usually raise an exception instead, and the caller would catch it. In Mojo, you can use either way (see Chapter [Error handling and raises](../basic/errors)). A union is handy when a failure is a normal result, e.g., a wrong input from the user, and you want the caller to deal with it on the spot.
+
+::: warning The parameter of a generic union must be `Deinitable`
+
+You may think that `T: Copyable` is enough for `Parsed`. However, a union must be able to destroy its old payload when you replace the case, so the type of every payload must be `Deinitable`. If you leave it out, i.e., `union Parsed[T: Copyable](Copyable):`, Mojo gives the error `case 'ok' has non-'Deinitable' payload type 'T'`. See the file `src/advanced/generic/generic_union_without_deinitable.mojo`.
+
+:::
 
 ## Conditions on types
 

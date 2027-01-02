@@ -14,7 +14,7 @@ In this chapter, we will turn the exercise into a small command-line app. Instea
 
 We will build the executable `calendar` in Section [Build an executable](#build-an-executable). Until then, we run the program with `mojo run`.
 
-We keep the boxes of the exercise, but we split the code into two layers, and we read the command line with [ArgMojo](https://argmojo.mojo-lang.com), a library written in pure Mojo. Along the way, we will use much of what you have learned in the basic part: structs, `Optional`, errors, modules, and a little parameterization.
+We keep the boxes of the exercise, but we split the code into two layers, and we read the command line with [ArgMojo](https://argmojo.mojo-lang.com), a library written in pure Mojo. Along the way, we will use much of what you have learned in the basic part: structs, `Optional`, errors, and modules.
 
 This chapter covers the following topics:
 
@@ -23,6 +23,7 @@ This chapter covers the following topics:
 - How to read command-line arguments with ArgMojo, and how it compares with Python's `argparse`.
 - How to declare the same arguments as the fields of a struct.
 - How to build an executable, and how to make the app a project of its own.
+- Exercises.
 
 ## Design of the calendar app
 
@@ -99,7 +100,7 @@ import calendar
 print(calendar.monthrange(2024, 2))  # (calendar.THURSDAY, 29)
 ```
 
-The constant `calendar.THURSDAY` is equal to 3, and February 2024 has 29 days. I compared the two on every month of eight years between 1583 and 9999, and they agree. We start from 1583 because the Gregorian calendar started in October 1582.
+The constant `calendar.THURSDAY` is equal to 3, and February 2024 has 29 days. In the [exercises](#exercises), we will compare the two for every month from 1583 to 2400. We start from 1583 because the Gregorian calendar started in October 1582.
 
 ### The Month type
 
@@ -348,14 +349,9 @@ from argmojo import Argument, Command
 from calendar import Calendar
 
 
-def month_flag[name: StringLiteral](month: String) -> Argument:
-    """Returns a flag such as `--jan`, in the group "Month" of the help."""
-    return (
-        Argument(name, help="Print " + month + " only")
-        .long[name]()
-        .flag()
-        .group["Month"]()
-    )
+def month_flag(var flag: Argument) -> Argument:
+    """Makes an argument a flag in the group "Month" of the help."""
+    return flag^.flag().group["Month"]()
 
 
 def main() raises:
@@ -374,18 +370,42 @@ def main() raises:
     )
 
     # One flag for each month; at most one of them can be given
-    command.add_argument(month_flag["jan"]("January"))
-    command.add_argument(month_flag["feb"]("February"))
-    command.add_argument(month_flag["mar"]("March"))
-    command.add_argument(month_flag["apr"]("April"))
-    command.add_argument(month_flag["may"]("May"))
-    command.add_argument(month_flag["jun"]("June"))
-    command.add_argument(month_flag["jul"]("July"))
-    command.add_argument(month_flag["aug"]("August"))
-    command.add_argument(month_flag["sep"]("September"))
-    command.add_argument(month_flag["oct"]("October"))
-    command.add_argument(month_flag["nov"]("November"))
-    command.add_argument(month_flag["dec"]("December"))
+    command.add_argument(
+        month_flag(Argument("jan", help="Print January only").long["jan"]())
+    )
+    command.add_argument(
+        month_flag(Argument("feb", help="Print February only").long["feb"]())
+    )
+    command.add_argument(
+        month_flag(Argument("mar", help="Print March only").long["mar"]())
+    )
+    command.add_argument(
+        month_flag(Argument("apr", help="Print April only").long["apr"]())
+    )
+    command.add_argument(
+        month_flag(Argument("may", help="Print May only").long["may"]())
+    )
+    command.add_argument(
+        month_flag(Argument("jun", help="Print June only").long["jun"]())
+    )
+    command.add_argument(
+        month_flag(Argument("jul", help="Print July only").long["jul"]())
+    )
+    command.add_argument(
+        month_flag(Argument("aug", help="Print August only").long["aug"]())
+    )
+    command.add_argument(
+        month_flag(Argument("sep", help="Print September only").long["sep"]())
+    )
+    command.add_argument(
+        month_flag(Argument("oct", help="Print October only").long["oct"]())
+    )
+    command.add_argument(
+        month_flag(Argument("nov", help="Print November only").long["nov"]())
+    )
+    command.add_argument(
+        month_flag(Argument("dec", help="Print December only").long["dec"]())
+    )
     var months: List[String] = [
         "jan", "feb", "mar", "apr", "may", "jun",
         "jul", "aug", "sep", "oct", "nov", "dec",
@@ -430,8 +450,8 @@ def main() raises:
 In this program:
 
 1. `Command` is the program itself, with its name, a description, and a version. These appear in the help.
-1. The year is a **positional argument**: it is given without a name, e.g., `calendar 2024`. `.required()` makes it mandatory, and `.range[1583, 9999]()` rejects other years before our code runs.
-1. Each month has a flag, from `--jan` to `--dec`. The name of an option, e.g., `.long["jan"]()`, is a parameter, so it must be known at compile time. This is why we cannot create the twelve flags in an ordinary loop over a list of names. Instead, the function `month_flag()` takes the name as a parameter (see Section [Parameterized functions](../advanced/parameterization.md#parameterized-functions)), and each flag takes one line. `.group["Month"]()` puts the twelve flags under a heading of their own in the help.
+1. The year is a **positional argument**: it is given without a name, e.g., `calendar 2024`. `.required()` makes it mandatory, and `.range[1583, 9999]()` rejects other years before our code runs. The square brackets hold what the compiler has to know before the program runs, and the empty parentheses call the method. In Python, you would write `range(1583, 9999)`.
+1. Each month has a flag, from `--jan` to `--dec`. The name of an option, e.g., `.long["jan"]()`, is in square brackets, so it must be known before the program runs. This is why we cannot create the twelve flags in a loop over a list of names. However, we can put what they have in common into a function: `month_flag()` takes an argument, makes it a flag, and gives it back. `.group["Month"]()` puts the twelve flags under a heading of their own in the help.
 1. `mutually_exclusive()` says that at most one of the twelve flags can be given. It takes the list of names as an owned argument, so we give it a copy of `months`, because we still need the list later (see Chapter [Copy and move](../basic/copy.md)).
 1. `--monday` is a flag with the short name `-m`. `--layout` accepts only the values `1` and `2`, and `get_int()` turns the value into an integer. Note that the choices and the default are written as strings, the way they appear on the command line.
 1. `help_on_no_arguments()` prints the help when the program is run without any argument.
@@ -591,6 +611,8 @@ error: calendar: Unknown option '--mnday'
 The last message is worth a look: ArgMojo compares the unknown option with the known ones, and suggests the one that is closest to it.
 
 ### Declarative API
+
+You can skip this section on your first reading, because it uses two features of the advanced part: parameters and reflection.
 
 So far, we have built the command step by step, with one method call for each setting. This is called the **builder API**. ArgMojo also has a **declarative API**: you describe the arguments as the fields of a struct, and ArgMojo builds the command from the fields. The following program does the same job as `main.mojo`:
 
@@ -764,3 +786,101 @@ calendar/
 ```
 
 Anyone who has pixi can now clone the project and run `pixi run build`. Pixi installs the right versions of Mojo and ArgMojo for them.
+
+## Exercises
+
+The app is small, so it is easy to change it. The following three exercises only need the core and the interface that you have just seen.
+
+::: tip Exercise: Friday the 13th
+
+In many Western countries, a Friday that is the 13th day of a month is said to bring bad luck. Write a program that uses `first_weekday()` and prints how many of them there are in each year from 2026 to 2029.
+
+:::
+
+::: details Answer
+
+```mojo norun
+# src/apply/calendar/friday_exercise.mojo
+from month import first_weekday
+
+
+def main():
+    for year in range(2026, 2030):
+        var count = 0
+        for month in range(1, 13):
+            # The 13th is 12 days after the 1st, and 4 is Friday
+            if (first_weekday(year, month) + 12) % 7 == 4:
+                count += 1
+        print(year, count)
+```
+
+```output mojo
+2026 3
+2027 1
+2028 1
+2029 2
+```
+
+The program imports only `first_weekday()`. It needs neither a box nor the command line, and this is why we put the functions on dates into a module of their own.
+
+:::
+
+::: tip Exercise: three months in a row
+
+Some people have a very wide screen. Allow `--layout 3`, which puts three months side by side. Which of the two layers do you have to change?
+
+:::
+
+::: details Answer
+
+We have to change both layers, because both of them check the value. In `calendar.mojo`, the constructor should accept the number 3:
+
+```mojo norun nocheck
+        if not (1 <= layout <= 3):
+            raise Error("The layout must be 1, 2, or 3.")
+```
+
+In `main.mojo`, the option gets one more choice, `.choice["3"]()`, after `.choice["2"]()`.
+
+The method `lines()` stays as it is, because it works with any number of months that divides 12. With 5 months in a row, the last row would ask for a month number 13, and the program would stop.
+
+:::
+
+::: tip Exercise: compare with Python
+
+Check `first_weekday()` and `days_in_month()` against `calendar.monthrange()` of Python for every month from 1583 to 2400. Do it in Mojo, without writing any file in Python.
+
+Hint: See Chapter [Use Python in Mojo](../basic/py4mojo.md).
+
+:::
+
+::: details Answer
+
+```mojo norun
+# src/apply/calendar/compare_exercise.mojo
+from std.python import Python
+
+from month import days_in_month, first_weekday
+
+
+def main() raises:
+    var py_calendar = Python.import_module("calendar")
+    var errors = 0
+    for year in range(1583, 2401):
+        for month in range(1, 13):
+            var expected = py_calendar.monthrange(year, month)
+            if first_weekday(year, month) != Int(
+                py=expected[0]
+            ) or days_in_month(year, month) != Int(py=expected[1]):
+                print("Different:", year, month)
+                errors += 1
+    print("Differences:", errors)
+```
+
+```output mojo
+Differences: 0
+```
+
+If you have a Python program that you trust, this is a cheap way to test its translation into Mojo.
+
+:::

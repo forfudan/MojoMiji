@@ -260,7 +260,7 @@ You may need unsafe pointers in these cases:
 
 If you have to use them, keep all `unsafe_` calls inside the methods of one struct, as we will do in `Shelf` below. Then you only need to check these few methods, as long as nobody uses the fields of the struct from outside. An underscore in the name of a field, e.g., `_memory`, tells other people not to use it, as in Python, but Mojo does not enforce it. Above a line that the compiler cannot check, write a short comment on why it is correct.
 
-If you do not want to manage memory on your own, you can stop here. Before you go, try programs 1 to 3 of the [first exercise](#exercises). Then continue with Chapter [Use Mojo in Python](../advanced/mojo4py.md). The rest of this chapter shows how a container such as `List` works inside.
+If you do not want to manage memory on your own, you can stop here. Before you go, try programs 1 to 3 of the [first exercise](#exercises). Then continue with Chapter [Matrix library in Mojo](../apply/matrix.md). The rest of this chapter shows how a container such as `List` works inside.
 
 ## Allocate memory
 
@@ -583,4 +583,4 @@ However, if you first wrote `self = Self(len(copy._memory))`, then `self[i] = co
 
 ## Next step
 
-The next chapter is much easier, and there are no ghosts in it. We will go back to Python and [call our Mojo functions from there](../advanced/mojo4py.md).
+This is the end of the advanced part, and the hardest part of this Miji is behind you. You do not need to remember everything, and you can always come back. In the next part, we will use what we have learned to write a [matrix library](../apply/matrix.md). There are no ghosts in it.
