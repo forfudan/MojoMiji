@@ -2,7 +2,7 @@
 description: "Use your own structs in for loops and with statements in Mojo, compared with Python: iterables, iterators, StopIteration, and context managers."
 ---
 
-# Your own structs in `for` and `with`
+# Structs - iterators and context managers
 
 > The first is water; the second is fire; the third, wood; the fourth, metal; and the fifth, earth.  
 > 一曰水，二曰火，三曰木，四曰金，五曰土。  

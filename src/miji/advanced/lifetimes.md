@@ -708,7 +708,7 @@ and not a single character was copied to produce it.
 
 ## Origins of iterators
 
-In Chapter [Your own structs in `for` and `with`](../basic/iteration#iterables-and-iterators), we built a warehouse and a conveyor belt. The belt copied each product twice: once when `__iter__()` copied the list, and once when `__next__()` gave us the product. With origins, we can write a conveyor belt that does not copy anything:
+In Chapter [Structs - iterators and context managers](../basic/iteration#iterables-and-iterators), we built a warehouse and a conveyor belt. The belt copied each product twice: once when `__iter__()` copied the list, and once when `__next__()` gave us the product. With origins, we can write a conveyor belt that does not copy anything:
 
 ::: code-group
 

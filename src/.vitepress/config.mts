@@ -560,7 +560,7 @@ export default defineConfig({
               text: '27 Data type - SIMD', link: '/advanced/simd',
             },
             {
-              text: '28 Structs in for and with', link: '/basic/iteration',
+              text: '28 Structs - iterators and with', link: '/basic/iteration',
             },
             {
               text: '29 Parameterization', link: '/advanced/parameterization',

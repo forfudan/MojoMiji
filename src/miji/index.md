@@ -53,7 +53,7 @@ This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are 
   - [26 Use Mojo in Python](./advanced/mojo4py)
 - [PART V: ADVANCED MOJO](./advanced/advanced)
   - [27 Data type - SIMD](./advanced/simd)
-  - [28 Your own structs in `for` and `with`](./basic/iteration) (Iterators and context managers)
+  - [28 Structs - iterators and context managers](./basic/iteration) (Your own structs in `for` and `with`)
   - [29 Parameterization](./advanced/parameterization)
   - [30 Compile-time programming](./advanced/comptime) (The `comptime` keyword)
   - [31 Generic and traits](./advanced/generic)

@@ -1623,4 +1623,4 @@ There is not enough money
 
 :::
 
-In Chapter [Your own structs in `for` and `with`](../basic/iteration) of the advanced part, we will make `for book in library` work.
+In Chapter [Structs - iterators and context managers](../basic/iteration) of the advanced part, we will make `for book in library` work.

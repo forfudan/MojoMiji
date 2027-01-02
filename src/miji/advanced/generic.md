@@ -1215,7 +1215,7 @@ Below is a summary of the most common methods, the built-in traits that require 
 | `__hash__()`                        | `Hashable`     | `hash()`              | Hash value of the object                                                       |
 | `__init__(out self)`                | `Defaultable`  | `T()`                 | Create the object with default values                                          |
 
-Note that a `for` loop only needs the methods `__iter__()` and `__next__()`, as we saw in Chapter [Your own structs in `for` and `with`](../basic/iteration). If you also want to use `enumerate()` on your struct, you have to declare the trait `Iterable`, which asks for more than a method. We do not cover it here. If your struct has a list, it is easier to use `enumerate()` on the list.
+Note that a `for` loop only needs the methods `__iter__()` and `__next__()`, as we saw in Chapter [Structs - iterators and context managers](../basic/iteration). If you also want to use `enumerate()` on your struct, you have to declare the trait `Iterable`, which asks for more than a method. We do not cover it here. If your struct has a list, it is easier to use `enumerate()` on the list.
 
 ## Dunder methods and operator overloading
 
