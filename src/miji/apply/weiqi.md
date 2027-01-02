@@ -143,6 +143,27 @@ If black played D3 now, the white stone on C3 would be captured, and we would se
 
 If you do not want to play, you can pass. When both players pass, one after the other, the game is over. Your score is the number of your stones on the board plus the number of empty points that are surrounded only by your stones. The higher score wins^[In a real game, a small bonus is added to the score of white, because black has the advantage of playing first. On a 9x9 board, this is often 6.5 or 7. The program does not do this, so you have to add it yourself.].
 
+In the picture on the right, each small square shows to whom an empty point belongs. D3 touches stones of both colors, so it belongs to nobody:
+
+```board
+title: at the end, black has 15 points and white has 9
+labels: yes
+
+[both players have passed]
+. . X O .
+. . X O .
+. . X . O
+. . X O .
+. . X O .
+->
+[the empty points are counted, too]
+b b X O w
+b b X O w
+b b X . O
+b b X O w
+b b X O w
+```
+
 ::: warning Dead stones
 
 When real players stop, there are often some stones left on the board that could be captured anyway. The players agree that these stones are dead and take them off. Our program does not know which stones are dead, and it counts all of them. Thus, please capture such stones before you pass.
@@ -882,6 +903,27 @@ Only one test finds the wrong order. Write another one: black plays in the corne
 def test_capture_two_groups() raises:
     var game = replay(5, "A3 A2 B2 B1 C1 pass")
     assert_equal(game.play(game.board.point("A1")), 2)
+```
+
+The following boards show the position before and after the last move:
+
+```board
+title: black plays A1, and the two white groups have no liberties any more
+labels: yes
+
+[A1 is the last liberty of A2 and of B1]
+. . . . .
+. . . . .
+X . . . .
+O X . . .
+* O X . .
+->
+[black has captured both]
+. . . . .
+. . . . .
+X . . . .
+. X . . .
+x . X . .
 ```
 
 With the correct order, both white groups are captured. With the wrong order, the move is refused, and this test fails, too.

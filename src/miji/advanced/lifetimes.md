@@ -309,6 +309,44 @@ error: cannot implicitly convert 'Pointer[String, origin_of(b)]' value to 'Point
         ^
 ```
 
+You may ask: where is the origin stored, and how much memory does it need? The answer is: it is not stored in memory at all, because it is a part of the type, and only the compiler uses it. In the following figure, the upper half is what the compiler sees, and the lower half is what is left when the program runs:
+
+```sketch
+title: the pointers `c` and `d` for the compiler, and in the running program
+size: 620 340
+
+text 6 14 while compiling {.bold}
+text 6 206 while running {.bold}
+box 10 44 210 56
+text 115 62 `c` {.middle}
+text 115 84 Pointer to a String {.middle .note}
+line 115 100 115 122
+box 55 122 120 28 origin: `a` {.round .hl .thick}
+line 115 150 115 166 {.dashed}
+box 35 226 160 28 0x16ddc7c18
+text 115 268 8 bytes {.middle .note}
+arrow 115 280 115 304
+box 15 306 200 28 `a`: Hello, Python!
+box 400 44 210 56
+text 505 62 `d` {.middle}
+text 505 84 Pointer to a String {.middle .note}
+line 505 100 505 122
+box 445 122 120 28 origin: `b` {.round .hl .thick}
+line 505 150 505 166 {.dashed}
+box 425 226 160 28 0x16ddc7c30
+text 505 268 8 bytes {.middle .note}
+arrow 505 280 505 304
+box 405 306 200 28 `b`: Hello, Mojo!
+arrow 392 72 228 72 {.no}
+cross 310 72
+text 310 50 `c = d` {.middle}
+text 310 98 refused: {.middle .no}
+text 310 118 the origins differ {.middle .no}
+line 0 190 620 190 {.thick}
+text 310 176 the origins stay above this line {.middle .note}
+text 310 206 only the addresses are left {.middle .note}
+```
+
 Parameterized lifetime is a powerful feature that allows the compiler to track
 the lifetime of variables and their references more precisely, ensuring memory
 safety while providing flexibility in how you manage lifetimes in your code.
@@ -700,6 +738,28 @@ def main():
 Note that `text.find(" ")` returns an `Optional[Int]`: the index of the first space, or nothing if there is no space. The line `if case .some(idx) = ...` takes the index out when there is one, see Chapter [Pattern matching](../basic/matching). Before v1.3.0, `find()` returned `-1` when nothing was found, as it does in Python.
 
 The return type `StringSpan[text.origin]` says: "whatever this view is looking at, it is the same thing that `text` is looking at". It is the same idea as the `ref[a, b]` syntax that we saw above, written for a view type instead of for a reference. Note that `text.origin` is the origin of the characters that `text` looks at, not the origin of the argument `text` itself. Thus, do not write `StringSpan[origin_of(text)]` here.
+
+The following figure shows the program right after a call `word = first_word(sentence)`. The argument `text` is gray, because it is gone. (The third word of `sentence` is left out.)
+
+```values
+title: after the call, `text` is gone, but its characters are still there
+
+[stack]
+sentence: String
+  pointer {#s} | length: 23
+text: StringSpan {.moved}
+  pointer {#t} | length: 23
+word: StringSpan
+  pointer {#w} | length: 4
+
+[memory] the characters, which `text.origin` names
+{#chars}
+  `"Mojo"` | `" is a fast language"`
+
+s -> chars
+t -> chars
+w -> chars
+```
 
 When the caller passes `sentence`, the result borrows from `sentence`. When the
 caller passes a string literal, the result borrows from the compiled program. In

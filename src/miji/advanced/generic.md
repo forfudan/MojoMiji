@@ -697,16 +697,6 @@ Pages on the stack: 2
 
 :::
 
-The following figure shows what the click on "Back" does. The top of the stack is on the right:
-
-```match
-title: `pop()` moves the top page out of the stack
-
-before `pop()` | "home" | "news" | "weather"
-history        | "home" {.yes} | "news" {.yes} |
-page           |        |        | "weather" {.yes}
-```
-
 The type parameter `T` stands in the square brackets after the name of the struct, and inside the struct you write `Self.T`. The traits say what the stack does with its items. `push()` moves an item into the list and `pop()` moves it out, so `T` must be `Movable`. When the stack is destroyed, its items are destroyed, too, so `T` must be `Deinitable`. We never copy an item, so we do not ask for `Copyable`. The trait `Sized` in the parentheses belongs to the stack itself, and it allows us to call `len(history)`.
 
 `Stack[String]` and `Stack[Int]` are two different types. If you push a text onto a stack of numbers, e.g., `numbers.push("home")`, the program does not compile:

@@ -393,58 +393,9 @@ After change:     variable `x` is of the value 10 and the address 0x16b6a8fb0
 
 :::
 
-Let's use a diagram to illustrate what happens in the memory when you run the
-code.
+As you can see, the argument `a` has the same address as `x`. This means that there is only one byte in the memory, and it has two names as long as the function runs. Thus, when you assign `10` to `a`, the value of `x` changes as well. After the function returns, you can no longer use the name `a`, but the value belongs to `x`, which is still there.
 
-First, you create variable with the name `x` and type `Int8,` and assign value
-`5` to it. Mojo assigns a space in the memory, which is of 1-byte (8-bit) length
-at the address `16b6a8fb0` and store the value `5` as `00000101` (binary
-representation) at the address. See the following illustration.
-
-```memory
-[stack] `var x: Int8 = 5` in `main()`
-Value   | | | 00000101 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-Next, you pass this value into the function `changeit()` with the `mut` keyword.
-Mojo will then mark argument `a` as a **mutable** reference of `x`. The argument
-`a` is an alias of `x`, which means they are of the same type and has the same
-address `16b6a8fb0`. See the following illustration.
-
-```memory
-[stack] `a` is passed with `mut`: it is `x` under another name
-name    | | | `a`
-Value   | | | 00000101 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-Then, you assign a value `10` to the `a`. Since `a` is marked as **mutable**,
-this re-assignment of value is allowed. The new value `00001010` (binary
-representation of the integer 10) is then stored into the memory location at
-address `16b6a8fb0`. Now the updated illustration of the memory goes as follows.
-
-```memory
-[stack] `a = 10` in `changeit()` changes the byte of `x`
-name    | | | `a`
-Value   | | | 00001010 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
-
-Finally, you go out of the function `changeit()` and back to the `main()`
-function. The name `a` can no longer be used. But the value belongs to `x`, which is
-still there, and it is now `10`. The final illustration of the memory is
-as follows:
-
-```memory
-[stack] back in `main()`: `a` is gone, `x` is now 10
-Value   | | | 00001010 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-name    | | | `x`
-```
+After you have read Section [Keyword `var`](#keyword-var), look at the figure in the box at its end. It compares this program with the same program with `var`.
 
 ::::::
 
@@ -638,59 +589,22 @@ You will see that:
 1. The value of the argument `a` is changed to `10` within the function, but the
    value of the variable `x` outside the function remains `5`.
 
-Let's use a diagram to illustrate what happens in the memory when you run the
-code.
+The following figure compares the two programs. Each row shows the values and their addresses at one moment. A cell that covers both columns is one byte with two names, and the byte that has changed is green with a thicker border:
 
-First, you create variable with the name `x` and type `Int8` and assign value
-`5` to it. Mojo assigns a space in the memory, which is of 1-byte (8-bit) length
-at the address `16bb384f7`, and then store the value `5` as `00000101` (binary
-representation) at the address. See the following illustration.
+```match
+title: `a = 10` changes `x` with `mut`, but not with `var`
+guides: no
 
-```memory
-[stack] `var x: Int8 = 5` in `main()`
-Value   | | | 00000101 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8
-name    | | | `x`
+name                        | `x` in `main()` | `a` in `changeit()`
+with `mut`, before `a = 10` | 5 at 16b6a8fb0 {cols=2}
+with `mut`, after `a = 10`  | 10 at 16b6a8fb0 {cols=2 .yes}   => note: `x` is 10
+---
+name                        | `x` in `main()` | `a` in `changeit()`
+with `var`, before `a = 10` | 5 at 16bb384f7 | 5 at 16bb38510
+with `var`, after `a = 10`  | 5 at 16bb384f7 | 10 at 16bb38510 {.yes}   => note: `x` is still 5
 ```
 
-Next, you pass this variable `x` into the function `changeit()` with the `var`
-keyword. Mojo will then copy the value (`0b00000101`) to a new address
-`0x16bb38510`, and let the argument `a` to own this new value and the address.
-These two variables are completely isolated from each other. See the following illustration.
-
-```memory
-[stack] `a` is passed with `var`: a copy at a new address
-name    | | | | | | | `a`
-Value   | | | 00000101 | | | | 00000101 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
-```
-
-Then, you re-assign a value `10` to the `a`. Since `a` is marked as **owned**,
-it has the exclusive ownership of its value. The re-assignment of value is thus
-allowed. The new value `00001010` (binary representation of the integer 10) is
-then stored into the memory location at address `16bb38510`. Now the updated
-illustration of the memory goes as follows.
-
-```memory
-[stack] `a = 10` in `changeit()` changes only the copy
-name    | | | | | | | `a`
-Value   | | | 00000101 | | | | 00001010 {.hl} | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
-```
-
-Finally, you go out of the function `changeit()` and back to the `main()`
-function. The name `a` can no longer be used, and the
-value owned by it is destroyed. But `x` is still there and its value is still `5`. The final
-illustration of the memory is as follows:
-
-```memory
-[stack] back in `main()`: `a` is destroyed, its byte is uninitialized
-Value   | | | 00000101 | | | |  | |
-Address | 16bb384f5 | 16bb384f6 | 16bb384f7 | 16bb384f8 | ... | 16bb3850f | 16bb38510 | 16bb38511
-name    | | | `x`
-```
+After the function returns, the byte of the argument `a` is not used any more, and `x` has the same value as before.
 
 ::::::
 

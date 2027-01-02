@@ -182,28 +182,7 @@ lst1 = [[1, 2], [3, 4]]
 lst2 = [[100, 2], [3, 4]]
 ```
 
-The following figure shows `lst1` level by level. The pointer of the variable on the stack points to a block of two `List[Int]` values on the heap, and each of them points to its own block of integers. `lst1.copy()` copies every level, so a figure of `lst2` would look the same, but with blocks of its own. This is why `lst2[0][0] = 100` changes only `lst2`.
-
-```values
-title: `lst1: List[List[Int]]` has two levels on the heap
-
-[stack]
-lst1: List[List[Int]]
-  pointer {#p} | capacity: 2 | length: 2
-
-[heap]
-{#outer}
-  [0]: List[Int] {cols=3} | [1]: List[Int] {cols=3}
-  pointer {#q0} | capacity: 2 | length: 2 | pointer {#q1} | capacity: 2 | length: 2
-{#in0}
-  1 | 2
-{#in1}
-  3 | 4
-
-p -> outer
-q0 -> in0
-q1 -> in1
-```
+`lst1.copy()` copies every level, i.e., the outer list and the two inner lists. This is why `lst2[0][0] = 100` changes only `lst2`.
 
 This is different from Python, where `lst1.copy()` creates a shallow copy of the
 list. In a shallow copy, the new list contains references to the same elements
@@ -237,31 +216,53 @@ lst1 = [[100, 2], [3, 4]]
 lst2 = [[100, 2], [3, 4]]
 ```
 
-The following figure shows the Python lists at the end. `lst1.copy()` creates a new outer list, but its items refer to the same two inner lists as the items of `lst1`. The figure leaves out the block of item pointers of each list (see the tip in Section [Memory layout of List type](#memory-layout-of-list-type)).
+The following figure shows the lists at the end in both languages. Follow the thick arrow from `lst2` to the number `100`. In Python, `lst1.copy()` creates a new outer list, but its items refer to the same two inner lists as the items of `lst1`, so there is a second way to this number, the dashed line from `lst1`. In Mojo, each list has inner lists of its own. The figure leaves out the pointers, the lengths, and the capacities (see Section [Memory layout of List type](#memory-layout-of-list-type)).
 
-```values
-title: in Python, `lst1` and `lst2` share the inner lists
+```sketch
+title: `lst2[0][0] = 100` after `lst2 = lst1.copy()`, in Python and in Mojo
+size: 676 222
 
-[names] Python names
-lst1
-lst2
+text 150 12 Python: the inner lists are shared {.bold .middle}
+name 70 30 lst1
+name 230 30 lst2
+arrow 70 52 70 74
+arrow 230 52 230 74 {.hl .thick}
+box 34 76 36 28 [0]
+box 70 76 36 28 [1]
+box 194 76 36 28 [0]
+box 230 76 36 28 [1]
+line 52 104 78 158 {.hl .dashed}
+arrow 212 104 104 158 {.hl .thick}
+arrow 88 104 196 158
+arrow 248 104 212 158
+box 66 160 34 28 100 {.hl .thick}
+box 100 160 34 28 2
+box 170 160 34 28 3
+box 204 160 34 28 4
+text 150 208 `lst1` sees the change, too {.middle .note}
 
-[heap] objects
-list {#o1}
-  [0] {#a0} | [1] {#a1}
-list {#o2}
-  [0] {#b0} | [1] {#b1}
-list {#i0}
-  `[100, 2]` {.hl}
-list {#i1}
-  `[3, 4]`
+line 320 0 320 222 {.gray}
 
-lst1 -> o1
-lst2 -> o2
-a0 -> i0
-a1 -> i1
-b0 -> i0
-b1 -> i1
+text 506 12 Mojo: every list is copied {.bold .middle}
+tag 422 54 lst1
+tag 586 54 lst2
+box 386 76 36 28 [0]
+box 422 76 36 28 [1]
+box 550 76 36 28 [0]
+box 586 76 36 28 [1]
+arrow 404 104 390 158
+arrow 440 104 466 158
+arrow 568 104 540 158 {.hl .thick}
+arrow 604 104 630 158
+box 354 160 34 28 1
+box 388 160 34 28 2
+box 432 160 34 28 3
+box 466 160 34 28 4
+box 518 160 34 28 100 {.hl .thick}
+box 552 160 34 28 2
+box 596 160 34 28 3
+box 630 160 34 28 4
+text 506 208 `lst1` does not change {.middle .note}
 ```
 
 Thus, Mojo's `copy()` method creates a deep copy of the list, just like Python's

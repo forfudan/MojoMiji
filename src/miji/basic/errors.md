@@ -314,25 +314,6 @@ finally:  # Optional
     <statements>
 ```
 
-The blocks run in this order:
-
-```flow
-title: the order of the blocks with and without an error
-
-`try` {#try}
-  run the statements one by one
-`except` {#except .no}        | `else` {#else .yes}
-  the rest of `try` is skipped, | all of `try` has run
-  handle the error       | without an error
-`finally` {#finally}
-  always runs
-
-try -> except {.no} : an error
-try -> else {.yes} : no error
-except -> finally {.no}
-else -> finally {.yes}
-```
-
 The `finally` block also runs if you leave the other blocks early, e.g., with a `return` or with a new `raise` in the `except` block.
 
 Let's see a concrete example of how to use the `try`-`except`-`else`-`finally`
@@ -424,22 +405,7 @@ main()
 :::
 
 The program runs successfully without aborting, and the error is handled
-properly. Let's analyze the code step by step:
-
-1. The `try` block is executed first. It calls the `divide()` function with `a`
-   and `b` as arguments. Since `b` is zero, the function does not return a
-   value, but rather raises an error with the message "Cannot divide by zero".
-   The program immediately jumps to the `except` block, skipping any code that
-   follows in the `try` block. Thus, the print function is not executed.
-1. The `except` block is executed next. The `Error` instance raised in the `try`
-   block is caught and stored in the variable `error_message`. The program
-   prints this error message and sets the `result` variable to `0`, which is of
-   the expected type `Int`.
-1. The `else` block is skipped because an error is raised in the `try` block.
-1. The `finally` block is executed regardless of whether an error is raised or
-   not. It prints a message indicating that this block will always execute.
-1. After the `try`-`except`-`else`-`finally` statements, the program prints the
-   final result of the division operation, which is `0`.
+properly. Let's see why. This time, the blind box contains an error, so the program jumps from the line `result = divide(a, b)` to the `except` block, and the rest of the `try` block is skipped. The `except` block prints the message and sets `result` to `0`. The `else` block is skipped, because there was an error, while the `finally` block always runs.
 
 ---
 
@@ -489,23 +455,53 @@ def main() raises:
 
 :::
 
-The program runs successfully without aborting, and the result is calculated
-correctly. Let's analyze the code step by step:
+The following figure puts the two runs side by side, with shorter messages. A dot means that the line runs, a cross means that it raises an error, and the dashed parts are skipped. The `finally` block and the last line run in both cases:
 
-1. The `try` block is executed first. It calls the `divide()` function with `a`
-   and `b` as arguments. Since `b` is not zero, the function returns a value of
-   `5`, which is of the expected type `Int`. The program continues to execute
-   all the code in the `try` block, including the print function.
-1. The `except` block is skipped because no error is raised in the `try` block
-   (the blind box is opened and contains a value of the expected type).
-1. The `else` block is executed next. It prints the result of the division
-   operation, which is `5`.
-1. The `finally` block is executed regardless of whether an error is raised or
-   not. It prints a message indicating that this block will always execute.
-1. After the `try`-`except`-`else`-`finally` statements, the program prints the
-   final result of the division operation, which is `5`.
+```sketch
+title: the same program with `b = 0` and with `b = 2`
+size: 560 342
 
----
+text 340 14 b = 0 {.middle .bold}
+text 450 14 b = 2 {.middle .bold}
+code 6 52 24
+| try:
+|     print("before")
+|     result = divide(a, b)
+|     print("after")
+| except error_message:
+|     result = 0
+| else:
+|     print("no error")
+| finally:
+|     print("always")
+| print(a, "//", b, "=", result)
+
+line 340 28 340 100 {.hl}
+line 340 100 340 166 {.dashed}
+line 340 172 340 180 {.hl}
+line 340 180 340 262 {.dashed}
+arrow 340 268 340 320 {.hl}
+dot 340 76 {.hl}
+cross 340 100
+text 354 100 error {.no}
+text 354 124 skipped {.note}
+dot 340 172 {.hl}
+text 354 220 skipped {.note}
+dot 340 268 {.hl}
+dot 340 292 {.hl}
+
+line 450 28 450 132 {.hl}
+line 450 132 450 214 {.dashed}
+arrow 450 220 450 320 {.hl}
+dot 450 76 {.hl}
+dot 450 100 {.hl}
+text 464 100 returns 5 {.note}
+dot 450 124 {.hl}
+text 464 172 skipped {.note}
+dot 450 220 {.hl}
+dot 450 268 {.hl}
+dot 450 292 {.hl}
+```
 
 You can see from the example that the `try`-`except`-`else`-`finally` statements
 provide a powerful way to handle errors in Mojo. Let's use the metaphor of the
@@ -514,6 +510,24 @@ inside. If you find an okay **value** of the expected type, you continue with
 the remaining `try` block, the `else` block, and the `finally` block. If you
 find an **error**, you jump to the `except` block to handle it, and then
 continue with the `finally` block.
+
+However, do not expect too much from `except`. In Python, nearly everything that goes wrong in a `try` block ends up there. In Mojo, only raised errors do. In the following figure, `numbers` is a list of three elements, `ages` is a dictionary without the key `"Rust"`, and `big` is the largest `Int`:
+
+```flow
+title: three ways in which a line of a `try` block can go wrong
+
+`try` {#try}
+  a line goes wrong
+`except` {#except .yes}     | the program stops {#stop .no} | the next line {#next .any}
+  `Int("five")`             | `numbers[7]`                  | `big + 1`
+  `ages["Rust"]`            | index out of range            | a wrong number
+
+try -> except {.yes} : raises an error
+try -> stop {.no} : crashes
+try -> next {.any} : goes on
+```
+
+Python raises an `IndexError` for `numbers[7]`, and you can catch it. For `big + 1`, it simply gives you the right number. Thus, in Mojo, check an index before you use it. Note that a crash also skips the `finally` block.
 
 ## Handle different types of errors
 
@@ -777,20 +791,22 @@ Let's first analyze the logic of the code step by step:
    `area_when_radius_is_ratio()` function, so the program will abort in case of
    an error.
 
-Let's follow the error when `b` is zero. The function `divide()` raises an error instead of an okay value of the expected type. `area_when_radius_is_ratio()` could set a default value, but it raises a new error with more context instead:
+Let's follow the error when `b` is zero. The function `divide()` raises an error instead of an okay value of the expected type. `area_when_radius_is_ratio()` could set a default value, but it raises a new error with more context instead. The new message also contains the old one:
 
 ```flow
-title: the error goes from `divide()` up to `main()`, and gets more context on the way
+title: the calls go down, and the error comes back up with more context
 
-`divide(a, b)` {#divide}
-  `y` is zero, so it raises an error
-`area_when_radius_is_ratio(a, b)` {#area}
-  catches the error as `e` and raises `new_error`
 `main()` {#main}
   has no `try` block, so the program aborts
+`area_when_radius_is_ratio(10, 0)` {#area}
+  catches the error as `e` and raises `new_error`
+`divide(10, 0)` {#divide}
+  raises an error, because `y` is zero
 
+main -> area : calls
+area -> divide : calls
 divide -> area {.no} : "Cannot divide by zero"
-area -> main {.no} : "The radius is not a valid ratio", and the message of `e`
+area -> main {.no} : "The radius is not a valid ratio"
 ```
 
 ## Add context when it helps

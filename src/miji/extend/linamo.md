@@ -689,6 +689,55 @@ b = 1.9899999999999998
 
 The sprout grows by about 1.99 cm a day.
 
+In the following figure, the dots are the five measurements. The distances between the dots and the line are too small to see, so they are drawn again below, 11 times as large. Each square has such a distance as its side. A square with a dashed border means that the dot is below the line:
+
+```sketch
+title: no other line makes the total area of the five squares smaller
+size: 600 428
+
+text 6 10 height in cm {.note}
+text 40 250 0 {.end .note}
+line 50 250 540 250 {.gray}
+text 40 178 4 {.end .note}
+line 50 178 540 178 {.gray}
+text 40 106 8 {.end .note}
+line 50 106 540 106 {.gray}
+text 40 34 12 {.end .note}
+line 50 34 540 34 {.gray}
+line 50 228 530 56 {.hl .thick}
+dot 90 212
+text 82 196 2.1 {.end}
+dot 190 180
+text 182 164 3.9 {.end}
+dot 290 138
+text 282 122 6.2 {.end}
+dot 390 110
+text 382 94 7.8 {.end}
+dot 490 68
+text 482 52 10.1 {.end}
+text 370 150 `y = 0.05 + 1.99 * x`
+text 6 286 the distance from the line, 11 times as large {.note}
+line 50 356 540 356
+text 46 356 0 {.end .note}
+box 84 344 12 12 {.hl}
+text 104 349 +0.06
+text 90 418 day 1 {.middle .note}
+box 177 356 26 26 {.hl .dashed}
+text 211 371 −0.13
+text 190 418 day 2 {.middle .note}
+box 272 320 36 36 {.hl}
+text 316 337 +0.18
+text 290 418 day 3 {.middle .note}
+box 369 356 42 42 {.hl .dashed}
+text 419 379 −0.21
+text 390 418 day 4 {.middle .note}
+box 480 336 20 20 {.hl}
+text 508 345 +0.10
+text 490 418 day 5 {.middle .note}
+```
+
+The sum of the five squares is 0.107. For the line `y = 2 * x`, which you may have guessed, it is 0.110.
+
 Each row of the matrix `m` is one equation: the first column multiplies `a`, and the second one multiplies `b`. Note that `np.linalg.lstsq()` returns four values, and the solution is the first one, `[0]`. `la.lstsq()` returns only the solution.
 
 ### Other routines

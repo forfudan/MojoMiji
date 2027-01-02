@@ -70,6 +70,73 @@ In English, the Chinese calendar is often called the "lunar calendar". However, 
 
 A month begins on the day of the new moon. From one new moon to the next, it takes about 29.5 days, so a month has either 29 or 30 days. Twelve of these months have about 354 days, which is 11 days less than a year of the Gregorian calendar. If nothing were done, the New Year would come 11 days earlier each year, and after some years it would be in autumn. Therefore, about every three years, the calendar gets a thirteenth month, the **leap month**. This is the "intercalary month" in the quotation above.
 
+The following figure shows the date of the New Year in eleven years. After a year with 12 months, the next New Year comes about 11 days earlier. After a year with a leap month, it comes about 19 days later:
+
+```sketch
+title: the New Year comes earlier and earlier, until a leap month pushes it back
+size: 660 368
+
+text 80 10 21 Jan {.middle .note}
+line 80 24 80 338 {.gray}
+text 245 10 1 Feb {.middle .note}
+line 245 24 245 338 {.gray}
+text 395 10 11 Feb {.middle .note}
+line 395 24 395 338 {.gray}
+text 545 10 21 Feb {.middle .note}
+line 545 24 545 320 {.gray}
+text 6 44 2024 {.bold}
+line 371 45 209 71
+text 6 72 2025 {.bold}
+arrow 209 73 476 99 {.thick}
+text 6 100 2026 {.bold}
+line 476 102 329 126
+text 6 128 2027 {.bold}
+line 311 130 164 154
+text 6 156 2028 {.bold}
+arrow 164 157 416 183 {.thick}
+text 6 184 2029 {.bold}
+line 416 186 284 210
+text 6 212 2030 {.bold}
+line 266 214 119 238
+text 6 240 2031 {.bold}
+arrow 119 241 386 267 {.thick}
+text 6 268 2032 {.bold}
+line 386 270 239 294
+text 6 296 2033 {.bold}
+arrow 239 297 506 323 {.thick}
+text 6 324 2034 {.bold}
+ring 380 44
+text 392 44 10 Feb
+diamond 200 72
+text 188 72 29 Jan {.end}
+text 575 72 13 months
+ring 485 100
+text 497 100 17 Feb
+ring 320 128
+text 308 118 6 Feb {.end}
+diamond 155 156
+text 143 156 26 Jan {.end}
+text 575 156 13 months
+ring 425 184
+text 437 184 13 Feb
+ring 275 212
+text 263 202 3 Feb {.end}
+diamond 110 240
+text 98 240 23 Jan {.end}
+text 575 240 13 months
+ring 395 268
+text 407 268 11 Feb
+diamond 230 296
+text 218 296 31 Jan {.end}
+text 575 296 13 months
+ring 515 324
+text 527 324 19 Feb
+ring 76 358
+text 90 358 12 months {.note}
+diamond 200 358
+text 214 358 13 months, with a leap month {.note}
+```
+
 The leap month does not have a number of its own. It repeats the number of the month before it. For example, the year 2025 has a leap month after month 6, so there are two months with the number 6. The following figure shows all months of this year and how many days they have:
 
 ```memory
@@ -110,7 +177,7 @@ def main():
 
 This works because we have given each number a fixed place in the decimal digits. We can do the same with the binary digits, i.e., the **bits**. Recall that a [variable](../basic/variables.md) is a vault. This time, we divide the inside of one vault into three compartments. The lengths of the months need 13 bits, one for each month: `1` means 30 days and `0` means 29 days. The leap month is a number from 0 to 12, so 4 bits are enough, and 0 means that there is none. The New Year is at most 31 days after 21 January, which takes 5 bits. Together, these are 22 bits.
 
-The following figure shows the year 2025. The New Year, 29 January, is 8 days after 21 January, and 8 is `01000` in binary. The leap month is 6, which is `0110`. The bits of the months are read from right to left, so month 1 is the last bit. Note that the leap month also takes a place in this order: the seventh bit from the right belongs to leap month 6, and the eighth bit to month 7:
+The following figure shows the year 2025. The New Year, 29 January, is 8 days after 21 January, and 8 is `01000` in binary. The leap month is 6, which is `0110`:
 
 ```memory
 title: the year 2025 in the 22 bits of one integer
@@ -119,6 +186,18 @@ title: the year 2025 in the 22 bits of one integer
 Part   | New Year {.hl} | leap month | months {.hl}
 Value  | 8 {.hl}        | 6          | 1, 3, 6, 7, 9, 10, 11 have 30 days {.hl}
 Bits   | 01000 {.hl}    | 0110       | 0111010100101 {.hl}
+```
+
+The bits of the months are read from right to left, so month 1 is the last bit. Note that the leap month also takes a place in this order. In the following figure, the last row is the number of places to the right of the bit, which we will call `index`:
+
+```memory
+title: each month of 2025 has one bit, and month 1 is on the right
+
+[block]
+Month   | 12 | 11 | 10 | 9 | 8 | 7 | leap 6 {.hl} | 6 | 5 | 4 | 3 | 2 | 1
+Days    | 29 | 30 | 30 | 30 | 29 | 30 | 29 {.hl} | 30 | 29 | 29 | 30 | 29 | 30
+Bit     | 0 | 1 | 1 | 1 | 0 | 1 | 0 {.hl} | 1 | 0 | 0 | 1 | 0 | 1
+`index` | 12 | 11 | 10 | 9 | 8 | 7 | 6 {.hl} | 5 | 4 | 3 | 2 | 1 | 0
 ```
 
 If we write the three groups of bits one after another, we get `0100001100111010100101`. In Mojo, as in Python, a number that begins with `0b` is written in binary digits, and a number that begins with `0x` is written in **hexadecimal** digits, where the digits after 9 are A to F. One hexadecimal digit stands for exactly four bits, so we can cut the bits into groups of four, from the right:
@@ -183,7 +262,19 @@ The program first packs the three facts:
 1. `leap_month << 13` moves the 6 to the left by 13 places. Then, `|` puts it next to the New Year.
 1. For each month with 30 days, `1 << index` is a number with a single `1`, at the place of this month. The index of month 1 is 0.
 
-Then, it unpacks them. `code >> 17` removes everything except the New Year. `code >> 13` removes only the lengths, so the New Year is still there on the left, and `& 0b1111` keeps the four bits of the leap month. In the same way, `(code >> index) & 1` gives the bit of one month, and we add it to 29.
+Then, it unpacks them. `code >> 17` removes everything except the New Year. `code >> 13` removes only the lengths, so the New Year is still there on the left, and `& 0b1111` keeps the four bits of the leap month, which are green in the following figure:
+
+```match
+title: `>>` moves the leap month to the right end, and `&` keeps only its bits
+
+name | New Year | leap month | months {cols=3}
+`code`                   | 01000 | 0110 {.yes} | 0111010100101 {cols=3}
+`code >> 13`             |       |             |  | 01000 | 0110 {.yes}
+`0b1111`                 |       |             |  |       | 1111 {.name}
+`(code >> 13) & 0b1111`  |       |             |  |       | 0110 {.yes} => yes: 6
+```
+
+In the same way, `(code >> index) & 1` gives the bit of one month, and we add it to 29.
 
 ### The ChineseYear type
 
@@ -468,7 +559,7 @@ def to_chinese(year: Int, month: Int, day: Int) raises -> ChineseDate:
 There are two places where you have to be careful:
 
 1. In January and at the beginning of February, the Chinese New Year has not come yet. `days` is negative, and the day belongs to the Chinese year before. For example, 5 February 2027 is one day before the New Year, so `days` is `-1`. The year 2026 has 354 days, and `-1 + 354` is 353, i.e., the last day of 2026.
-1. The index of a month is not always its number. In 2025, the index 5 is month 6, the index 6 is leap month 6, and the index 7 is month 7. So up to the leap month, the number is `index + 1`, and from there on, it is `index`.
+1. The index of a month is not always its number. In 2025, the index 5 is month 6, the index 6 is leap month 6, and the index 7 is month 7 (see the figure in Section [Several numbers in one integer](#several-numbers-in-one-integer)). So up to the leap month, the number is `index + 1`, and from there on, it is `index`.
 
 Note that the table begins with the New Year of 1907, on 13 February. Thus, January 1907 cannot be converted, and the first complete year is 1908.
 

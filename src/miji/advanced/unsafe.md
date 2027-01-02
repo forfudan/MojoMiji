@@ -113,6 +113,18 @@ Out of bounds:   0
 
 In the last line, we asked for the tenth element, but `lst` has only three. Mojo printed `0` and carried on, because nobody checked the index. You cannot rely on this `0`. When a program reads memory in this way, any result is possible, and the program may also crash. This is called **undefined behavior**. Compare it with the safe indexing `lst[9]`, which stops the program with `Assert Error: index 9 is out of bounds, valid range is 0 to 2`.
 
+In the following figure, the three shaded boxes are the elements of the list. The pointer `ptr` points to the one at offset 0. Each `Int` takes 8 bytes, so the element at offset 2 begins 16 bytes later. Only the offsets 0 to 2 are valid. The boxes with a question mark do not belong to the list, but nobody stops the pointer from reading them:
+
+```memory
+title: the offset counts elements, and nobody checks where the list ends
+
+[heap] memory from the first element of `lst`
+Value            | 1 {.hl} | 2 {.hl} | 3 {.hl} | ? | ... | ?
+Offset           | 0 | 1 | 2 | 3 | ... | 9
+Bytes from `ptr` | 0 | 8 | 16 | 24 | ... | 72
+name             | elements of `lst` {cols=3} | not part of `lst` {cols=3}
+```
+
 Despite its name, `lst.unsafe_ptr()` does not return an unsafe pointer. The pointer still carries the origin of the list, so the compiler still checks its lifetime. However, nobody checks the offset that you use with it.
 
 The following table lists the main operations:

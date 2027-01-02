@@ -89,52 +89,28 @@ particularly useful in numerical computing, where operations can often be
 performed simultaneously on multiple elements of an array or vector.
 
 Let me illustrate this concept with the following graphical representation.
-Suppose we have a list `me: List[UInt8] = [89, 117, 104, 97, 111]`. The elements
+Suppose we have a list `me: List[UInt8] = [89, 117, 104, 97, 111, 90, 104, 117]`. The elements
 are stored contiguously in memory, and we want to add 1 to each element. In a
 **traditional approach**, we would iterate over each element and perform the
-addition one by one. The process would look like this:
+addition one by one. With the idea of **SIMD**, we use a single instruction, i.e., "to add 1", on multiple elements at once.
 
-```memory
-title: The loop adds 1 to one element at a time
+In the following figure, each row is one step, and a green cell is an addition:
 
-[heap] the elements of `me`, one row per step
-Address      | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
-start        | 89 | 117 | 104 | 97 | 111
-`me[0] += 1` | 90 {.hl} | 117 | 104 | 97 | 111
-`me[1] += 1` | 90 | 118 {.hl} | 104 | 97 | 111
-`me[2] += 1` | 90 | 118 | 105 {.hl} | 97 | 111
-`me[3] += 1` | 90 | 118 | 105 | 98 {.hl} | 111
-`me[4] += 1` | 90 | 118 | 105 | 98 | 112 {.hl}
+```match
+title: eight additions one after another, or one SIMD addition for all eight
+
+before         | 89 | 117 | 104 | 97 | 111 | 90 | 104 | 117
+loop, step 1   | + 1 {.yes}
+loop, step 2   | | + 1 {.yes}
+loop, step 3   | |  | + 1 {.yes}
+...            |  |  |  | ... | ... | ... | ...
+loop, step 8   |  |  |  |  |  |  |  | + 1 {.yes}
+SIMD, one step | + 1 {.yes} | + 1 {.yes} | + 1 {.yes} | + 1 {.yes} | + 1 {.yes} | + 1 {.yes} | + 1 {.yes} | + 1 {.yes}
+---
+after          | 90 | 118 | 105 | 98 | 112 | 91 | 105 | 118
 ```
 
-After the iteration, the list `me` has the values `[90, 118, 105, 98, 112]`.
-
-Now we switch to the idea of SIMD. Instead of iterating over each element one by
-one, we can use a single instruction, i.e., "to add 1", to multiple elements at
-once. The process would look like this:
-
-```memory
-title: One SIMD instruction adds 1 to all five elements at once
-
-[heap] the elements of `me` before
-Element | 89 | 117 | 104 | 97 | 111
-Value   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
-Address | 17ca81f8 {#s0} | 17ca81f9 {#s1} | 17ca81fa {#s2} | 17ca81fb {#s3} | 17ca81fc {#s4}
-
-[heap] the elements of `me` after
-Element | 90 {#t0 .hl} | 118 {#t1 .hl} | 105 {#t2 .hl} | 98 {#t3 .hl} | 112 {#t4 .hl}
-Value   | 01011010 | 01110110 | 01101001 | 01100010 | 01110000
-Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
-
-s0 -> t0
-s1 -> t1
-s2 -> t2
-s3 -> t3
-s4 -> t4 : add 1
-```
-
-Because the instruction "add 1" is applied to five elements at the same time,
-this process is much faster than the traditional approach.
+The result is the same. Because the instruction "add 1" is applied to eight elements at the same time, this process is much faster than the traditional approach.
 
 That's it.
 
@@ -266,46 +242,6 @@ not assigned any value. In the case of `SIMD`, the same applies: a memory block
 is allocated for the last 4 elements of the SIMD, but no values are assigned to
 them. The values at these addresses are random and unpredictable, which can lead
 to unexpected behavior in your program.
-
-To help you understand this, let me use graphs to illustrate what has happened
-in the memory when you created the variable `simd_of_uint8` in the code above.
-
-When you define the variable `simd_of_uint8` and indicate that it is a
-`SIMD[DType.uint8, 8]`, the Mojo compiler will allocate 8 bytes (one byte for
-each element) of contiguous memory on the stack (e.g., from the address
-`17ca81f8` to `17ca81ff`), which is just enough to hold 8 elements of type
-`UInt8`.
-
-At this time, the memory block may still contain some random values which are
-leftover from other programs or functions. For example, the memory address
-`17ca81fc` and `17ca81ff` are zeros, while the other addresses contain non-zero
-values. These values are all random and unpredictable. You should never assume
-any specific value for them. In Mojo, we call that the values at these addresses
-are **uninitialized**. The memory block looks like this:
-
-```memory
-[stack] 8 bytes are allocated, and they still hold leftover values
-name    | `simd_of_uint8: SIMD[DType.uint8, 8]` {cols=8}
-Type    | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
-Value   | 00100001 | 00111010 | 00000011 | 00110110 | 00000000 | 00001100 | 01011001 | 00000000
-Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc | 17ca81fd | 17ca81fe | 17ca81ff
-```
-
-Next, the Mojo compiler will sequentially copy the values you provided in the
-constructor, i.e., `1`, `2`, `3`, and `4`, into the first four addresses of the
-memory, but in a binary format. Now, the memory block looks like this:
-
-```memory
-[stack] the values 1, 2, 3 and 4 are written into the first four bytes
-name    | `simd_of_uint8: SIMD[DType.uint8, 8]` {cols=8}
-Type    | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
-Value   | 00000001 {.hl} | 00000010 {.hl} | 00000011 {.hl} | 00000100 {.hl} | 00000000 | 00001100 | 01011001 | 00000000
-Address | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc | 17ca81fd | 17ca81fe | 17ca81ff
-```
-
-Note that the values of the first four addresses are modified according to the
-values you provided. While the last four addresses remain unchanged, they are
-still uninitialized.
 
 Using uninitialized values is dangerous and can lead to unexpected behavior in
 your program (not only for SIMD, but also for any other data structure). The
@@ -707,4 +643,16 @@ The results are the same, but the version with SIMD is about four times as fast 
 
 You may ask: why does the compiler not do this by itself? The answer is that we have changed the order of the additions. Recall that [floating-point values are inexact](../basic/types.md), so each addition may round a little. For a list of ten times `0.1`, `total_loop()` returns `0.9999999999999999`, while `total_simd()` returns `1.0`. This does not mean that SIMD is more exact: for twelve times `0.1`, the loop returns `1.2`, and the SIMD returns `1.2000000000000002`. The compiler should not change your result without asking, so it keeps your order. If the last digits do not matter to you, you can change the order yourself, as we did here.
 
-We took four numbers at a time, but you can also take two or eight. The optimal size of SIMD? I have no definitive answer for that. It depends on the specific use cases. Maybe you need to experiment with different sizes to find the best one for your application.
+We took four numbers at a time, but you can also take two or eight. What is the optimal size? The CPU works on SIMDs in **registers** of a fixed size, which is 16 bytes on my machine and larger on some others. Thus, a smaller type gets more elements done at once. In the following figure, each row is the same register, and the numbers count its elements. Each column is two bytes wide:
+
+```memory
+title: a register of 16 bytes holds more elements if each element is smaller
+
+[block]
+First byte | 0 | 2 | 4 | 6 | 8 | 10 | 12 | 14
+`int16`   | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+`float32` | 1 {cols=2} | 2 {cols=2} | 3 {cols=2} | 4 {cols=2}
+`float64` | 1 {cols=4} | 2 {cols=4}
+```
+
+A SIMD can also be larger than one register, like the four `Float64` numbers above, and the compiler then uses several registers. So which size is the best? I have no definitive answer for that, because it depends on the specific use case. Maybe you need to experiment with different sizes to find the best one for your application.

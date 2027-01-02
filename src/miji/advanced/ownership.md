@@ -415,13 +415,7 @@ From Mojo v25.4, the referenced status can also be created in the
 
 The referenced status is safe. This is because any references will be linked
 with a valid variable. The references will never be linked to an invalid address
-or an uninitialized variable. In the following figure, a reference can only be
-linked with the safe vault `a`, `num`, `val`, or `b`, but cannot be linked with
-the address `0x01` directly, since there is no safe vault at that address. In
-other words,
-**the references access values only if they are stored in safe vaults**.
-
-![Safe memory view](/graphs/safe_memory_view.jpg)
+or an uninitialized variable. In the picture in Section [An intuitive example of ownership](#an-intuitive-example-of-ownership), a reference can only be linked with one of the safe vaults, but not with the address `0x01`, since there is no safe vault at that address. In other words, **the references access values only if they are stored in safe vaults**.
 
 ::: info Referenced is not the same as pointed
 
@@ -490,35 +484,20 @@ On your first reading, you can skip this status. You will not need it before Cha
 
 The last status is the **unsafe** status. It is similar to the pointed status, but the pointer `b` does not track its origin. For example, the type of `b` can be `Pointer[UInt8, MutUnsafeUntrackedOrigin]`, where `MutUnsafeUntrackedOrigin` means that the value can be modified through `b` ("Mut"), but the compiler does not know who owns it ("Untracked"), so it is up to you to keep it safe ("Unsafe"). Before v1.3.0, it was called `MutUntrackedOrigin`. In other words, the variable `b` is a pointer to an address in memory, but it does not have the information on the owner of the value at that address. Such a pointer is still often called an **unsafe pointer**.
 
-As shown in the following diagram, the unsafe pointer `b` points to the address `0x17ca81f8` where the value `89` is stored. Currently, variable `a` owns the value at this address, so you can use `b[]` to access the value of `a`. However, if the variable `a` is destroyed, the value at the address `0x17ca81f8` will also be destroyed. If you try to access the value at this address via `b[]`, it will be an invalid (undefined) value. If later, a new variable `c` is created at the same address, then `b[]` will access the value of `c`, which is not what you intended.
+For example, the unsafe pointer `b` points to the address `0x17ca81f8` where the value `89` is stored. Currently, variable `a` owns the value at this address, so you can use `b[]` to access the value of `a`. However, if the variable `a` is destroyed, the value at the address `0x17ca81f8` will also be destroyed. If you try to access the value at this address via `b[]`, it will be an invalid (undefined) value. If later, a new variable `c` is created at the same address, then `b[]` will access the value of `c`, which is not what you intended.
 
 Because the unsafe pointer `b` does not contain information about the owner `a`, Mojo cannot check the rules of ownership for you. You have to make sure yourself that the value at the address is valid before you access it.
 
-```memory
-title: `b: Pointer[UInt8, MutUnsafeUntrackedOrigin]` keeps pointing at the same address
+In the following figure, each row is a later moment. A cross means that `b[]` no longer reads the value of `a`:
 
-[stack] `a` owns the value, and `b` points to it
-name             | `a`
-Value (readable) | 89 {.hl} | 117 | 104 | 97 | 111
-Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
-Value (binary)   | 01011001 | 01110101 | 01101000 | 01100001 | 01101111
-Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
-name             | `b`
+```match
+title: the address in `b` stays the same, whoever owns the byte
+guides: no
 
-[stack] `a` is destroyed: the value is invalid
-Value (readable) | ? {.hl} | 117 | 104 | 97 | 111
-Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
-Value (binary)   | ???????? | 01110101 | 01101000 | 01100001 | 01101111
-Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
-name             | `b`
-
-[stack] a new variable `c` is created at the same address
-name             | `c`
-Value (readable) | 255 {.hl} | 117 | 104 | 97 | 111
-Type             | UInt8 | UInt8 | UInt8 | UInt8 | UInt8
-Value (binary)   | 11111111 | 01110101 | 01101000 | 01100001 | 01101111
-Address (hex)    | 17ca81f8 | 17ca81f9 | 17ca81fa | 17ca81fb | 17ca81fc
-name             | `b`
+name                | byte at 17ca81f8 | address in `b` | what `b[]` reads
+`a` is alive        | 89, owned by `a` | 17ca81f8 | 89 {.yes} => note: the value of `a`
+`a` is destroyed    | no owner {.any} | 17ca81f8 | anything {.no} => no: undefined
+`c` is created here | 255, owned by `c` | 17ca81f8 | 255 {.no} => no: the value of `c`
 ```
 
 ::: tip Unsafe pointer
@@ -541,28 +520,7 @@ Now you know the four statuses. Let's go back to the three rules and look at the
 
 Let's start with the first rule. For each value, there can only be one owner throughout its lifetime, from creation to destruction.
 
-The following figure shows a value `0b00000100` stored at the address `0x16b6a8fb0` in memory. The variable with the name `a: Int8` owns this value. You can always use the name `a` to retrieve or modify the value. After the variable `a` is used for the last time, it will be destroyed. The value will also be destroyed, and the memory at the address `0x16b6a8fb0` will be freed.
-
-Since the value is destroyed, this memory block is uninitialized. It can later
-be assigned to another owner. For example, a new variable
-`b: Int16 = 00000000 00001111` is created at the same address. It will then own
-the new value `00000000 00001111`. In memory, its lower byte `00001111` comes first (little-endian).
-
-```memory
-[stack] `a: Int8` owns the value
-name    | | | `a`
-Value   | | | 00000100 {.hl} | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-
-[stack] `a` is destroyed: the memory is freed and uninitialized
-Value   | | | ???????? | | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-
-[stack] `b: Int16` owns a new value at the same address
-name    | | | `b` {cols=2}
-Value   | | | 00001111 {.hl} | 00000000 {.hl} | | |
-Address | 16b6a8fae | 16b6a8faf | 16b6a8fb0 | 16b6a8fb1 | 16b6a8fb2 | 16b6a8fb3
-```
+For example, after `var a: Int8 = 4`, the variable `a` owns the value `4`. You can always use the name `a` to retrieve or modify it. After the variable `a` is used for the last time, it will be destroyed together with its value, and its memory will be freed. Another variable may then be created at the same address, and it will own a new value. Thus, one address can have several owners, but only one after the other.
 
 ### A value can be either transferred or copied
 
@@ -797,31 +755,6 @@ metadata of the list (which is small, fixed in size, and located on the stack) i
 of copying all the elements of the list (which can be large, variable in size,
 and located on the heap).
 
-The following diagram shows the memory layout of the lists `a` and `b` before and after the transfer. The rows of `b` are drawn upside down, so that its pointer is next to the elements:
-
-```memory
-title: `var b = a^` copies the metadata, and the elements stay where they are
-
-[stack] metadata of `a` at `0x16bb183d8`
-Field | _storage {cols=2} | _len {rows=2}
-Part  | pointer | capacity
-Type  | Pointer[Float64] | Int | Int
-Value | 0x10b4bc000 {#pa} | 4 | 4
-
-[heap] list elements from `0x10b4bc000`
-Type  | Float64 {#ha} | Float64 | Float64 | Float64
-Value | 1.0 {#hb} | 2.0 | 3.0 | 4.0
-
-[stack] metadata of `b` at `0x16bb183c0`
-Value | 0x10b4bc000 {#pb} | 4 | 4
-Type  | Pointer[Float64] | Int | Int
-Part  | pointer | capacity | _len {rows=2}
-Field | _storage {cols=2}
-
-pa -> ha : valid before the transfer
-pb -> hb : valid after the transfer
-```
-
 :::
 
 ### Copy a value
@@ -832,30 +765,9 @@ The copy of a value (and the ownership) is done with the syntax `b = a.copy()`
 and, sometimes, implicitly done with the `=` operator, e.g., `b = a`. We have
 covered this before in Chapter [Copy and move](../basic/copy.md).
 
-For the nested list `a` in Section [Ownership in Mojo](#ownership-in-mojo), `var b = a.copy()` builds a second tree. The tree of `a` stays as it was, as in the first figure of that section. The following figure shows the tree of `b` after the copy.
+For the nested list `a` in Section [Ownership in Mojo](#ownership-in-mojo), `var b = a.copy()` builds a second tree. The tree of `a` stays as it was, as in the first figure of that section.
 
 The tree of `b` is new at every level: a new outer list, two new inner lists, and new numbers. Its values are equal to those of `a`, but the two trees share nothing. Thus, `b[0][0] = 100` changes `b` only, and `a[0][0]` is still `1`. In Python, `a[0][0]` would be `100`, because `a.copy()` copies only the outer list, and the inner lists are shared.
-
-```values
-title: `b` owns a new tree, and every box in it is new
-
-[stack]
-b: List[List[Int]]
-  pointer {#pb} | capacity: 2 | length: 2
-
-[heap]
-{#outer}
-  [0]: List[Int] {cols=3} | [1]: List[Int] {cols=3}
-  pointer {#q0} | capacity: 2 | length: 2 | pointer {#q1} | capacity: 2 | length: 2
-{#m0}
-  1 | 2
-{#m1}
-  3 | 4
-
-pb -> outer
-q0 -> m0
-q1 -> m1
-```
 
 We use the previous example, but this time we will copy the value instead of
 transferring it:
@@ -912,7 +824,7 @@ from the address of `a`, and the address of `a` is unchanged after the copy. If
 you change the value of `b`, it will not affect the value of `a`, and vice
 versa.
 
-The following figure shows the memory right after `var b = a.copy()`. Compare it with the figure of the transfer above. This time, `b` does not take over the elements of `a`. Instead, it gets a new block on the heap, at another address, with a copy of each element. That is why `b[0] = -1.0` and `b.append(5.0)` leave `a` unchanged. It is also why a copy costs more than a transfer, since the work grows with the number of elements. For a list of one million `Float64` numbers, `^` copies only the 24 bytes of metadata, while `.copy()` also copies 8 million bytes on the heap.
+The following figure shows the memory right after `var b = a.copy()`. After the transfer `var b = a^`, the address of the first element was the same as before. This time, `b` does not take over the elements of `a`. Instead, it gets a new block on the heap, at another address, with a copy of each element. That is why `b[0] = -1.0` and `b.append(5.0)` leave `a` unchanged. It is also why a copy costs more than a transfer, since the work grows with the number of elements. For a list of one million `Float64` numbers, `^` copies only the 24 bytes of metadata, while `.copy()` also copies 8 million bytes on the heap.
 
 ```memory
 title: `var b = a.copy()` copies the metadata and the elements
@@ -1005,6 +917,24 @@ end of main
 First, the variable `a` gets a new value. You may think that the assignment destroys `poems`, as it does in Python. However, `poems` is already gone before the line `before the new value` is printed, because nobody reads it again. In between, the variable `a` has no value.
 
 Second, the variable `b` is created in the `if` block. Recall that the [scope](../basic/variables#scope-of-variables) of `b` is the region where you can use this name, i.e., the whole `if` block. Nevertheless, `letters` is destroyed before the block ends, since `b` is not used after `read letters`. Compared to Rust and C++, Mojo is more aggressive in destroying variables. In those languages, `letters` would live until the end of the block.
+
+The following figure shows both cases. A blue bar means that the variable has a value, and the dashed part means that it has none. The green bar shows where you can use the name `b`, i.e., its scope:
+
+```timeline
+title: `a` is empty between two notebooks, and `b` loses its value before its block ends
+
+                                 | `a` | `b` | name `b`
+var a = Notebook("poems")        | #
+print("read", a.title)           | #            => skip: `poems` is destroyed
+print("before the new value")    | :            => skip: `a` has no value
+a = Notebook("numbers")          | #
+if a.title == "numbers":         | #
+    var b = Notebook("letters")  | # | # | +
+    print("read", b.title)       | # | # | +    => skip: `letters` is destroyed
+    print("end of the if block") | # |   | +    => skip: only the name is left
+print("read", a.title)           | #            => skip: `numbers` is destroyed
+print("end of main")
+```
 
 A loop is different. If you use a variable from outside in a loop, its value is not destroyed after each use, because the next round may need it again.
 
@@ -1159,6 +1089,24 @@ Sooner or later, you will break one of the rules, and the compiler will tell you
 | `use of invalidated interior reference 'a["element"]'`         | You changed the list while you still used a reference to an element                                                                                                    | Take the reference again after the change, see Section [What interior origins buy you](../advanced/references#what-interior-origins-buy-you) |
 
 Do not worry if you see these messages often. It is easier to correct the code now than to look for a bug while the program runs.
+
+Many of these messages come up when you pass a value to a function. The following questions help you to choose. The boxes with `def` show how to write the argument, and `f(...)` shows how to call the function. Each path ends in a green box:
+
+```flow
+title: how to pass your list `a` to a function
+
+What does the function do with `a`? {#q}
+`def f(imm x: ...)` {#imm .yes} | `def f(mut x: ...)` {#mut .yes} | `def f(var x: ...)` {#var}
+  call `f(a)` | call `f(a)` | do you need `a` afterwards?
+| `f(a.copy())` {#copy .yes} | `f(a^)` {#move .yes}
+  | two lists | one list, given away
+
+q -> imm : reads it
+q -> mut : changes it
+q -> var : needs its own list
+var -> copy : yes
+var -> move : no
+```
 
 ## Copy constructor vs move constructor
 

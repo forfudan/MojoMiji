@@ -202,16 +202,7 @@ Address        | 0x26c6a898 | 0x26c6a899 | 0x26c6a89a | 0x26c6a89b | 0x26c6a89c 
 
 If we view the variable from the object-oriented perspective, then it is a
 mapping from the name `a` to a Mojo object. The object is of type `Int`, value
-`123456789`, and address `0x26c6a898`. See the following illustration:
-
-```memory
-title: The variable `a` from the object-oriented perspective
-
-[block]
-name      | variable name: `a` {cols=3}
-Object    | Mojo object (abstract) {cols=3}
-Attribute | type: Int | value: 123456789 | address: 0x26c6a898
-```
+`123456789`, and address `0x26c6a898`.
 
 ---
 
@@ -942,9 +933,7 @@ the specified name `a`.
 ![symbol table as vaults](/graphs/symbol_table_as_vaults.jpg)
 
 It is in the middle of the first row. The Mojo compiler opens the vault and
-retrieves the value stored inside it.
-
-![Initialized variable](/graphs/variable_initialized.jpg)
+retrieves the value stored inside it. You have seen the open vault in the second picture of Section [Initialized and uninitialized variables](#initialized-and-uninitialized-variables).
 
 ## Assign values between variables
 
@@ -1046,16 +1035,47 @@ Here, `Pointer(to=a)` gives us the address of `a`. Thus, `Pointer(to=a) == Point
 As you can see, even though `a` and `b` have the same value, they are stored in
 different memory locations. The same applies to `str1` and `str2`.
 
-The following figure shows `a` and `b` after `var b = a`. Compare it with the figures in Section [Construction, re-assignment, and use of Python variables](#construction-re-assignment-and-use-of-python-variables). In Python, `b` is a second name for the same object. In Mojo, `b` is a second variable that owns its own value, so changing `b` later does not change `a`.
+The following figure runs three lines in both languages, and each row shows the memory after one line. In Python, the arrows go from the names to the objects, and two names can refer to the same object. In Mojo, each name is on its own vault (and you write `var` in the first two lines). A shaded box is new or has changed. In the end, `a` is `2` and `b` is `1` in both languages. In Python, the name `a` now refers to another object. In Mojo, the value of `a` has changed, and `b` still has its own copy:
 
-```values
-title: in Mojo, `var b = a` gives `b` its own copy of the value
+```sketch
+title: the same three lines in Python and in Mojo
+size: 500 322
 
-[memory]
-a: Int
-  1
-b: Int
-  1
+text 190 14 Python {.bold .middle}
+text 405 14 Mojo {.bold .middle}
+
+line 0 32 500 32 {.gray}
+text 6 82 `a = 1`
+name 160 42 a
+arrow 160 64 178 86
+box 160 88 56 28 1 {.hl .round}
+tag 366 66 a
+box 346 88 56 28 1 {.hl}
+
+line 0 126 500 126 {.gray}
+text 6 176 `b = a`
+name 160 136 a
+name 216 136 b
+arrow 160 158 178 180
+arrow 216 158 198 180
+box 160 182 56 28 1 {.round}
+tag 366 160 a
+box 346 182 56 28 1
+tag 446 160 b
+box 426 182 56 28 1 {.hl}
+
+line 0 220 500 220 {.gray}
+text 6 270 `a = 2`
+name 272 230 a
+name 216 230 b
+arrow 272 252 272 274
+arrow 216 252 198 274
+box 160 276 56 28 1 {.round}
+box 244 276 56 28 2 {.hl .round}
+tag 366 254 a
+box 346 276 56 28 2 {.hl}
+tag 446 254 b
+box 426 276 56 28 1
 ```
 
 When in Mojo, do as Magicians do: be aware of the underground differences

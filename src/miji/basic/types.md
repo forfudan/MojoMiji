@@ -162,6 +162,58 @@ need to work on big integers that are larger than the capacity of `Int`, you can
 consider using the `BigInt` type, which has the similar functionality as the
 `int` type in Python.
 
+If the type is signed, such as `Int8`, the result can even be negative. For example, `127 + 1` is `-128`. The following figure shows why we say "wrap around": the numbers of an integer type form a ring, and adding 1 goes one step clockwise. Each dot stands for eight bits. The number inside the ring is their value as a `UInt8`, and the bold number outside is their value as an `Int8`. The two arrows show where the largest number meets the smallest one. Python's `int` has no largest number, so it is drawn as a straight line below the ring:
+
+```sketch
+title: the numbers of a Mojo integer type form a ring, while Python's `int` goes on
+size: 500 376
+
+circle 250 150 104 {.thick}
+dot 284 52
+text 290 33 0 {.middle .bold}
+text 277 71 0 {.middle}
+dot 354 150
+text 380 150 64 {.middle .bold}
+text 332 150 64 {.middle}
+dot 284 248
+text 290 267 127 {.middle .bold}
+text 277 229 127 {.middle}
+dot 216 248
+text 210 267 -128 {.middle .bold}
+text 223 229 128 {.middle}
+dot 146 150
+text 120 150 -64 {.middle .bold}
+text 168 150 192 {.middle}
+dot 216 52
+text 210 33 -1 {.middle .bold}
+text 223 71 255 {.middle}
+text 250 142 inside: `UInt8` {.middle .note}
+text 250 162 outside: `Int8` {.middle .note}
+arrow 239 71 263 71 {.hl .thick}
+text 250 92 255 + 1 = 0 {.middle}
+arrow 266 267 240 267 {.hl .thick}
+text 250 290 127 + 1 = -128 {.middle .bold}
+
+arrow 30 342 470 342 {.thick}
+text 30 318 Python's `int` {.note}
+line 60 337 60 347
+text 60 360 126 {.middle}
+line 110 337 110 347
+text 110 360 127 {.middle}
+line 160 337 160 347
+text 160 360 128 {.middle}
+line 210 337 210 347
+text 210 360 129 {.middle}
+line 290 337 290 347
+text 290 360 255 {.middle}
+line 340 337 340 347
+text 340 360 256 {.middle}
+line 390 337 390 347
+text 390 360 257 {.middle}
+text 250 360 ... {.middle}
+text 440 360 ... {.middle}
+```
+
 We will discuss about integer overflow and Big Integer type in detail in Chapter
 [Arbitrary-precision numbers](../extend/decimo.md).
 

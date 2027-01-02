@@ -104,24 +104,21 @@ Officially, the change came the same month. The [commit](https://github.com/modu
 
 The keyword `ref` is a bit older. It came from the proposal [Mojo References, an Alternate Take](https://github.com/modular/modular/blob/main/Mojo/proposals/ref-convention.md) by Nick Smith and Chris Lattner (May 2024), discussed in [discussion #2874](https://github.com/modular/modular/discussions/2874), and Mojo v24.4 (June 2024) added it for returned references.
 
-The following table shows the historical keywords of the conventions and the versions of Mojo in which they changed.
+The following figure puts all of this together. If you find a word in old code, look for it in the figure. The last box of the same row, which is green, is the word of today:
 
-| Version    | Immutable<br>reference                  | Mutable<br>reference                     | Shared<br>reference     | Owned value                | Named result     | Destruction         | Move / copy                  |
-| ---------- | --------------------------------------- | ---------------------------------------- | ----------------------- | -------------------------- | ---------------- | ------------------- | ---------------------------- |
-| 2022-10-24 |                                         | `&expr` introduced                       |                         |                            |                  |                     |                              |
-| 2023-03-13 | `borrowed` introduced                   |                                          |                         | `owned` introduced         |                  |                     |                              |
-| 2023-05-11 |                                         | `inout` introduced<br>`&expr` replaced   |                         |                            |                  |                     |                              |
-| v24.4      |                                         |                                          | `ref` result introduced |                            |                  |                     |                              |
-| v24.6      | `read` introduced                       | `mut` introduced                         |                         |                            | `out` introduced |                     |                              |
-| v25.1      | `borrowed` deprecated (warning)         | `inout` deprecated (warning)             |                         |                            |                  |                     |                              |
-| v25.2      | `borrowed` removed                      | `inout` removed                          |                         |                            |                  |                     |                              |
-| v25.4      |                                         |                                          | local `ref` introduced  |                            |                  |                     |                              |
-| v25.5      |                                         |                                          |                         | `var` introduced           |                  |                     |                              |
-| v0.25.6    |                                         |                                          |                         | `owned` generating warning |                  | `deinit` introduced |                              |
-| v0.26.2    |                                         |                                          |                         | `owned` removed            |                  |                     | `take` and `copy` introduced |
-| v1.0.0b2   |                                         |                                          |                         |                            |                  |                     | `take` renamed to `move`     |
-| v1.0.0     | `imm` introduced, `read` still accepted |                                          |                         |                            |                  |                     |                              |
-| v1.1.0     | `read` removed                          |                                          |                         |                            |                  |                     |                              |
+```match
+title: the names of the argument conventions, where green is the name that you use today
+guides: no
+
+since               | 2023       | v24.6  | v25.5  | v0.25.6 | v0.26.2 | v1.0.0
+immutable reference | `borrowed` | `read` {cols=4} | `imm` {.yes}
+mutable reference   | `inout`    | `mut` {cols=5 .yes}
+owned value         | `owned` {cols=2} | `var` {cols=4 .yes}
+named result        |            | `out` {cols=5 .yes}
+destruction         |            |        |        | `deinit` {cols=3 .yes}
+```
+
+An old word usually still worked for some releases, often with a warning. For example, `borrowed` and `inout` were removed in v25.2, `owned` in v0.26.2, and `read` in v1.1.0. A few words are not in the figure: `ref`, which never changed its name, and `take`, the argument name for a move constructor, which has been `move` since v1.0.0b2.
 
 :::
 
@@ -431,7 +428,29 @@ The 1st item of the list is 'Miji' now
 :::
 
 This generates the same result as the code where we return a pointer to the
-value. Let's dissect the code to see how it works:
+value. The following figure puts the three ways together, before anything is changed. `val` is a copy, `ptr` holds the address of the element, and `first` is only a second name for it:
+
+```values
+title: three ways to return the first element of `lst`
+
+[stack]
+lst: List[String]
+  pointer {#p} | capacity: 3 | length: 3
+val: String
+  `"Mojo"` {.hl}
+ptr: Pointer
+  address {#q}
+
+[heap] the elements of `lst`
+{#e}
+  `lst[0]` or `first` {#e0} | `lst[1]` | `lst[2]`
+  `"Mojo"` {.hl} | `"is"` | `"interesting"`
+
+p -> e0
+q -> e0
+```
+
+Let's dissect the code to see how it works:
 
 ```mojo
 def return_first_element_as_reference(

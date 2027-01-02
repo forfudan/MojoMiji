@@ -696,14 +696,32 @@ what it was for.
 
 Successful!
 
-For this example, we have to change more lines to adapt our Python code to Mojo,
-including:
+For this example, we have to change more lines to adapt our Python code to Mojo. In the following figure, the underlined text in green is new, and the line in red is gone. Everything else is your Python code:
 
-- Explicitly specify the type of the arguments of the function.
-- Declare new variables with the keyword `var`.
-- Use the keyword `mut` before arguments in function signature if you want to
-  modify their values.
-- Annotate the variable as a `List` when creating it from a list literal.
+```sketch
+title: what changes when the Python program becomes a Mojo program
+size: 640 338
+
+code 6 14 24
+| def bubble_sort({+mut +}array{+: List[Float64]+}):
+|     {+var +}n = len(array)
+|     for i in range(n):
+|         for j in range(0, n - 1 - i):
+|             if array[j] > array[j + 1]:
+|                 array[j], array[j + 1] = array[j + 1], array[j]
+|
+| def main():
+|     {+var +}array{+: List[Float64]+} = [64.1, 34.523, ...]
+|     print("Input array:", array)
+|     bubble_sort(array)
+|     print("After sorting:", array)
+|
+| [-main()-]
+text 436 14 `mut`: it changes the list {.note}
+text 436 38 declares a new variable {.note}
+text 436 206 without the type, it is an `Array` {.note}
+text 436 326 Mojo calls `main()` by itself {.note}
+```
 
 If you already use the type-hint system a lot in Python, you will not find these
 changes too difficult. If you do not use the type-hint system in Python, you may

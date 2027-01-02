@@ -614,6 +614,18 @@ cluster made of two code points, so `s[grapheme=9]` hands you both of them
 together, while asking for a code point at that position would have given you
 half a flag.
 
+The following figure shows the position of each character in the three units. In the last row, it is the position of the first byte. Python's `s[i]` counts like the row `codepoint=`. The flag is shaded, because it has two code points:
+
+```memory
+title: the positions in `"你好shìjiè😀🇨🇳"`, counted in three units
+
+[block]
+In the string | 你 | 好 | s | h | ì | j | i | è | 😀 | 🇨🇳 {cols=2}
+`grapheme=`   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 {cols=2 .hl}
+`codepoint=`  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 {.hl} | 10 {.hl}
+`byte=`       | 0 | 3 | 6 | 7 | 8 | 10 | 11 | 12 | 14 | 18 {.hl} | 22 {.hl}
+```
+
 The following table summarizes what you can write:
 
 | Syntax             | Meaning                               | Available on              |
@@ -1136,24 +1148,68 @@ This means that not all slices of 1 bytes to 4 bytes are valid UTF-8 characters.
 For more about the encoding schema, you can refer to the
 [UTF-8 Wikipedia page](https://en.wikipedia.org/wiki/UTF-8).
 
-::: tip Visual checks of valid UTF-8 code points
+The following figure shows the bytes of four characters. A space separates the fixed bits from the bits of the code point, and the first byte of each character is shaded. If a character takes more than one byte, you can count the leading ones of its first byte to get the number of bytes:
 
-You can count the number of leading 0 or 1 in the first byte of a UTF-8
-character to determine how many bytes it takes. Specifically, **the number of
-ones is equal to the number of bytes for non-single-byte code point**. For
-example:
+```memory
+title: the first bits of the first byte say how many bytes the character has
 
-- 1 leading `0`: 1-byte character
-- 2 leading `1`: 2-byte character
-- 3 leading `1`: 3-byte character
-- 4 leading `1`: 4-byte character
+[block]
+Character  | a | è {cols=2} | 天 {cols=3}
+Code point | U+0061 | U+00E8 {cols=2} | U+5929 {cols=3}
+Bytes      | 0 1100001 {.hl} | 110 00011 {.hl} | 10 101000 | 1110 0101 {.hl} | 10 100100 | 10 101001
 
-:::
+[block]
+Character  | 😀 {cols=4}
+Code point | U+1F600 {cols=4}
+Bytes      | 11110 000 {.hl} | 10 011111 | 10 011000 | 10 000000
+```
 
 In this way, although bytes are contiguously stored in the memory, programming
 languages are able to determine the start and end of each character. If you try
 to access a character by passing in a wrong slice, no valid character will be
 returned.
+
+How does Python do it? In CPython, all characters of a string have the same width, which is 1, 2, or 4 bytes, depending on the widest character. Thus, Python can calculate where `s[2]` starts. In Mojo, each character only takes the bytes that it needs, but you have to walk through the string from the beginning to find the third one. The following figure shows the text of `"Hi😀"` in both languages. The numbers count the bytes, and the striped bytes are not used. (`sys.getsizeof()` returns a larger number, because a Python string object also stores other information, e.g., its length.)
+
+```sketch
+title: `"Hi😀"` takes 12 bytes in Python, and 6 bytes in Mojo
+size: 512 250
+
+text 16 12 Python: the third character starts at 2 x 4 = 8 {.bold}
+arc 16 54 336 54 24 {.hl .thick}
+box 16 58 40 30 H {.hl}
+box 56 58 120 30 {.hatched}
+box 176 58 40 30 i {.hl}
+box 216 58 120 30 {.hatched}
+box 336 58 160 30 😀 {.hl}
+text 16 98 0 {.note .middle}
+text 56 98 1 {.note .middle}
+text 96 98 2 {.note .middle}
+text 136 98 3 {.note .middle}
+text 176 98 4 {.note .middle}
+text 216 98 5 {.note .middle}
+text 256 98 6 {.note .middle}
+text 296 98 7 {.note .middle}
+text 336 98 8 {.note .middle}
+text 376 98 9 {.note .middle}
+text 416 98 10 {.note .middle}
+text 456 98 11 {.note .middle}
+text 496 98 12 {.note .middle}
+
+text 16 138 Mojo: walk over `H` and `i` to find the third character {.bold}
+arc 16 180 56 180 14 {.hl .thick}
+arc 56 180 96 180 14 {.hl .thick}
+box 16 184 40 30 H {.hl}
+box 56 184 40 30 i {.hl}
+box 96 184 160 30 😀 {.hl}
+text 16 224 0 {.note .middle}
+text 56 224 1 {.note .middle}
+text 96 224 2 {.note .middle}
+text 136 224 3 {.note .middle}
+text 176 224 4 {.note .middle}
+text 216 224 5 {.note .middle}
+text 256 224 6 {.note .middle}
+```
 
 ### Back to string in Mojo
 
@@ -1163,18 +1219,8 @@ Now back to the question of how a `String` is stored in the memory in Mojo.
 UTF-8 format, which means that each character can take 1 to 4 bytes depending on
 the code point of the character.
 
-The following example shows how `"abc"` is stored in the memory as a Mojo's
-`String` type. Note that "a", "b", and "c" are of the same code in ASCII and
+For example, `"abc"` takes three bytes, one per character: `01100001`, `01100010`, and `01100011`. Note that "a", "b", and "c" are of the same code in ASCII and
 Unicode, and each of them is represented by one byte in UTF-8 encoding.
-
-```memory
-title: `"abc"` takes three bytes, one per character
-
-[block]
-Character          | a | b | c
-Unicode code point | 97 | 98 | 99
-In memory (binary) | 01100001 | 01100010 | 01100011
-```
 
 Remember that, in the rules, the first byte of a 1-byte character must start with `0`. So Mojo can easily determine that each of these characters is
 a valid UTF-8 character, and they are stored as 1 byte each.

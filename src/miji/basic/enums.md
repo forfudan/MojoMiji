@@ -525,16 +525,7 @@ def describe(level: Level) -> String:
     ^
 ```
 
-If we put the cases of the `match` statement under the values of the enum, we can see that no case covers `high`:
-
-```match
-title: this `match` is not exhaustive, because no case covers `high`
-
-Level          | low        | medium        | high
-case .low      | low {.yes}
-case .medium   |            | medium {.yes}
-(no case)      |            |               | high {.no}   => no: missing
-```
+The warning says that no case covers `high`. Thus, for this value, the function would end without a result.
 
 This check is the main reason to use an enum instead of integers or strings. Imagine that we add a fourth level, `critical`, half a year later. Every `match` statement that does not handle the new case will give a warning, and we can fix them one by one. Python, on the other hand, does not check this when it runs your code. A type checker warns you by default only in some situations, e.g., if the function is declared to return a `str` and a missing case would return nothing. To check every `match`, you have to turn on an option, e.g., `exhaustive-match` in mypy or `reportMatchNotExhaustive` in Pyright.
 
@@ -978,16 +969,6 @@ The release notes of Mojo v1.3.0 say that the layout of enums and unions is not 
 ### Layout of an enum
 
 An enum stores only one thing: the number of the current case, called the **tag** (or discriminant). The cases are numbered from 0 in the order of declaration, so `monday` is 0 and `friday` is 4. These numbers are internal, and as we have seen, you cannot get them with `Int()`.
-
-```memory
-title: An enum is a one-byte tag
-
-[stack] `var today = Weekday.friday`
-Field  | tag
-Type   | UInt8
-Value  | 4 {.hl}
-Offset | 0
-```
 
 The tag is a `UInt8` if the enum has at most 256 cases, a `UInt16` if it has at most 65536 cases, and a `UInt32` beyond that. Thus, `Weekday` takes one byte, the same as a `Bool`.
 

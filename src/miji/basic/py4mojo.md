@@ -484,18 +484,6 @@ than the number of characters.
 
 The string "Hello, world! 你好世界！" contains 19 characters, but it is encoded in UTF-8 as a sequence of bytes. Each of the 14 ASCII characters (the letters, the comma, the exclamation mark "!", and the two spaces) takes 1 byte, while each of the other 5 characters (the four Chinese characters and the full-width exclamation mark "！") takes 3 bytes. Therefore, the string takes `14 + 5 * 3 = 29` bytes, which is what Mojo's `byte_length()` returns. Python's `len()` counts the 19 characters instead.
 
-The following figure shows some of these bytes:
-
-```memory
-title: `"Hello, world! 你好世界！"` takes 29 bytes in UTF-8
-
-[block]
-Code point     | H | e | ... | 你 {cols=3} | ... | ！ {cols=3}
-Unicode (hex)  | U+0048 | U+0065 | ... | U+4F60 {cols=3} | ... | U+FF01 {cols=3}
-Byte (decimal) | 72 | 101 | ... | 228 | 189 | 160 | ... | 239 | 188 | 129
-Byte index     | 0 | 1 | | 14 | 15 | 16 | | 26 | 27 | 28
-```
-
 For more details about how strings are represented in Python and Mojo, please
 refer to Chapter [Data type - string](./string.md#utf-8-encoding).
 

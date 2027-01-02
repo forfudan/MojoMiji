@@ -38,6 +38,48 @@ The keyword `comptime` means: "this part belongs to Program A". The compiler wor
 
 However, `comptime` applies only to the line it is attached to. The **body** of a `comptime if`, `comptime for`, or `comptime match` is still ordinary runtime code, unless it has its own `comptime` keywords inside. The compiler only decides whether, or how many times, the body exists in Program B.
 
+The following figure shows a small file and what is left of it. The right side only shows the idea, because the real Program B is machine code. A dash means that nothing is left of this line, and the underlined numbers were calculated by the compiler. Only the person who runs the program knows the answer to "How many?", so the last two lines stay. We will look at each of these keywords in the following sections:
+
+```sketch
+title: your file, and what is left of it when the program runs
+size: 610 346
+
+text 6 12 what you write {.bold}
+text 366 12 what is left {.bold}
+line 340 0 340 346 {.gray .thick}
+code 6 42 24
+| `comptime` PRICE = 3 * 4
+|
+| def main() raises:
+|     `comptime` assert PRICE > 0, "no price"
+|     `comptime` if PRICE > 10:
+|         print("expensive")
+|     else:
+|         print("cheap")
+|     `comptime` for i in range(1, 3):
+|         print(i, PRICE)
+|
+|     var n = Int(input("How many? "))
+|     print(n * PRICE)
+code 366 42 24
+| -
+|
+| def main() raises:
+|     -
+|     -
+|     print("expensive")
+|     -
+|     -
+|     -
+|     print({+1+}, {+12+})
+|     print({+2+}, {+12+})
+|     var n = Int(input("How many? "))
+|     print(n * {+12+})
+arrow 166 258 384 258
+line 166 258 310 258 340 282
+arrow 340 282 384 282
+```
+
 If you know C, `comptime SIZE = 4` may remind you of `#define SIZE 4`. The difference is that a `comptime` value has a type, and the compiler checks it, similar to the comparison in the box "Parameters and templates - Mojo vs C++" of Chapter [Parameterization](../advanced/parameterization.md#parameterized-functions).
 
 ## `comptime` values
@@ -450,6 +492,27 @@ note: constraint declared here needs evidence for '(k > Int(0))': times must be 
 ```
 
 To fix it, the caller has to pass the rule on, e.g., `def twice[k: Int]() where k > 0:`, or check it with `comptime assert k > 0` or `comptime if k > 0:` before the call. With `comptime assert` in `repeat()`, `twice()` compiles without any change, and the check happens only when `twice()` is instantiated with a concrete value.
+
+The following figure puts the checks of this chapter in order. The steps are on the left, and the red boxes on the right show what stops you at each step. Python would find all these mistakes only in step 3:
+
+```flow
+title: the three times at which a mistake can show up
+
+your source file {#src}
+1. check the types, once {#types} | the program does not compile {#e1 .no}
+  also in branches not taken      | a wrong type, a broken `where`
+2. make the copies {#copies}      | the program does not compile {#e2 .no}
+  one for each value used         | a failed `comptime assert`
+3. run the executable {#run}      | the program stops {#e3 .no}
+  input, plain `if`, loops        | `lst[9]` in a list of one
+
+src -> types
+types -> e1 {.no}
+types -> copies {.yes}
+copies -> e2 {.no}
+copies -> run {.yes}
+run -> e3 {.no}
+```
 
 I would recommend `where` for rules about the parameters of a function, because the caller sees the rule in the signature and the error message points to the wrong call. `comptime assert` is useful when the check depends on a branch, for example, inside a `comptime if`. Moreover, `where` lets you define two functions with the same name and different conditions, e.g., `f[n: Int]() where n > 0` and `f[n: Int]() where n <= 0`, and the compiler picks the one whose condition is true.
 

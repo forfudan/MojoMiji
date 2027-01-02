@@ -64,6 +64,66 @@ def edit_distance(a, b):
     return previous[len(b)]
 ```
 
+The following figure stops the loop at `i = 2` and `j = 2`, when the function fills the cell in the row "j" and the column "t". The numbers in the square brackets are the positions in the two lists. Both lists have one number more than the word has letters, and this is why the cell above is `previous[j + 1]` and not `previous[j]`. The green arrow gives the smallest number:
+
+```sketch
+title: how the cell in the row "j" and the column "t" is calculated
+size: 620 376
+
+text 172 28 [0] {.middle .note}
+text 242 8 m {.middle .bold}
+text 242 28 [1] {.middle .note}
+text 312 8 o {.middle .bold}
+text 312 28 [2] {.middle .note}
+text 382 8 t {.middle .bold}
+text 382 28 [3] {.middle .note}
+text 452 8 o {.middle .bold}
+text 452 28 [4] {.middle .note}
+box 150 42 44 30 0 {.gray}
+box 220 42 44 30 1 {.gray}
+box 290 42 44 30 2 {.gray}
+box 360 42 44 30 3 {.gray}
+box 430 42 44 30 4 {.gray}
+text 134 109 m {.end .bold}
+box 150 94 44 30 1 {.gray}
+box 220 94 44 30 0 {.gray}
+box 290 94 44 30 1 {.gray}
+box 360 94 44 30 2 {.gray}
+box 430 94 44 30 3 {.gray}
+text 134 161 o {.end .bold}
+box 150 146 44 30 2
+box 220 146 44 30 1
+box 290 146 44 30 0 {.hl}
+box 360 146 44 30 1 {.hl}
+box 430 146 44 30 2
+text 134 213 j {.end .bold}
+box 150 198 44 30 3
+box 220 198 44 30 2
+box 290 198 44 30 1 {.hl}
+box 360 198 44 30 1 {.yes .thick .bold}
+box 430 198 44 30 {.gray .dashed}
+text 134 265 o {.end .bold}
+box 150 250 44 30 {.gray .dashed}
+box 220 250 44 30 {.gray .dashed}
+box 290 250 44 30 {.gray .dashed}
+box 360 250 44 30 {.gray .dashed}
+box 430 250 44 30 {.gray .dashed}
+text 6 161 `previous`
+text 6 213 `current`
+text 486 57 not needed any more {.note}
+text 486 109 not needed any more {.note}
+text 486 265 later {.note}
+arrow 382 176 382 196 {.hl}
+text 390 186 1
+arrow 334 213 358 213 {.hl}
+text 347 226 2 {.middle}
+arrow 334 176 360 196 {.yes .thick}
+text 338 192 3 {.end}
+text 150 320 1: `previous[j + 1] + 1` is 2 (delete "j")
+text 150 342 2: `current[j] + 1` is 2 (insert "t")
+text 150 364 3: `previous[j] + cost` is 1 (replace "j" with "t")
+```
+
 The program first looks for the word that is closest to "pyhton". Then, it measures how long it takes to compare "information" with 20,000 words of random letters:
 
 ```python
@@ -503,12 +563,55 @@ Let's compare our function `edit_distance()` with two other solutions. The first
 
 RapidFuzz is much faster than our function, because it uses a better algorithm. Moreover, if you only need the closest word, the standard library of Python has `difflib.get_close_matches()`. It measures in another way, so it may find another word, or none at all. With our 20,000 short words, it is about as fast as our Mojo function, and it is already there.
 
-A call from Python also takes some time. Adding two numbers one million times takes 32 ms with a Python function and 45 ms with a Mojo function.
+A call from Python also takes some time. Adding two numbers one million times takes 32 ms with a Python function and 45 ms with a Mojo function. Thus, it matters on which side the loop runs. Let's take the [rain barrel](#work-on-a-numpy-array) again. There is a third way to write it: the loop stays in Python and calls a small Mojo function for each day. In the following figure, the dashed line in the middle is the border between Python and Mojo, and the bars show the time for ten million days:
+
+```sketch
+title: it is fastest when the whole loop runs in Mojo, and the border is crossed only once
+size: 590 388
+
+text 120 8 Python {.middle .note}
+text 470 8 Mojo {.middle .note}
+line 318 0 318 64 {.dashed}
+line 318 88 318 112 {.dashed}
+line 318 136 318 222 {.dashed}
+line 318 246 318 340 {.dashed}
+text 20 34 all in Python {.bold}
+box 20 118 400 12 {.hl}
+text 430 124 about 1,000 ms
+box 20 48 196 56 {.hl}
+text 32 76 for each day {.note}
+box 116 62 88 28 calculate
+text 318 76 never crossed {.middle .note}
+text 20 160 one call for each day {.bold}
+box 20 244 160 12 {.hl}
+text 190 250 about 400 ms
+box 20 174 196 56 {.hl}
+text 32 202 for each day {.note}
+box 116 188 88 28 call
+box 420 188 88 28 calculate
+arrow 222 180 412 180
+arrow 412 187 222 187
+arrow 222 194 412 194
+arrow 412 201 222 201
+arrow 222 208 412 208
+arrow 412 215 222 215
+text 318 234 ten million times {.middle .note}
+text 20 286 one call for the whole array {.bold}
+box 20 370 8 12 {.hl}
+text 38 376 about 20 ms
+box 20 314 88 28 `rain`
+box 372 300 196 56 {.hl}
+text 384 328 for each day {.note}
+box 468 314 88 28 calculate
+arrow 114 322 364 322 {.thick}
+arrow 364 336 114 336 {.thick}
+text 240 352 once {.middle .note}
+```
 
 Before you write a function in Mojo, you can ask the following questions:
 
 1. Is there a library that does this? Then use it.
-1. Does the function do enough work in each call, more than adding two numbers? If not, move the loop into the function, too.
+1. Does the function do enough work in each call, more than adding two numbers? If not, move the loop into the function, too, as in the figure above.
 1. Does the function mainly work with numbers and arrays? Then try Numba first, because you only add one line. The [rain barrel](#work-on-a-numpy-array) is such a case.
 1. Do other people have to install it with `pip`? This is not easy with Mojo yet. You can also write such a module in Rust (with PyO3) or in C++ (with pybind11), which is easier to publish today.
 

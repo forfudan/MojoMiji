@@ -126,19 +126,9 @@ will get an error message during compilation.
 When you run the code, these literal types will be converted into common data
 types depending on the context of the code. There are three scenarios:
 
-```flow
-title: the same literal becomes an `Int` or a `UInt8`
-
-`42` {#lit}
-  an `IntLiteral` inside the compiler
-`var a = 42` {#a}        | `var a: UInt8 = 42` {#b} | `var a = UInt8(42)` {#c}
-  no type annotation     | with type annotation     | with a constructor
-  becomes an `Int`       | becomes a `UInt8`        | becomes a `UInt8`
-
-lit -> a
-lit -> b
-lit -> c
-```
+1. No type annotation: `var a = 42` becomes an `Int`.
+1. With a type annotation: `var a: UInt8 = 42` becomes a `UInt8`.
+1. With a constructor: `var a = UInt8(42)` also becomes a `UInt8`.
 
 ### No type annotation
 

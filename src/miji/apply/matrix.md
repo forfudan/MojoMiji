@@ -708,17 +708,27 @@ The transpose swaps the rows and the columns. As we saw in NumPy, this only swap
 
 For our 2x3 matrix `a`, the transpose `t` is a 3x2 view with the strides `(1, 3)`.
 
-```match
-title: the rows of `t` are read from the elements of `a`, which stay where they are
+The following figure compares the matrix with three views. Each box is one element, and the number in it is its position in `a._data`, i.e., `offset + i * s0 + j * s1`, where `s0` and `s1` are the two strides:
 
-name         | 0   | 1   | 2   | 3   | 4   | 5
-`a._data`    | 1.0 | 2.0 | 3.0 | 4.0 | 5.0 | 6.0
-row 0 of `t` | 1.0 {.yes} |     |     | 4.0 {.yes}
-row 1 of `t` |     | 2.0 {.yes} |     |     | 5.0 {.yes}
-row 2 of `t` |     |     | 3.0 {.yes} |     |     | 6.0 {.yes}
+```match
+title: a matrix and three views of it, where each number is a position in `a._data`
+guides: no
+
+`a` | 0 | 1 | 2 => note: strides (3, 1), offset 0
+  | 3 | 4 | 5
+---
+`a[0:2, 1:3]` | 1 | 2 => note: strides (3, 1), offset 1
+  | 4 | 5
+---
+`a[::-1, :]` | 3 | 4 | 5 => note: strides (-3, 1), offset 3
+  | 0 | 1 | 2
+---
+`a.transpose()` | 0 | 3 => note: strides (1, 3), offset 0
+  | 1 | 4
+  | 2 | 5
 ```
 
-Thus, the transpose does not move any element.
+Thus, neither a slice nor the transpose moves any element. Only the offset and the strides are different.
 
 You may have noticed that the slicing method takes `ref self` instead of `self`. The logic of the view does not need it. It works around a pitfall of Mojo:
 
