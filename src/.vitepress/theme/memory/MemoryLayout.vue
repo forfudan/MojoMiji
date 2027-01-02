@@ -19,7 +19,8 @@
 // with a wall between them, placed by rooms-layout.js.
 // The layout is worked out here, during server rendering, so the SVG is in the
 // HTML and the page does not move when the script loads.
-import { computed } from "vue"
+import { computed, ref } from "vue"
+import { toPng } from "./export.js"
 import { layout } from "./layout.js"
 import { layoutValues } from "./values-layout.js"
 import { layoutMatch } from "./match-layout.js"
@@ -54,10 +55,53 @@ const scene = computed(() => {
 // quarters of its size; past that the figure scrolls sideways, the way a wide
 // code block does, so that the text in the boxes stays readable.
 const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
+
+// Two buttons copy the figure as a picture, or save it. The picture has the
+// caption and the address of the page under it (see export.js).
+const figure = ref(null)
+const done = ref("")
+let timer
+function report(text) {
+  done.value = text
+  clearTimeout(timer)
+  timer = setTimeout(() => (done.value = ""), 2000)
+}
+const png = () => {
+  const page = location.pathname.replace(/(index)?\.html$/, "").replace(/\/$/, "")
+  return toPng(figure.value, { title: "Source: Mojo Miji", address: `mojo-lang.com${page}` })
+}
+function download(blob) {
+  const a = document.createElement("a")
+  const page = location.pathname.replace(/\.html$/, "").split("/").filter(Boolean).pop() ?? "figure"
+  const n = [...document.querySelectorAll(".memory-figure")].indexOf(figure.value) + 1
+  a.download = `mojo-miji-${page}-${n}.png`
+  a.href = URL.createObjectURL(blob)
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  report("Saved")
+}
+async function save() {
+  try {
+    download(await png())
+  } catch {
+    report("Did not work")
+  }
+}
+async function copy() {
+  const blob = png()
+  try {
+    // Safari wants the promise itself: after an await, the click is over.
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+    report("Copied")
+  } catch {
+    // The browser cannot copy pictures, or there is no picture.
+    await blob.then(download, () => report("Did not work"))
+  }
+}
 </script>
 
 <template>
-  <figure class="memory-figure">
+  <figure ref="figure" class="memory-figure">
     <div class="memory-scroll">
       <svg
         class="memory-layout"
@@ -93,6 +137,11 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
       ><template v-for="(p, j) in scene.titleParts" :key="j"
         ><code v-if="p.code">{{ p.text }}</code><template v-else>{{ p.text }}</template></template
     ></figcaption>
+    <div class="memory-tools">
+      <span class="memory-done" role="status">{{ done }}</span>
+      <button type="button" class="memory-copy" title="Copy as picture" aria-label="Copy figure as picture" @click="copy" />
+      <button type="button" class="memory-save" title="Save as picture" aria-label="Save figure as picture" @click="save" />
+    </div>
   </figure>
 </template>
 
@@ -101,7 +150,59 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
    dark themes by itself. Colours are set here, not as SVG attributes, because
    fill="var(--x)" does not work in every browser. */
 .memory-figure {
+  position: relative;
   margin: 16px 0;
+}
+/* The buttons look like the copy button of a code block. They stand in the
+   margin above the figure, so that they do not hide a part of it. */
+.memory-tools {
+  position: absolute;
+  top: -26px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.memory-figure:hover .memory-tools,
+.memory-tools:focus-within {
+  opacity: 1;
+}
+.memory-tools button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 4px;
+  background: var(--vp-c-bg) var(--vp-icon-copy) 50% / 16px no-repeat;
+}
+.memory-tools button:hover {
+  border-color: var(--vp-c-text-3);
+}
+.memory-tools .memory-save {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='rgba(128,128,128,1)' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E");
+}
+.memory-done:not(:empty) {
+  padding: 0 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 4px;
+  line-height: 26px;
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg);
+}
+/* Without a mouse, they stand below the figure and cover nothing. */
+@media (hover: none) {
+  .memory-tools {
+    position: static;
+    justify-content: flex-end;
+    opacity: 0.6;
+  }
+  .memory-tools button {
+    width: 40px;
+    height: 32px;
+    border-color: transparent;
+  }
 }
 .memory-scroll {
   overflow-x: auto;

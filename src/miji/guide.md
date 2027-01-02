@@ -53,3 +53,7 @@ The following changes affect most of the older code:
 ## Practice
 
 You can try what you have learned in several small projects. After Part III, you can write the board game [weiqi](./apply/weiqi) or a [calendar app](./apply/calendar), or [call a Mojo function from Python](./advanced/mojo4py). After Part V, you can write a [matrix library](./apply/matrix), or add the [Chinese calendar](./extend/chinese-calendar) to the calendar app. You do not need [Unsafe Mojo](./advanced/unsafe) for them. If you use NumPy, `decimal`, or `fractions` in Python, [Part VI](./extend/extend) shows Mojo libraries for the same tasks. If you come across a term that you do not know, look it up in the [glossary](./misc/glossary).
+
+## Use the figures
+
+You can copy or save a figure with the two buttons that appear when you move the mouse over it. On a phone, they are below the figure. This Miji is under the license [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). Thus, you may share the figures unchanged and for non-commercial purposes, e.g., in a talk or a post, if you name the source. The line below the saved picture already does this.

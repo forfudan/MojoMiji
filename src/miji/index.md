@@ -14,7 +14,7 @@ This Miji is a free online book and tutorial that teaches Mojo to Python users, 
 
 If you are new to Mojo, start with the [Introduction](./intro) or go straight to [installing Mojo](./start/pixi). If you first want to see what Mojo looks like, run [the example below](#a-first-look-at-mojo). If you do not want to read everything, see [How to read this Miji](./guide).
 
-This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are in the [GitHub repository](https://github.com/forfudan/my-first-mojo-project).
+This Miji is compatible with Mojo v1.3.0 (2026-12-17). The example programs are in [their own GitHub repository](https://github.com/forfudan/my-first-mojo-project).
 
 ## Table of contents
 
