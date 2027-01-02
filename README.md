@@ -36,6 +36,20 @@ If you find any errors or inaccuracies in this Miji, please open an issue. Becau
 
 If this Miji has helped you, you can give it a star. It helps other Pythonistas to find it.
 
+## Citation
+
+If you find this Miji useful, consider listing it in your citations.
+
+```tex
+@misc{Zhu.MojoMiji,
+    author       = {Zhu, Yuhao},
+    year         = {2027},
+    title        = {{Mojo Miji: A Guide to Mojo Programming Language from a Pythonista's Perspective}},
+    url          = {https://mojo-lang.com},
+    note         = {Online book, compatible with Mojo v1.3.0}
+}
+```
+
 ## License
 
 The book is under the license [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), Copyright (c) 2024-present, Yuhao Zhu (朱宇浩). The template of the website (VitePress) is under the MIT License, Copyright (c) 2019-present, Yuxi (Evan) You. See [LICENSE](LICENSE) for the full text of both.
