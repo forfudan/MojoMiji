@@ -5,7 +5,7 @@
 // at build time (parse.js) and replaces the fence with the component; the
 // layout is computed in layout.js. A mistake in a block stops the build with
 // the file and the line. The languages `values`, `match`, `flow`,
-// `timeline` and `bars` are for other kinds of figure, which are described further down.
+// `timeline`, `bars` and `board` are for other kinds of figure, which are described further down.
 //
 // How to write a figure
 // ---------------------
@@ -214,6 +214,32 @@
 //
 // - `label | number` is a bar. The number is written at its end, with `unit`.
 //
+// How to write a board figure
+// ---------------------------
+//
+// A board figure shows one or more boards of weiqi, side by side.
+//
+//   ```board
+//   title: white takes a stone
+//   labels: yes
+//
+//   [before]
+//   . X O
+//   X O *
+//   . X O
+//   ->
+//   [after]
+//   . X O
+//   X . o
+//   . X O
+//   ```
+//
+// - `[caption]` starts a board. `->` after a board draws an arrow to the next.
+// - `.` is an empty point, `X` a black and `O` a white stone. `*` marks an
+//   empty point, `x` and `o` are stones with a mark. A number after any of
+//   them is written on the point, e.g. `X2` or `.5`.
+// - `labels: yes` writes the letters and numbers of the points.
+//
 // This must be the first `md.use` in config.mts: the Miji's "miji-code-group"
 // rule wraps every fence in a code group, and this rule has to take the
 // figure fences away before that.
@@ -230,6 +256,8 @@ import { parseTimeline } from "./timeline-parse.js"
 import { layoutTimeline } from "./timeline-layout.js"
 import { parseBars } from "./bars-parse.js"
 import { layoutBars } from "./bars-layout.js"
+import { parseBoard } from "./board-parse.js"
+import { layoutBoard } from "./board-layout.js"
 
 // The languages, each with its parser and its layout.
 const kinds = {
@@ -239,6 +267,7 @@ const kinds = {
   flow: { parse: parseFlow, layout: layoutFlow },
   timeline: { parse: parseTimeline, layout: layoutTimeline },
   bars: { parse: parseBars, layout: layoutBars },
+  board: { parse: parseBoard, layout: layoutBoard },
 }
 
 const escapeAttr = (s) =>

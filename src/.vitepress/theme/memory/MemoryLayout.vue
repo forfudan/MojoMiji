@@ -13,6 +13,8 @@
 // program with a bar for each variable, placed by timeline-layout.js.
 // With kind="bars" it draws a parsed ```bars block: numbers as bars, placed by
 // bars-layout.js.
+// With kind="board" it draws a parsed ```board block: boards of weiqi, placed
+// by board-layout.js.
 // The layout is worked out here, during server rendering, so the SVG is in the
 // HTML and the page does not move when the script loads.
 import { computed } from "vue"
@@ -22,6 +24,7 @@ import { layoutMatch } from "./match-layout.js"
 import { layoutFlow } from "./flow-layout.js"
 import { layoutTimeline } from "./timeline-layout.js"
 import { layoutBars } from "./bars-layout.js"
+import { layoutBoard } from "./board-layout.js"
 
 const layouts = {
   memory: layout,
@@ -30,11 +33,12 @@ const layouts = {
   flow: layoutFlow,
   timeline: layoutTimeline,
   bars: layoutBars,
+  board: layoutBoard,
 }
 
 const props = defineProps({
   spec: { type: [Object, String], required: true },
-  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars"].includes(k) },
+  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars", "board"].includes(k) },
 })
 
 const scene = computed(() => {
@@ -313,5 +317,45 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
 /* Only in bars diagrams. */
 .memory-layout .br-bar {
   fill: var(--vp-c-brand-1);
+}
+/* Only in board diagrams. Wood and stones keep their own colours, so that
+   black is black in the dark theme, too. */
+.memory-layout .bd-wood {
+  fill: #e6c48a;
+}
+.dark .memory-layout .bd-wood {
+  fill: #b8935a;
+}
+.memory-layout .bd-line {
+  fill: none;
+  stroke: #5d4523;
+  stroke-width: 1;
+}
+.memory-layout .bd-black {
+  fill: #1c1c1e;
+  stroke: #000;
+}
+.memory-layout .bd-white {
+  fill: #fdfdfb;
+  stroke: #55504a;
+}
+.memory-layout .bd-mark {
+  fill: #c8371b;
+}
+.memory-layout .bd-mark.bd-ring {
+  fill: none;
+  stroke: #e0502f;
+  stroke-width: 2.5;
+}
+.memory-layout text.bd-number {
+  font-size: 12px;
+  font-weight: 700;
+}
+.memory-layout text.bd-on-black {
+  fill: #fff;
+}
+.memory-layout text.bd-on-white,
+.memory-layout text.bd-on-wood {
+  fill: #1c1c1e;
 }
 </style>
