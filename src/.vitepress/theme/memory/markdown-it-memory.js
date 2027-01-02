@@ -27,7 +27,8 @@
 // - `title: ...` is the caption under the figure (optional).
 // - `[stack] caption`, `[heap] caption` or `[block] caption` starts a block.
 //   A stack block has a grey background, a heap block a tinted one, and a
-//   plain block none. Blocks are stacked from top to bottom. The caption goes
+//   plain block none. `[memory]` looks like a stack block, for the chapters
+//   before the stack and the heap are explained. Blocks are stacked from top to bottom. The caption goes
 //   above the boxes, or below them if an arrow would cross it there.
 // - `Label | cell | cell ...` is a row of boxes. The label is drawn on the
 //   left. The cells need not line up in the source; widths are computed. A
@@ -87,6 +88,8 @@
 //   each. `[names]` is for the names of Python: write each name as a value
 //   with no rows, and it is drawn as a small tag. `[text]` can stand in the
 //   place of `[heap]`, for text that may be on the heap or in the program.
+//   `[memory]` can stand in the place of `[stack]`, or of `[heap]` below
+//   `[names]`, where the book has not explained these two words yet.
 // - A line at column 0 is the caption line of a value, such as
 //   `b: List[String]`. The caption goes above or below the box, or to its
 //   left, wherever no arrow runs. Options go in braces at the end: `#id`,

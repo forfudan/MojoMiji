@@ -51,10 +51,7 @@ comes to value assignment between variables.
 | Set     | ❌ Error           | ✅ Copy        | ✅ Move           |
 | Dict    | ❌ Error           | ✅ Copy        | ✅ Move           |
 
-`String` is somewhat special because it allows both implicit copy and move
-operations. This is because `String` is so common used while can both be
-allocated on the stack (small strings) or on the heap (large strings). Thus, it
-is designed to be both implicitly copyable and movable.
+`String` is somewhat special because it allows both implicit copy and move operations. A long `String` keeps its bytes on the heap (see Section [The stack and the heap](../basic/copy#the-stack-and-the-heap) of Chapter Copy and move), but it is still cheap to copy, because the copy shares the bytes with the original. They are only copied when one of the two is changed.
 
 ## Integers
 

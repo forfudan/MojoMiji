@@ -24,8 +24,8 @@ export function parseMemory(source, { firstLine = 1 } = {}) {
       return
     }
 
-    if ((m = line.match(/^\[(stack|heap|block)\]\s*(.*)$/))) {
-      block = { region: m[1], label: m[2], names: null, namesBelow: null, rows: [], line: ln }
+    if ((m = line.match(/^\[(stack|heap|memory|block)\]\s*(.*)$/))) {
+      block = { region: m[1] === "memory" ? "stack" : m[1], tag: m[1], label: m[2], names: null, namesBelow: null, rows: [], line: ln }
       spec.blocks.push(block)
       return
     }
@@ -37,7 +37,7 @@ export function parseMemory(source, { firstLine = 1 } = {}) {
     }
 
     if (!/(^|[^\\])\|/.test(line)) {
-      if ((m = line.match(/^\[(\w+)\]/))) fail(`unknown block kind [${m[1]}] (use [stack], [heap] or [block])`)
+      if ((m = line.match(/^\[(\w+)\]/))) fail(`unknown block kind [${m[1]}] (use [stack], [heap], [memory] or [block])`)
       fail("expected a row (label | cell | ...), a [block] or an arrow (a -> b)")
     }
     if (!block) {

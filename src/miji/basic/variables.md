@@ -188,9 +188,9 @@ The variable is of name `a`, of type `Int`, of address `0x26c6a898`, and of valu
 So the memory layout of the variable `a` can be illustrated as follows:
 
 ```memory
-title: `var a: Int = 123456789` takes 8 bytes on the stack, lowest byte first
+title: `var a: Int = 123456789` takes 8 bytes in memory, lowest byte first
 
-[stack] local variable `a`
+[memory] local variable `a`
 Name           | `a` {cols=8}
 Type           | Int {cols=8}
 Value          | 123456789 {cols=8}
@@ -390,7 +390,7 @@ a
 b
 c
 
-[heap] objects
+[memory] objects
 {#one}
   type: int | value: 1
 
@@ -420,7 +420,7 @@ a
 b
 c
 
-[heap] objects
+[memory] objects
 {#hello}
   type: str | value: `"Hello world!"`
 {#one}
@@ -1049,7 +1049,7 @@ The following figure shows `a` and `b` after `var b = a`. Compare it with the fi
 ```values
 title: in Mojo, `var b = a` gives `b` its own copy of the value
 
-[stack]
+[memory]
 a: Int
   1
 b: Int

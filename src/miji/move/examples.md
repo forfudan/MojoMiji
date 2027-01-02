@@ -244,7 +244,7 @@ lowercase. For consistency, Mojo uses CamelCase for all types and classes. So
 
 The main reason is that Mojo is a compiled language which is compiled to machine code via LLVM and then executed directly by the CPU. Python, on the other hand, is an interpreted language. It is compiled to bytecode and is then interpreted by the Python virtual machine. This leads to a lot of work at runtime that slows down the execution.
 
-There are some other reasons why Mojo is much faster in this example. One reason is that the Python's integral type is different from Mojo's integral type. The `int` type in Python is actually a big integer type which can be arbitrarily large. This means that every `int` type requests memory allocation and deallocation on heap. In Mojo, `Int` is a fixed-size integer type (32-bit or 64-bit depending on the system) and it is allocated on stack.
+There are some other reasons why Mojo is much faster in this example. One reason is that the Python's integral type is different from Mojo's integral type. The `int` type in Python is actually a big integer type which can be arbitrarily large. This means that every `int` type requests memory allocation and deallocation. In Mojo, `Int` is a fixed-size integer type (32-bit or 64-bit depending on the system) and it does not need this.
 
 :::
 
@@ -535,7 +535,7 @@ def bubble_sort(array):
 
 This is because Mojo is a **statically typed** language. You have to explicitly
 specify the type of the argument and the type of the return value, so that the
-compiler can allocate the correct amount of memory on stack for the function
+compiler can allocate the correct amount of memory for the function
 call.
 
 On the contrary, Python is a dynamically typed language. You do not need to specify the type of the argument and the return value. The Python interpreter will infer the type at runtime. If the type is not subscriptable (i.e., you cannot use `[]` to access the element), it will raise an error. You can also add type hints in Python, which is a good practice for static checks, readability and maintainability, but it is not mandatory.

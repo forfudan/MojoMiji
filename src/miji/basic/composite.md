@@ -941,14 +941,14 @@ the same thing more honestly, in both languages.
 
 ### Memory layout of List type
 
-A Mojo `List` is actually a structure that contains two fields:
+Recall that the elements of a list are on the heap, and that the variable itself is on the stack (see Section [The stack and the heap](../basic/copy#the-stack-and-the-heap) of Chapter Copy and move). Now we take a closer look. A Mojo `List` is actually a structure that contains two fields:
 
 - A field `_storage`, which describes the block of memory on the heap that stores the elements of the list contiguously. It holds two things:
   - A **pointer** to the first element of that block.
   - The **capacity**, the maximum number of elements that can be stored in the block without reallocating memory. When the capacity is larger than the length, the memory space is allocated but is not fully used. This enables you to append a few new elements to the list without reallocating memory. You read it with the method `capacity()`.
 - An integer field `_len`, which stores the number of elements in the list.
 
-Let's take a closer look at how a Mojo `List` is stored in the memory with a
+Let's see how a Mojo `List` is stored in the memory with a
 simple example: The code below creates a `List` of `UInt8` numbers representing
 the ASCII code of 5 letters. We can use the `chr()` function to convert them
 into characters and print them out to see what they mean.
@@ -1208,10 +1208,4 @@ This is what "costs nothing to create" means in the table above. It is also what
 you give up: the length is baked into the type, so the array can never grow, and
 a large array is a large value that gets copied around by value rather than a
 small handle to a heap block. Use an `Array` when you know the length at compile
-time and it is small; use a `List` when you do not, or when it is not.
-
-::: info Stack, heap, and which to choose
-
-If the words "stack" and "heap" are not yet familiar, here is the short version: the stack is fast, automatically cleaned up, and limited in size, so it suits small values whose size is known while compiling. The heap is flexible and larger, at the cost of an allocation, so it suits values that grow. We will come back to them in Chapter [Ownership](../advanced/ownership).
-
-:::
+time and it is small, because the stack is limited in size; use a `List` when you do not, or when it is not.

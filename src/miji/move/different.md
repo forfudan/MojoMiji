@@ -224,7 +224,7 @@ def main():
     var an_array = [1, 2, 3, 4, 5]  # No annotation: this is an `Array[Int, 5]`
 ```
 
-Since Mojo v1.0.0, a bare list literal gives you an `Array`, which lives on the stack and cannot grow. To get a `List`, annotate the variable. See Section [Arrays](../basic/composite#arrays) for the difference. Since Mojo v1.2.0, an `Array` can also be sliced, e.g., `an_array[1:3]`, which gives you a `Span` (a view into the array).
+Since Mojo v1.0.0, a bare list literal gives you an `Array`, which cannot grow. To get a `List`, annotate the variable. See Section [Arrays](../basic/composite#arrays) for the difference. Since Mojo v1.2.0, an `Array` can also be sliced, e.g., `an_array[1:3]`, which gives you a `Span` (a view into the array).
 
 We will discuss the list type in more detail in Chapter [Data types - composite](../basic/composite#lists), where Section [Memory layout of List type](../basic/composite#memory-layout-of-list-type) also compares the memory layouts of a list in Python and Mojo.
 

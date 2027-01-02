@@ -91,13 +91,40 @@ Note that in the third step, Python does not create a new object. Instead, it mo
 
 This behavior is called **reference assignment**. The advantage is that it saves memory, as no list is copied. The disadvantage is that it can lead to unexpected behaviors, as shown in the example above. If you want two independent lists in Python, you can use the `copy()` method, e.g., `lst2 = lst1.copy()`. This creates a new list object and puts the sticker `lst2` onto it.
 
+### The stack and the heap
+
+Before we look at Mojo, you need to know two words that appear in many figures of this Miji: the **stack** and the **heap**. They are two parts of the memory in which a program keeps its data. In Python, you seldom hear about them, because all objects are on the heap and Python takes care of it. For this Miji, it is enough to have a rough idea:
+
+- The **stack** holds the local variables of a function. The size of each of them is known before the program runs. Thus, the stack is fast, and it is cleaned up automatically when the function returns.
+- The **heap** holds data whose size can change while the program runs, for example, the elements of a list that you append to. It is more flexible, but it takes some time to find a free place on it. You do not have to clean it up yourself: when a list is destroyed, Mojo also frees the place of its elements.
+
+Recall from Chapter [Variables](./variables#value-vault-perspective) that a variable in Mojo is like a safe vault. The vaults of the local variables are on the stack, and a vault cannot become bigger. An `Int` always fits into its vault. A list, however, can grow. Thus, the vault of a list only contains a note of 24 bytes, which says where the elements are (the **pointer**), how many elements fit there (the **capacity**), and how many there are (the **length**). The elements themselves are on the heap. The following figure shows the two cases. The gray part is the stack, and the colored part is the heap:
+
+```values
+title: `a` is on the stack, while `lst` has its elements on the heap
+
+[stack]
+a: Int
+  100
+lst: List[Int]
+  pointer {#p} | capacity: 3 | length: 3
+
+[heap]
+{#e}
+  1 | 2 | 3
+
+p -> e
+```
+
+This is why some values are cheap to copy and others are not. To copy `a`, Mojo copies 8 bytes. To copy `lst`, Mojo has to find a new place on the heap and copy all the elements, and there can be millions of them.
+
 ### Variables in Mojo
 
-Mojo, on the other hand, does not have this reference assignment behavior. When
+Now let's come back to our two lists. Unlike Python, Mojo does not have reference assignment. When
 you do `var lst2 = lst1.copy()`, Mojo will do the following things:
 
 1. Create a new variable `lst2` of the type `List[Int]` at a new address.
-1. Find a new place in the memory for the elements of `lst2`, and copy all the elements of `lst1` into it.
+1. Find a new place on the heap for the elements of `lst2`, and copy all the elements of `lst1` into it.
 
 This means that `lst1` and `lst2` are now referring to completely different
 memory spaces. If you change the value of `lst1`, `lst2` will not be affected,
@@ -119,34 +146,6 @@ def main():
 lst1 = [-1, 2, 3]
 lst2 = [1, 2, 3]
 ```
-
-To see what is copied here, you need to know two words that appear many times in this Miji:
-
-::: info The stack and the heap
-
-A program keeps its data in two parts of the memory. The **stack** holds the local variables of a function. The size of each of them is known before the program runs. The **heap** holds data whose size can change while the program runs, for example, the elements of a list that you append to.
-
-An `Int` is completely on the stack. A `List` is in both parts: 24 bytes are on the stack, and they say where the elements are, how many elements fit, and how many there are. The elements themselves are on the heap.
-
-```values
-title: `a` is on the stack, while `lst` has its elements on the heap
-
-[stack]
-a: Int
-  100
-lst: List[Int]
-  pointer {#p} | capacity: 3 | length: 3
-
-[heap]
-{#e}
-  1 | 2 | 3
-
-p -> e
-```
-
-This is why some values are cheap to copy and others are not. To copy `a`, Mojo copies 8 bytes. To copy `lst`, Mojo has to find a new place on the heap and copy all the elements, and there can be millions of them. In Python, you do not see this difference, because a variable only refers to an object, and the objects are on the heap.
-
-:::
 
 The following figure shows the two lists after `lst1[0] = -1`. Each list has its own block of elements on the heap, so the change goes into the block of `lst1` only.
 

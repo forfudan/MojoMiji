@@ -116,7 +116,7 @@ export function layout(spec) {
     if (r.via === "up") edgeXs[r.fb].top.push(r.x0), edgeXs[r.tb].bottom.push(r.x1)
   }
   const captions = spec.blocks.map((b, bi) => {
-    const tag = b.region === "block" ? "" : b.region.toUpperCase()
+    const tag = b.region === "block" ? "" : b.tag.toUpperCase()
     const w = tagWidth(tag) + (tag && b.label ? 12 : 0) + textWidth(b.label)
     if (!w) return { tag, w, x: left, top: false, bottom: false }
     const { top, bottom } = edgeXs[bi]
@@ -258,7 +258,7 @@ export function layout(spec) {
   }
   // Screen readers hear the title, or without one, the block captions.
   const parts = spec.blocks
-    .map((b) => [b.region === "block" ? "" : b.region, plain(b.label)].filter(Boolean).join(" "))
+    .map((b) => [b.region === "block" ? "" : b.tag, plain(b.label)].filter(Boolean).join(" "))
     .filter(Boolean)
   const label = plain(spec.title || "") || ["Memory layout", parts.join("; ")].filter(Boolean).join(": ")
   return scene(items, width, height, spec.title || "", label)
