@@ -14,7 +14,7 @@ const MIN_COL = 46
 const EMPTY_W = 14 // a pattern without cells, such as `case []`
 const SIDE = 16 // between the label, the cells and the result
 const INSET = 2 // between a cell and its column
-const MARKS = { yes: "✓ ", no: "✗ ", skip: "" }
+const MARKS = { yes: "✓ ", no: "✗ ", skip: "", note: "" }
 
 export function layoutMatch(spec) {
   const items = []
@@ -64,7 +64,7 @@ export function layoutMatch(spec) {
     let noteBottom = 0
     g.rows.forEach((r, ri) => {
       const isValue = spec.guides && ri === 0 && !r.verdict
-      const state = r.verdict ? ` mt-${r.verdict}` : ""
+      const state = r.verdict && r.verdict !== "note" ? ` mt-${r.verdict}` : ""
       const mid = y + CELL_H / 2
       if (r.label) add("text", { cls: `${isValue ? "ml-name mt-value" : "ml-text"}${state}`, x: MARGIN, y: mid, text: r.label, anchor: "start" })
       r.notes.forEach((n, k) => add("text", { cls: "mt-note", x: MARGIN, y: mid + (k + 1) * NOTE_H, text: n, anchor: "start" }))
@@ -84,7 +84,7 @@ export function layoutMatch(spec) {
         if (c.text) add("text", { cls: `ml-text mt-text${tone}${dashed}`, x: x + w / 2, y: mid, text: c.text, anchor: "middle" })
       }
       if (r.verdict) {
-        add("text", { cls: `mt-result${state}`, x: resultX, y: mid, text: MARKS[r.verdict] + r.result, anchor: "start" })
+        add("text", { cls: `mt-result${state || " mt-skip"}`, x: resultX, y: mid, text: MARKS[r.verdict] + r.result, anchor: "start" })
       }
       // Notes that reach below the cells push the next label down. Rows
       // without a label can stand beside the notes.

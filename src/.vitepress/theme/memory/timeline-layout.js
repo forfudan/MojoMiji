@@ -13,7 +13,7 @@ const BAR = 14
 const MARKS = { yes: "✓ ", no: "✗ ", skip: "" }
 
 // Diagonal stripes inside a box, for a variable that is hidden by another one.
-function stripes({ x, y, w, h }) {
+export function stripes({ x, y, w, h }) {
   let d = ""
   for (let s = 5; s < w + h; s += 5) {
     d += `M${x + Math.min(s, w)} ${y + Math.max(0, s - w)}L${x + Math.max(0, s - h)} ${y + Math.min(s, h)}`

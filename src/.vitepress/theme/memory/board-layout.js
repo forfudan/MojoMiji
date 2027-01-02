@@ -39,6 +39,7 @@ export function layoutBoard(spec) {
         const circle = (cls, radius) => items.push({ kind: "circle", cls, cx: px(c), cy: py(r), r: radius })
         if (p.stone) circle(`bd-${p.stone}`, 13)
         else if (p.text) circle("bd-wood", 10)
+        if (p.owner) items.push({ kind: "rect", cls: `bd-owner-${p.owner}`, x: px(c) - 5, y: py(r) - 5, w: 10, h: 10, rx: 0 })
         if (p.mark) circle(p.stone ? "bd-mark bd-ring" : "bd-mark", 5)
         if (p.text) text(`bd-number bd-on-${p.stone || "wood"}`, px(c), py(r) + 0.5, p.text)
       }),

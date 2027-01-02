@@ -24,10 +24,11 @@ export function parseBoard(source, { firstLine = 1 } = {}) {
     }
     if (!board) fail(i, "expected title:, labels: or [caption]", line)
     const row = line.split(/\s+/).map((t) => {
-      m = t.match(/^([.*XOxo]?)(\d*)$/)
-      if (!m) fail(i, `cannot read ${t}: use . X O x o * or a number`, line)
+      m = t.match(/^([.*XOxobw]?)(\d*)$/)
+      if (!m) fail(i, `cannot read ${t}: use . X O x o * b w or a number`, line)
       const stone = { x: "black", o: "white" }[m[1].toLowerCase()] ?? ""
-      return { stone, mark: "xo*".includes(m[1] || "-"), text: m[2] }
+      const owner = { b: "black", w: "white" }[m[1]] ?? ""
+      return { stone, owner, mark: "xo*".includes(m[1] || "-"), text: m[2] }
     })
     if (board.rows.length && board.rows[0].length !== row.length) fail(i, "every row needs the same number of points", line)
     board.rows.push(row)

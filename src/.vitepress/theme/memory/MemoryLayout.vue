@@ -17,6 +17,8 @@
 // by board-layout.js.
 // With kind="rooms" it draws a parsed ```rooms block: a caller and a function
 // with a wall between them, placed by rooms-layout.js.
+// With kind="sketch" it draws a parsed ```sketch block: shapes at the places
+// that are written in the block, drawn by sketch-layout.js.
 // The layout is worked out here, during server rendering, so the SVG is in the
 // HTML and the page does not move when the script loads.
 import { computed, ref } from "vue"
@@ -29,6 +31,7 @@ import { layoutTimeline } from "./timeline-layout.js"
 import { layoutBars } from "./bars-layout.js"
 import { layoutBoard } from "./board-layout.js"
 import { layoutRooms } from "./rooms-layout.js"
+import { layoutSketch } from "./sketch-layout.js"
 
 const layouts = {
   memory: layout,
@@ -39,11 +42,12 @@ const layouts = {
   bars: layoutBars,
   board: layoutBoard,
   rooms: layoutRooms,
+  sketch: layoutSketch,
 }
 
 const props = defineProps({
   spec: { type: [Object, String], required: true },
-  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars", "board", "rooms"].includes(k) },
+  kind: { type: String, default: "memory", validator: (k) => ["memory", "values", "match", "flow", "timeline", "bars", "board", "rooms", "sketch"].includes(k) },
 })
 
 const scene = computed(() => {
@@ -122,9 +126,9 @@ async function copy() {
           <text
             v-else-if="it.kind === 'text'"
             :class="it.cls" :x="it.x" :y="it.y" :text-anchor="it.anchor" dominant-baseline="central"
-          ><template v-if="it.parts.some((p) => p.code)"
+          ><template v-if="it.parts.some((p) => p.code || p.cls)"
             ><template v-for="(p, j) in it.parts" :key="j"
-              ><tspan v-if="p.code" class="ml-code">{{ p.text }}</tspan
+              ><tspan v-if="p.code || p.cls" :class="p.cls ?? 'ml-code'">{{ p.text }}</tspan
               ><tspan v-else>{{ p.text }}</tspan></template
           ></template><template v-else>{{ it.text }}</template></text>
           <path v-else-if="it.kind === 'path'" :class="it.cls" :d="it.d" />
@@ -508,6 +512,92 @@ async function copy() {
 .memory-layout text.rm-old {
   fill: var(--vp-c-text-2);
 }
+/* Only in sketch diagrams. */
+.memory-layout .sk-box {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1;
+}
+.memory-layout .sk-box.sk-hl {
+  fill: var(--vp-c-brand-soft);
+  stroke: var(--vp-c-brand-1);
+}
+.memory-layout .sk-box.sk-yes {
+  fill: var(--vp-c-green-soft);
+  stroke: var(--vp-c-green-1);
+}
+.memory-layout .sk-box.sk-no {
+  fill: var(--vp-c-red-soft);
+  stroke: var(--vp-c-red-1);
+}
+.memory-layout .sk-box.sk-gray {
+  stroke: var(--vp-c-divider);
+}
+.memory-layout .sk-line {
+  fill: none;
+  stroke: var(--vp-c-text-2);
+  stroke-width: 1.2;
+}
+.memory-layout .sk-line.sk-hl {
+  stroke: var(--vp-c-brand-1);
+}
+.memory-layout .sk-line.sk-yes {
+  stroke: var(--vp-c-green-1);
+}
+.memory-layout .sk-line.sk-no {
+  stroke: var(--vp-c-red-1);
+}
+.memory-layout .sk-line.sk-gray {
+  stroke: var(--vp-c-divider);
+}
+.memory-layout .sk-thick {
+  stroke-width: 2.5;
+}
+.memory-layout .sk-dashed {
+  stroke-dasharray: 5 4;
+}
+.memory-layout .sk-head,
+.memory-layout .sk-dot {
+  fill: var(--vp-c-text-2);
+}
+.memory-layout .sk-head {
+  stroke-width: 0;
+}
+.memory-layout .sk-head.sk-hl,
+.memory-layout .sk-dot.sk-hl {
+  fill: var(--vp-c-brand-1);
+}
+.memory-layout .sk-head.sk-yes,
+.memory-layout .sk-dot.sk-yes {
+  fill: var(--vp-c-green-1);
+}
+.memory-layout .sk-head.sk-no {
+  fill: var(--vp-c-red-1);
+}
+.memory-layout .sk-ring {
+  fill: var(--vp-c-bg);
+  stroke: var(--vp-c-text-2);
+  stroke-width: 1.5;
+}
+.memory-layout .sk-cross {
+  fill: none;
+  stroke: var(--vp-c-red-1);
+  stroke-width: 2.5;
+}
+.memory-layout text.sk-note {
+  font-family: var(--vp-font-family-base);
+  font-size: 12.5px;
+  fill: var(--vp-c-text-2);
+}
+.memory-layout .sk-new {
+  fill: var(--vp-c-green-1);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.memory-layout .sk-old {
+  fill: var(--vp-c-red-1);
+  text-decoration: line-through;
+}
 /* Only in board diagrams. Wood and stones keep their own colours, so that
    black is black in the dark theme, too. */
 .memory-layout .bd-wood {
@@ -536,6 +626,14 @@ async function copy() {
   fill: none;
   stroke: #e0502f;
   stroke-width: 2.5;
+}
+/* A small square shows to whom an empty point belongs. */
+.memory-layout .bd-owner-black {
+  fill: #1c1c1e;
+}
+.memory-layout .bd-owner-white {
+  fill: #fdfdfb;
+  stroke: #55504a;
 }
 .memory-layout text.bd-number {
   font-size: 12px;

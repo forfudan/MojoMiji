@@ -7,7 +7,7 @@
 // that every line number in an error message is a line of that file.
 import { stripComment } from "./parse.js"
 
-const VERDICTS = ["yes", "no", "skip"]
+const VERDICTS = ["yes", "no", "skip", "note"]
 const LOOKS = ["yes", "no", "any"]
 
 export function parseMatch(source, { firstLine = 1 } = {}) {
@@ -52,7 +52,7 @@ export function parseMatch(source, { firstLine = 1 } = {}) {
     let verdict = ""
     let result = ""
     if ((m = line.match(/^(.*)=>\s*(\w+)\s*(?::\s*(.*))?$/))) {
-      if (!VERDICTS.includes(m[2])) fail(`unknown result "${m[2]}" (use yes, no or skip)`)
+      if (!VERDICTS.includes(m[2])) fail(`unknown result "${m[2]}" (use yes, no, skip or note)`)
       body = m[1].trim()
       verdict = m[2]
       result = m[3] || ""

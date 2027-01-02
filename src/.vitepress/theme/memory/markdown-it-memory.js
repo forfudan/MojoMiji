@@ -5,8 +5,8 @@
 // at build time (parse.js) and replaces the fence with the component; the
 // layout is computed in layout.js. A mistake in a block stops the build with
 // the file and the line. The languages `values`, `match`, `flow`,
-// `timeline`, `bars`, `board` and `rooms` are for other kinds of figure, which
-// are described further down.
+// `timeline`, `bars`, `board`, `rooms` and `sketch` are for other kinds of
+// figure, which are described further down.
 //
 // How to write a figure
 // ---------------------
@@ -139,7 +139,8 @@
 //   is bold, and dotted guides go down from the edges of its cells. Write
 //   `guides: no` at the top for a figure without a value.
 // - `=> yes: text`, `=> no: text` or `=> skip: text` at the end of a row is
-//   its result: a check mark, a cross, or a row that was not tried.
+//   its result: a check mark, a cross, or a row that was not tried (gray).
+//   `=> note: text` is only a remark and does not change the row.
 // - Options go in braces at the end of a cell: `cols=N`, `.name` (a dashed
 //   cell, for a name that takes any value), `.any` (a faint cell, for a place
 //   that is not compared), `.yes` and `.no` (the color of this cell only). In
@@ -248,7 +249,8 @@
 // - `[caption]` starts a board. `->` after a board draws an arrow to the next.
 // - `.` is an empty point, `X` a black and `O` a white stone. `*` marks an
 //   empty point, `x` and `o` are stones with a mark. A number after any of
-//   them is written on the point, e.g. `X2` or `.5`.
+//   them is written on the point, e.g. `X2` or `.5`. `b` and `w` are empty
+//   points that belong to black or white, with a small square.
 // - `labels: yes` writes the letters and numbers of the points.
 //
 // How to write a rooms figure
@@ -272,6 +274,37 @@
 // - `name = value` is a box with a value, and `name` alone is an alias or a
 //   variable that has no value any more. `_4_` underlines a change.
 //
+// How to write a sketch
+// ---------------------
+//
+// A sketch is for a figure that no other kind can draw. You write the place of
+// every shape, in pixels from the top left corner.
+//
+//   ```sketch
+//   title: the name `a` moves to another object
+//   size: 300 90
+//
+//   name 40 10 a
+//   arrow 40 32 40 52
+//   box 20 54 40 26 2 {.hl}
+//   text 90 67 a new object {.note}
+//   ```
+//
+// - `size: width height` is the size of the whole figure, at most 688 wide.
+// - `box x y w h text`, `text x y text`, `tag x y text` (a variable of Mojo)
+//   and `name x y text` (a name of Python); x is the middle of a tag or name.
+// - `line x y x y ...` and `arrow x y x y ...` go from point to point, and
+//   `arc x y x y h` is a curved arrow with its top h above the middle.
+// - `circle x y r`, and the small marks `dot`, `ring`, `diamond`, `cross`, each
+//   with `x y`.
+// - `code x y step` is followed by lines of code that start with `|`. In them,
+//   and in other texts, `{+new+}` is underlined in green and `[-old-]` is
+//   struck out in red.
+// - Styles go in braces at the end: `.hl`, `.yes`, `.no`, `.gray`, `.thick`,
+//   `.dashed`; for a box also `.round`, `.hatched`, `.left`, `.bold`; for a
+//   text `.middle`, `.end`, `.note`, `.bold`; for an arc `.plain` (no head).
+// - `//` at the start of a line is a comment.
+//
 // This must be the first `md.use` in config.mts: the Miji's "miji-code-group"
 // rule wraps every fence in a code group, and this rule has to take the
 // figure fences away before that.
@@ -292,6 +325,8 @@ import { parseBoard } from "./board-parse.js"
 import { layoutBoard } from "./board-layout.js"
 import { parseRooms } from "./rooms-parse.js"
 import { layoutRooms } from "./rooms-layout.js"
+import { parseSketch } from "./sketch-parse.js"
+import { layoutSketch } from "./sketch-layout.js"
 
 // The languages, each with its parser and its layout.
 const kinds = {
@@ -303,6 +338,7 @@ const kinds = {
   bars: { parse: parseBars, layout: layoutBars },
   board: { parse: parseBoard, layout: layoutBoard },
   rooms: { parse: parseRooms, layout: layoutRooms },
+  sketch: { parse: parseSketch, layout: layoutSketch },
 }
 
 const escapeAttr = (s) =>
