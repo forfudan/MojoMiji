@@ -6,6 +6,7 @@ description: "How variables work in Mojo, compared with Python: names and values
 
 > Taiji (☯) generates two Yi's (⚊ ⚋); the two Yi's generate four Xiang's (⚌
 > ⚍ ⚎ ⚏); the four Xiang's generate eight Gua's (☰ ☱ ☲ ☳ ☴ ☵ ☶ ☷).  
+> 太極生兩儀，兩儀生四象，四象生八卦。  
 > -- *Yi-Jing (I Ching)*
 
 A variable is a fundamental concept in programming which allows you to store,
@@ -87,12 +88,12 @@ With this, you can already write many small programs. If you want to do so now, 
 
 ## Conceptual model of Mojo variables
 
-There are various way to define the term "variable", and the definition varies
+There are various ways to define the term "variable", and the definition varies
 across programming languages. In this Miji, I would provide the following
 conceptual model which I found easy to understand and remember when I program in
 Mojo:
 
-***A variable in Mojo is a quaternary system consisting a name, a type, an
+***A variable in Mojo is a quaternary system consisting of a name, a type, an
 address, and a value***.
 
 - The **name** of the variable is the unique identifier that you use to refer to
@@ -116,7 +117,7 @@ following sections.
 ### Object-oriented perspective
 
 As a Pythonista, you may be more comfortable with understanding everything from
-a object-oriented perspective. Good news is that we can definitely do this for
+an object-oriented perspective. Good news is that we can definitely do this for
 Mojo's variables as well. Let's start by defining a **Mojo object**
 
 A **Mojo object** is an abstract object in memory with three attributes:
@@ -214,7 +215,7 @@ Attribute | type: Int | value: 123456789 | address: 0x26c6a898
 
 ---
 
-If we view the variable from the safe-vault perspective, then it is a immovable
+If we view the variable from the safe-vault perspective, then it is an immovable
 safe vault with name `a` and type `Int` at address `0x26c6a898`, and it contains
 the value `123456789`. See the following illustration:
 
@@ -225,7 +226,7 @@ the value `123456789`. See the following illustration:
 When you program in Mojo, you should always apply the conceptual model and view
 a variable as a system consisting of four aspects, a name, a type, an address,
 and a value. In this way, you can better understand
-**how variables are interacted with each other**. When you step into the concept
+**how variables interact with each other**. When you step into the concept
 "[ownership](../advanced/ownership.md)", it will save you a lot of effort to
 understand it.
 
@@ -234,9 +235,9 @@ For example, when you initialize a variable, you are doing the following things:
 1. Specify the **type** of the variable.
 1. Ask for an **address**, a memory space, to properly store the data.
 1. Store the **value** in the memory space in a binary format.
-1. Select an **name** for the variable.
+1. Select a **name** for the variable.
 
-When you use a variable via its name, you are doing the following four things:
+When you use a variable via its name, you are doing the following three things:
 
 1. Find out the information of the variable in the symbol table, which includes
    its name, type, and address in the memory.
@@ -253,7 +254,7 @@ addresses are not yet occupied by any vaults.
 
 ::: tip Type is important
 
-The values of variables stored in the computer's memory is not in a
+The values of variables stored in the computer's memory are not in a
 human-readable format. For example, the value `12.5` does not appear as "12.5"
 if you use a microscope to look into your computer's RAM stick. Physically, the
 memory is a sequence of units with binary, mutually exclusive states, which can
@@ -306,13 +307,13 @@ Attribute | type | value | ID
 ```
 
 At a glance, this quaternary system is very similar to that of Mojo's variable,
-except for that the "address" in Mojo is replaced by "unique ID".
+except that the "address" in Mojo is replaced by "unique ID".
 
 However, in Python, the **type**, **value**, and **unique ID** are so tightly
 coupled together as an object that they **cannot** be separated. Assigning to a name, e.g., `a = 2`, never touches the object: it only changes the relationship between the name and the object. To change the value of an object, you go through the object itself, e.g., `a.append(1)`, `a[0] = 1`, or `a.age = 5`, and the object must be mutable. Be careful with `a += [1]`: it looks like an assignment to a name, but it changes a list in place. Moreover, you **cannot** destroy an object manually.
 
 The fact that Python's object is a well-encapsulated black box is the key to
-understand the **fundamental** difference between the behavior of Python
+understanding the **fundamental** difference between the behavior of Python
 variables and Mojo variables that we will encounter in the future throughout
 this Miji.
 
@@ -473,7 +474,7 @@ way we assign values between variables.
 ::: tip Major difference between Python variables and Mojo variables
 
 Here is a quick glance of some major differences between Python variables and
-Mojo variables that are resulted from the different conceptual models. I will
+Mojo variables that result from the different conceptual models. I will
 elaborate these differences in details later in this Miji.
 
 - In Python, you can stick multiple stickers (variable names) onto the same
@@ -530,7 +531,7 @@ def main():
     print(`123`)  # Using backticks to escape the numeric identifier '123'
 ```
 
-As what you may learn from Python, variables with prefixes like `_` or `__` have
+As you may have learned from Python, variables with prefixes like `_` or `__` have
 some special meanings. Mojo also adopts this convention. For example, variables
 with a single underscore prefix (e.g., `_temp`) are considered private or
 temporary variables, and users should not access them directly (like `private`
@@ -539,7 +540,7 @@ keywords in other languages). Variables with a double underscore prefix (e.g.,
 variables with double underscores before and after the name (e.g., `__init__`)
 are considered special methods for classes or structs, which are called
 "double-underscore methods" or "**dunder** methods". These dunder methods
-provide an uniformed interface for system functions to work on different types,
+provide a uniform interface for system functions to work on different types,
 achieving polymorphism.
 
 ## Create variables
@@ -552,13 +553,13 @@ conceptual model and the figure introduced above. If you jumped here from the fi
 In Mojo, the **complete** syntax to create a variable includes two steps:
 
 1. **Declaration**: The syntax is `var name: Type`. A `var` keyword is followed
-   by variable name and type. This tells Mojo compiler that a new variable with
+   by variable name and type. This tells the Mojo compiler that a new variable with
    the specified name and type shall be created in the current code block
-   (scope). Please allocates a memory space for the variable based on its type.
+   (scope). It also allocates a memory space for the variable based on its type.
    To declare a variable is also called **to define a variable**, as we have
-   provide all information on the variable.
+   provided all information on the variable.
 1. **Initialization** The syntax is `name = value`. An equal sign is followed by
-   a value. This tells Mojo compiler to store the value in the allocated memory
+   a value. This tells the Mojo compiler to store the value in the allocated memory
    space in a binary format. How to convert the value into binary format depends
    on the type of the variable. To initialize a variable is also called
    **to assign a value to the variable**.
@@ -568,8 +569,8 @@ In the syntaxes of these two steps:
 - `var` is the keyword to declare a variable.
 - `name` is the name of the variable, which must be a valid identifier.
 - `Type` is the type of the variable, which must be a valid Mojo type.
-- `value` is the value to put assigned to the variable, which must be a valid
-  literal of the compatible types.
+- `value` is the value to be assigned to the variable, which must be a literal
+  or an expression of a compatible type.
 
 Some examples are as follows:
 
@@ -675,12 +676,12 @@ your personal preference and the purpose of the code.
 
 You may find that the complete syntax of variable creation is still verbose,
 compared to Python. However, Yuhao still recommends you to always follow this
-complete style, as it is more explicit and error-free, especially the inlay
-hints is not yet supported by Mojo extension. Being confident is good, but being
+complete style, as it is more explicit and error-free, especially as inlay
+hints are not yet supported by the Mojo extension. Being confident is good, but being
 explicit is better.
 
 The only exception, where you can omit the type annotation, is when you use the
-explicit constructors of types, such as `var l: List[Int] = [1, 2, 3]`,
+explicit constructors of types, such as `var l = List[Int]([1, 2, 3])`,
 `var s = String("Hello")`, or `var i = Int128(100)`. In this case, the Mojo
 compiler can infer the type of the variable from the constructor.
 
@@ -730,8 +731,8 @@ def main():
 
 ```console
 error: invalid redefinition of 'a'
-    var a: Int = 2  # Error: invalid redefinition of 'a'
-    ^
+    var a: Int = 2  # We use `var` keyword again for variable name `a`
+        ^
 ```
 
 :::::: info Variable shadowing
@@ -830,13 +831,13 @@ You can assign any value to a variable, and Python will determine its type at
 runtime. Python also supports type hints, which allow you to annotate the types of function arguments (from Python 3.5) and variables (from Python 3.6), but these are
 **optional** and do not affect the runtime behavior and performance of the code^[Compilers like Cython and
 mypyc may use type hints for partial optimization.].
-Giving incorrect type hints will not cause any errors. The Python's type hints
+Giving incorrect type hints will not cause any errors. Python's type hints
 are primarily for static analysis tools and IDEs to help you catch potential
 errors before running the code, and it also helps other developers (or yourself
 in future) understand your code better.
 
 In contrast, Mojo is statically compiled. Therefore, data types of variables
-must be explicitly declared so that the compiler can allocate appropriate memory
+must be known at compile time so that the compiler can allocate appropriate memory
 space.
 
 The syntax for type annotations in Mojo is `var name: Type`, where the type
@@ -878,7 +879,7 @@ behaviors.
 
 ::: tip Inlay hints
 
-Some IDEs provides inlay hints that show the inferred types of variables. You
+Some IDEs provide inlay hints that show the inferred types of variables. You
 can use it to check whether the compiler has inferred the data type correctly.
 For example, the Rust and Python extensions of Visual Studio Code provide inlay
 hints. Mojo does not yet provide this feature.
@@ -915,8 +916,8 @@ error: cannot implicitly convert 'StringLiteral["Hello!"]' value to 'Int'
         ^~~~~~~~
 ```
 
-You can think of value re-assignment disposing the old value from the vault and
-putting a new value into the it. The name, type, and address printed on the door
+You can think of value re-assignment as disposing of the old value from the vault and
+putting a new value into it. The name, type, and address printed on the door
 of the vault remain unchanged.
 
 The short forms that you know from Python, e.g., `a += 1` or `a *= 2`, also work in Mojo. You can also create two variables in one line with `var a, b = 1, 2`. We will see more of this in Section [Unpack a tuple](../basic/collections#unpack-a-tuple) of Chapter Data types - dict, set, tuple.
@@ -952,9 +953,8 @@ Recall that, in section
 we have discussed how variables in Python are fundamentally different from those
 in Mojo. This difference also affects how we assign values between variables.
 
-In Python, we can use the syntax `variable_b = variable_a` to assign bind the
-name `variable_b` to the object that `variable_a` is referring to. In another
-word, if an object with ID `140703303123456` is referred to by the name
+In Python, we can use the syntax `variable_b = variable_a` to bind the name `variable_b` to the object that `variable_a` is referring to. In other
+words, if an object with ID `140703303123456` is referred to by the name
 `variable_a`, then after the assignment, it will be referred to by both names
 `variable_a` and `variable_b`. Thus, both names refer to the **same object** in
 memory. For example,
@@ -1158,7 +1158,7 @@ def main():
 Stay at home
 ```
 
-The following figure shows the lines where the name `advice` can be used. The dashed part means that the variable has no value yet:
+The following figure shows the lines where the name `advice` can be used. The green part means that the variable has a value, and the dashed part means that it has no value yet, like an empty vault:
 
 ```timeline
 title: a name can be used until the end of the block in which it is declared
@@ -1166,19 +1166,19 @@ title: a name can be used until the end of the block in which it is declared
 does not compile                  | in `if` | in `else`
 var temperature = 31
 if temperature > 30:
-    var advice = "Stay at home"   | =
+    var advice = "Stay at home"   | +
 else:
-    var advice = "Go for a walk"  |         | =
+    var advice = "Go for a walk"  |         | +
 print(advice)                                            => no: no `advice` here
 ---
 compiles                          | `advice`
 var temperature = 31
 var advice: String                | :
 if temperature > 30:              | :
-    advice = "Stay at home"       | =
+    advice = "Stay at home"       | +
 else:                             | :
-    advice = "Go for a walk"      | =
-print(advice)                     | =                    => yes: has a value
+    advice = "Go for a walk"      | +
+print(advice)                     | +                    => yes: has a value
 ```
 
 Note that there is no `var` before the two assignments, because the name already exists. Mojo also checks that `advice` gets a value in every case. If you forget the `else` block, you get the error `use of uninitialized value 'advice'`. In Python, you only find such a mistake when the program runs into it, with an `UnboundLocalError`.
@@ -1267,8 +1267,7 @@ Do not confuse the scope of a variable with its **lifetime**. The scope is the r
 
 In the previous section, I mentioned that, if you declare a variable using the
 `var` keyword, it means that a variable is being created
-**in the current code block (scope)**. Why we have to emphasize this? Because
-means that:
+**in the current code block (scope)**. Why do we have to emphasize this? Because it means that:
 
 1. You cannot use the `var` keyword to declare a variable with the name of an
    existing variable in the same scope (we have discussed this "shadowing"
@@ -1294,7 +1293,21 @@ a = 3.1415926  (inside the if block)
 a = 1  (after the if block)
 ```
 
-The reason is that, when you go into a nested scope (child code block), the Mojo
+The following figure shows which variable the name `a` refers to in each line. The green part means that the name refers to this variable. The striped part means that the outer `a` still has its value, but the inner `a` hides it:
+
+```timeline
+title: after `var a` in the `if` block, the name `a` refers to another variable
+
+                               | outer `a` | inner `a`
+var a: Int = 1                 | +
+print("a =", a, ...)           | +         |   => skip: prints the outer `a`: 1
+if a < 10:                     | +         |   => skip: compares the outer `a`
+    var a: Float64 = 3.1415926 | /         | +
+    print("a =", a, ...)       | /         | + => skip: prints the inner `a`: 3.1415926
+print("a =", a, ...)           | +         |   => skip: prints the outer `a`: 1
+```
+
+The last line prints `1` again. The reason is that, when you go into a nested scope (child code block), the Mojo
 compiler allows you to overwrite the variable name in the parent scope. And the
 overwritten variable only exists in the child scope. When you go out of the
 child scope, the variable in the parent scope is still there, and you can access
@@ -1347,6 +1360,24 @@ def main():
 ```output mojo
 a= 2
 b= 1
+```
+
+The two `if` blocks differ only in the word `var`, but the results are different. The following figure shows why:
+
+```timeline
+title: `a = 2` changes the outer variable, and `var b = 2` creates a new one
+
+without `var` in the `if` block | outer `a` | inner `a`
+var a = 1            | +
+if a == 1:           | +
+    a = 2            | +         |   => skip: changes the outer `a`
+print("a=", a)       | +         |   => skip: prints the outer `a`: 2
+---
+with `var` in the `if` block | outer `b` | inner `b`
+var b = 1            | +
+if b == 1:           | +
+    var b = 2        | /         | + => skip: creates the inner `b`
+print("b=", b)       | +         |   => skip: prints the outer `b`: 1
 ```
 
 Let's say, you intend to create a new variable in the child scope, you use `b = 2`, and you think this is the correct way to create a new variable while keeping the variable `b` in the parent scope unchanged. When you run the code, you will be surprised that the value of `b` in the parent scope is changed to `2`. To keep the outer `b` unchanged, you must write `var b = 2`. You can also make the opposite mistake. If you write `var` out of habit, you create a new variable, and the outer one does not change.
@@ -1409,7 +1440,7 @@ Hello, world!
 
 In this case, you can use the **underscore** `_` as a prefix to indicate that
 this variable is a **temporary variable** that you do not intend to explicitly
-use it. So the code can be rewritten as follows:
+use. So the code can be rewritten as follows:
 
 ```mojo
 def main():

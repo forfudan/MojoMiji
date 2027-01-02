@@ -6,10 +6,20 @@ import { MARGIN, textWidth, plain, segments, scene } from "./layout.js"
 
 const ROW = 24
 const HEAD_H = 26
-const GROUP_GAP = 20
+const TITLE_H = 24
+const GROUP_GAP = 32
 const SIDE = 18 // between the code, the bars and the results
 const BAR = 14
 const MARKS = { yes: "✓ ", no: "✗ ", skip: "" }
+
+// Diagonal stripes inside a box, for a variable that is hidden by another one.
+function stripes({ x, y, w, h }) {
+  let d = ""
+  for (let s = 5; s < w + h; s += 5) {
+    d += `M${x + Math.min(s, w)} ${y + Math.max(0, s - w)}L${x + Math.max(0, s - h)} ${y + Math.min(s, h)}`
+  }
+  return d
+}
 
 export function layoutTimeline(spec) {
   const items = []
@@ -29,8 +39,15 @@ export function layoutTimeline(spec) {
 
   let y = MARGIN
   spec.groups.forEach((g, gi) => {
-    if (gi) y += GROUP_GAP
-    if (g.heading) add("text", { cls: "mt-note", x: MARGIN, y: y + HEAD_H / 2 - 2, text: g.heading, anchor: "start" })
+    if (gi) {
+      // A dashed line between two programs, so that they do not look like one.
+      add("path", { cls: "mt-split", d: `M0 ${y + GROUP_GAP / 2}H${width}` })
+      y += GROUP_GAP
+    }
+    if (g.heading) {
+      add("text", { cls: "tl-title", x: MARGIN, y: y + TITLE_H / 2, text: g.heading, anchor: "start" })
+      y += TITLE_H
+    }
     g.names.forEach((t, k) => add("text", { cls: "ml-name tl-name", x: (xs[k] + xs[k + 1]) / 2, y: y + HEAD_H / 2 - 2, text: t, anchor: "middle" }))
     y += HEAD_H
     const top = y
@@ -50,6 +67,7 @@ export function layoutTimeline(spec) {
         const u = b + 1 < g.rows.length && g.rows[b + 1].states[k] ? 0 : 3
         const box = { x, y: top + a * ROW + t, w: BAR, h: (b - a + 1) * ROW - t - u, rx: 3 }
         add("rect", { cls: "mt-under", ...box })
+        if (s === "hidden") add("path", { cls: "tl-stripes", d: stripes(box) })
         add("rect", { cls: `tl-bar tl-${s}`, ...box })
         a = b
       }

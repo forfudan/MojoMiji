@@ -6,7 +6,7 @@
 // `firstLine` is the number of the block's first line in the Markdown file, so
 // that every line number in an error message is a line of that file.
 const VERDICTS = ["yes", "no", "skip"]
-const STATES = { "": "", "#": "on", "=": "soft", ":": "off", "!": "bad" }
+const STATES = { "": "", "#": "on", "=": "soft", "+": "use", ":": "off", "/": "hidden", "!": "bad" }
 
 export function parseTimeline(source, { firstLine = 1 } = {}) {
   const spec = { title: "", groups: [] }
@@ -46,7 +46,7 @@ export function parseTimeline(source, { firstLine = 1 } = {}) {
     if (cells.length > group.names.length) fail(`there are only ${group.names.length} bars in this part`)
     const states = group.names.map((_, k) => {
       const c = cells[k] ?? ""
-      if (!(c in STATES)) fail(`unknown mark "${c}" (use #, =, : or !)`)
+      if (!(c in STATES)) fail(`unknown mark "${c}" (use #, =, +, :, / or !)`)
       return STATES[c]
     })
     group.rows.push({ code, states, verdict, result, line: ln })

@@ -261,6 +261,13 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
   stroke-width: 1;
   stroke-dasharray: 1 4;
 }
+/* Between the parts of a match or timeline diagram. */
+.memory-layout .mt-split {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
 /* Only in flow diagrams. */
 .memory-layout .fl-note {
   font-family: var(--vp-font-family-base);
@@ -292,6 +299,11 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
   fill: var(--vp-c-default-soft);
   opacity: 0.5;
 }
+.memory-layout .tl-title {
+  font-family: var(--vp-font-family-base);
+  font-size: 14px;
+  font-weight: 600;
+}
 .memory-layout .tl-name {
   font-size: 13px;
 }
@@ -304,11 +316,24 @@ const minWidth = computed(() => `${Math.round(scene.value.width * 0.75)}px`)
   fill: var(--vp-c-default-soft);
   stroke: var(--vp-c-text-3);
 }
+/* Each state has a pattern as well as a colour, for colour-blind readers. */
+.memory-layout .tl-bar.tl-use {
+  fill: color-mix(in srgb, var(--vp-c-green-1) 35%, transparent);
+  stroke: var(--vp-c-green-1);
+}
 .memory-layout .tl-bar.tl-off {
+  fill: none;
+  stroke: #ca8a04;
+  stroke-dasharray: 4 3;
+}
+.memory-layout .tl-bar.tl-hidden {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+}
+.memory-layout .tl-stripes {
   fill: none;
   stroke: var(--vp-c-text-3);
   stroke-width: 1;
-  stroke-dasharray: 4 3;
 }
 .memory-layout .tl-bar.tl-bad {
   fill: var(--vp-c-red-soft);

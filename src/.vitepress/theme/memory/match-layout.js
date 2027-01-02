@@ -7,7 +7,7 @@ import { MARGIN, PAD_X, textWidth, plain, segments, scene } from "./layout.js"
 const CELL_H = 28
 const ROW_GAP = 10
 const VALUE_GAP = 18 // below the first row, the value
-const GROUP_GAP = 26
+const GROUP_GAP = 36
 const NOTE_H = 16 // one more line under a label
 const HEAD_H = 20
 const MIN_COL = 46
@@ -41,10 +41,15 @@ export function layoutMatch(spec) {
   const resultX = Math.max(...grids.map((xs) => xs[xs.length - 1])) + SIDE
   const resultW = Math.max(0, ...rows.map((r) => textWidth(MARKS[r.verdict] + r.result, 12)))
 
+  const width = resultW ? resultX + resultW + MARGIN : resultX - SIDE + MARGIN
   let y = MARGIN
   spec.groups.forEach((g, gi) => {
     const xs = grids[gi]
-    if (gi) y += GROUP_GAP - ROW_GAP
+    if (gi) {
+      // A dashed line between two groups, so that they do not look like one.
+      add("path", { cls: "mt-split", d: `M0 ${y - ROW_GAP + GROUP_GAP / 2}H${width}` })
+      y += GROUP_GAP - ROW_GAP
+    }
     if (g.heads) {
       for (const c of g.heads.cells) {
         add("text", { cls: "ml-label", x: (xs[c.col] + xs[c.col + c.cols]) / 2, y: y + HEAD_H / 2 - 2, text: c.text, anchor: "middle" })
@@ -96,7 +101,6 @@ export function layoutMatch(spec) {
       items.splice(at, 0, ...lines)
     }
   })
-  const width = resultW ? resultX + resultW + MARGIN : resultX - SIDE + MARGIN
   const label = plain(spec.title) || rows.map((r) => plain([r.label, r.result].filter(Boolean).join(": "))).join("; ")
   return scene(items, width, y - ROW_GAP + MARGIN, spec.title, label)
 }

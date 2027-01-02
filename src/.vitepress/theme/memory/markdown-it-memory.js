@@ -146,7 +146,7 @@
 // - `name | title | urgent` as the first row is a row of names above the cells.
 // - An indented line under a row is a small second line under its label. An
 //   indented line that starts with `|` is a row without a label.
-// - `---` starts a new group of rows with its own columns.
+// - `---` starts a new group of rows with its own columns, below a dashed line.
 //
 // How to write a flow figure
 // --------------------------
@@ -191,13 +191,17 @@
 //   print(ptr[])            |   | !    => no: `a` is gone
 //   ```
 //
-// - The first line has a heading (it can be empty) and the names of the bars.
+// - The first line has a title for this part, drawn above it (it can be
+//   empty), and the names of the bars.
 // - Every other line is a line of code, with its indentation, and one mark for
-//   each bar: `#` alive, `=` the same in gray, for a second kind of bar, `:`
-//   there but not usable (dashed), `!` an error (red), or nothing. Marks at the end of a line can be left out.
+//   each bar: `#` alive, `=` the same in gray, for a second kind of bar, `!`
+//   an error (red), or nothing. Marks at the end of a line can be left out.
+// - For the scope of a name, there are three more marks: `+` the name can be
+//   used (green), `:` the variable has no value yet (yellow, dashed), and `/`
+//   another variable with the same name hides it (gray, striped).
 // - `=> yes: text`, `=> no: text` or `=> skip: text` is a remark on the right.
-// - `---` starts a second program with its own heading. Write `\|` for a bar
-//   in the code.
+// - `---` starts a second program with its own title, below a dashed line.
+//   Write `\|` for a bar in the code.
 //
 // How to write a bars figure
 // --------------------------
