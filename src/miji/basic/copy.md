@@ -5,7 +5,7 @@ description: "Why a list is not copied by = in Mojo: explicit and implicit copie
 # Copy and move
 
 We have briefly touched on the topic of value assignment between variables in
-Chapter [Variables](./variables). In this chapter, we will take a deeper look
+Chapter [Variables](./variables#assign-values-between-variables). The integers, floating-point numbers, and Booleans of the last chapter are small, and `var b = a` simply copies them. A list, which we will meet in the next chapter, can be very long, and Mojo treats it differently. In this chapter, we will take a deeper look
 into how values are transferred between variables in Mojo. More advanced topics
 such as ownership and borrowing will be covered in later chapters.
 
@@ -98,7 +98,7 @@ Before we look at Mojo, you need to know two words that appear in many figures o
 - The **stack** holds the local variables of a function. The size of each of them is known before the program runs. Thus, the stack is fast, and it is cleaned up automatically when the function returns.
 - The **heap** holds data whose size can change while the program runs, for example, the elements of a list that you append to. It is more flexible, but it takes some time to find a free place on it. You do not have to clean it up yourself: when a list is destroyed, Mojo also frees the place of its elements.
 
-Recall from Chapter [Variables](./variables#value-vault-perspective) that a variable in Mojo is like a safe vault. The vaults of the local variables are on the stack, and a vault cannot become bigger. An `Int` always fits into its vault. A list, however, can grow. Thus, the vault of a list only contains a note of 24 bytes, which says where the elements are (the **pointer**), how many elements fit there (the **capacity**), and how many there are (the **length**). The elements themselves are on the heap. The following figure shows the two cases. The gray part is the stack, and the colored part is the heap:
+Recall from Chapter [Variables](./variables#value-vault-perspective) that a variable in Mojo is like a safe vault. The vaults of the local variables are on the stack, and a vault cannot become bigger. An `Int` has a fixed size, so it always fits into its vault. A list, however, can grow. Thus, the vault of a list only contains a note of 24 bytes, which says where the elements are (the **pointer**), how many elements fit there (the **capacity**), and how many there are (the **length**). The elements themselves are on the heap. The following figure shows the two cases. The gray part is the stack, and the colored part is the heap:
 
 ```values
 title: `a` is on the stack, while `lst` has its elements on the heap

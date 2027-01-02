@@ -8,7 +8,7 @@ title: "Lists and arrays in Mojo"
 > Human beings are merely containers of atoms.  
 > -- Yuhao Zhu, *Gate of Heaven*
 
-In this chapter, we continue to learn about the composite data types in Mojo.
+In this chapter, we come back to the data types and learn about the composite data types in Mojo.
 Composite data types are data types that can hold multiple values of the same or
 different types. They are also known as **compound types** or
 **collection types**. This chapter is about lists and arrays. [Dictionaries, sets, and tuples](../basic/collections) have a chapter of their own, which comes next. We will cover the following topics:
@@ -206,8 +206,7 @@ q1 -> in1
 
 This is different from Python, where `lst1.copy()` creates a shallow copy of the
 list. In a shallow copy, the new list contains references to the same elements
-as the original list. Thus, modifying an element in the new list will also
-affect the corresponding element in the original list, and vice versa. For
+as the original list. Thus, if you change something inside an element, e.g., `lst2[0][0] = 100`, the change also appears in the original list. However, `lst2[0] = [7, 8]` only replaces an element of the new list. For
 example:
 
 ```python

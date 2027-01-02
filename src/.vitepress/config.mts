@@ -488,10 +488,10 @@ export default defineConfig({
               text: '7 Variables', link: '/basic/variables',
             },
             {
-              text: '8 Copy and move', link: '/basic/copy',
+              text: '8 Data types - basic', link: '/basic/types',
             },
             {
-              text: '9 Data types - basic', link: '/basic/types',
+              text: '9 Copy and move', link: '/basic/copy',
             },
             {
               text: '10 Data types - composite', link: '/basic/composite',

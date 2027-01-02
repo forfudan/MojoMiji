@@ -9,9 +9,9 @@ description: "Integers, floating-point numbers, and Booleans in Mojo, compared w
 
 Types of data are the foundation of programming languages. They define how one and zeros in the memory are interpreted as human-readable values. Mojo's data types are similar to Python's, but with some differences due to Mojo's static compilation nature.
 
-In the following chapters, we will discuss the most common data types in Mojo. They can be categorized into several categories: scalar types (integer, floats), composite types (list, dictionary, set, tuple, SIMD), text types (string), and others types (boolean, literal).
+In this chapter and several later ones, we will discuss the most common data types in Mojo. They can be categorized into several categories: scalar types (integer, floats), composite types (list, dictionary, set, tuple, SIMD), text types (string), and others types (boolean, literal).
 
-This chapter starts with the scalar types and the boolean type, which are the most basic and simplest data types in Mojo. They represent single values that are stored in the memory with a fixed and relatively small size. The [composite types](../basic/composite), the [dictionaries, sets, and tuples](../basic/collections), the [string type](../basic/string), the [literal types](../basic/literal), and the Mojo-featured [SIMD type](../advanced/simd) will be further discussed in separate chapters.
+This chapter starts with the scalar types and the boolean type, which are the most basic and simplest data types in Mojo. They represent single values that are stored in the memory with a fixed and relatively small size. The [composite types](../basic/composite), the [dictionaries, sets, and tuples](../basic/collections), the [string type](../basic/string), the [literal types](../basic/literal), and the Mojo-featured [SIMD type](../advanced/simd) will be further discussed in separate chapters. Before we come to them, we will see in Chapter [Copy and move](../basic/copy) how values are passed from one variable to another.
 
 The following topics will be covered in this chapter:
 
@@ -37,21 +37,7 @@ corresponding types in Python:
 | `dict`      | `std.collections.Dict` | Dictionary (hashmap)                      | Keys and values in `Dict` in Mojo must be of the same data type, respectively. |
 | `str`       | `String`               | String (text)                             | Similar behaviors. Note that `String` in Mojo is rapidly evolving.             |
 
-The following table summarizes the behaviors of different types in Mojo when it
-comes to value assignment between variables.
-
-| Type    | `b = a`            | `b = a.copy()` | `b = a^`          |
-| ------- | ------------------ | -------------- | ----------------- |
-| Int     | ✅ (Implicit) copy | ✅ Copy        | ⚠️ Copy (warning) |
-| Float64 | ✅ (Implicit) copy | ✅ Copy        | ⚠️ Copy (warning) |
-| Bool    | ✅ (Implicit) copy | ✅ Copy        | ⚠️ Copy (warning) |
-| SIMD    | ✅ (Implicit) copy | ✅ Copy        | ⚠️ Copy (warning) |
-| String  | ✅ (Implicit) copy | ✅ Copy        | ✅ Move           |
-| List    | ❌ Error           | ✅ Copy        | ✅ Move           |
-| Set     | ❌ Error           | ✅ Copy        | ✅ Move           |
-| Dict    | ❌ Error           | ✅ Copy        | ✅ Move           |
-
-`String` is somewhat special because it allows both implicit copy and move operations. A long `String` keeps its bytes on the heap (see Section [The stack and the heap](../basic/copy#the-stack-and-the-heap) of Chapter Copy and move), but it is still cheap to copy, because the copy shares the bytes with the original. They are only copied when one of the two is changed.
+You may wonder what happens when you assign a value of these types to another variable. For the simple types in this chapter, `var b = a` copies the value, as we have seen in Chapter [Variables](../basic/variables#assign-values-between-variables). For lists and dictionaries, it is not so simple. We will discuss this in the next chapter, [Copy and move](../basic/copy).
 
 ## Integers
 
@@ -63,9 +49,8 @@ Python, which is an arbitrary-precision integer type.
 
 Mojo also has other integer types with different sizes in bits, such as `Int8`,
 `Int16`, `Int32`, `Int64`, `Int128`, `Int256` and their unsigned counterparts
-`UInt8`, `UInt16`, `UInt32`, `UInt64`, `UInt128`, `UInt256`. The instance of
-each type will be stored on the stack with exactly the bits specified by the
-name of the type.
+`UInt8`, `UInt16`, `UInt32`, `UInt64`, `UInt128`, `UInt256`. A value of
+each type takes exactly the number of bits in the name of the type, e.g., an `Int8` takes 8 bits (1 byte), and an `Int64` takes 64 bits (8 bytes). This size never changes, no matter how big or small the number is.
 
 The table below summarizes the integer types in Mojo and corresponding integer
 types in Python:
